@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Card, Button, Badge } from "@/components/ui/core";
+import { Card, Button } from "@/components/ui/core";
 import { formatCurrency, cn } from "@/lib/utils";
 import {
   Bot,
@@ -25,6 +25,7 @@ import {
   type BotStrategyGroup,
   type BotInstance,
 } from "@/lib/fake-data";
+import { AddInstanceModal } from "@/components/add-instance-modal";
 
 // ─── Animation Variants (match marketplace) ───────────────────────────────────
 
@@ -559,12 +560,32 @@ function BotCard({
 export default function MyBots() {
   const [portfolio, setPortfolio] = useState<BotStrategyGroup[]>(MOCK_BOT_PORTFOLIO);
   const [detailGroup, setDetailGroup] = useState<BotStrategyGroup | null>(null);
-  const [addGroup, setAddGroup] = useState<BotStrategyGroup | null>(null);
+  const [addInstanceGroup, setAddInstanceGroup] = useState<BotStrategyGroup | null>(null);
 
   const handleUpdate = (updated: BotStrategyGroup) => {
     const next = portfolio.map(g => g.id === updated.id ? updated : g);
     setPortfolio(next);
     if (detailGroup?.id === updated.id) setDetailGroup(updated);
+  };
+
+  const handleAddInstance = (groupId: string, amount: number) => {
+    const group = portfolio.find(g => g.id === groupId);
+    if (!group) return;
+    const newInstance: BotInstance = {
+      instanceId: `${groupId}-inst-${Date.now()}`,
+      instanceNumber: Math.max(0, ...group.instances.map(i => i.instanceNumber)) + 1,
+      investedAmount: amount,
+      currentValue: amount,
+      profit: 0,
+      profitPercent: 0,
+      winRate: 0,
+      status: "Active",
+      entryDate: new Date().toISOString().split("T")[0],
+      lastActivity: "Just now",
+      chartData: [{ t: "Now", v: amount }],
+    };
+    const updated = { ...group, instances: [...group.instances, newInstance] };
+    handleUpdate(updated);
   };
 
   const allInstances = portfolio.flatMap(g => g.instances);
@@ -574,7 +595,7 @@ export default function MyBots() {
 
   return (
     <motion.div variants={containerVariants} initial="hidden" animate="show" className="space-y-8 pb-12 max-w-6xl mx-auto">
-      {/* Header — matches marketplace */}
+      {/* Header */}
       <motion.div variants={itemVariants}>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -590,7 +611,7 @@ export default function MyBots() {
         </div>
       </motion.div>
 
-      {/* Summary stats — matches marketplace */}
+      {/* Summary stats */}
       <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { label: "Strategies owned", value: portfolio.length },
@@ -605,7 +626,7 @@ export default function MyBots() {
         ))}
       </motion.div>
 
-      {/* Bot grid — same grid as marketplace */}
+      {/* Bot grid */}
       {portfolio.length === 0 ? (
         <motion.div variants={itemVariants} className="flex flex-col items-center gap-4 py-20 text-center">
           <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center">
@@ -624,14 +645,13 @@ export default function MyBots() {
               <BotCard
                 group={group}
                 onViewDetails={() => setDetailGroup(group)}
-                onAddInstance={() => setAddGroup(group)}
+                onAddInstance={() => setAddInstanceGroup(group)}
               />
             </motion.div>
           ))}
         </div>
       )}
 
-      {/* Detail modal */}
       <AnimatePresence>
         {detailGroup && (
           <DetailsModal
@@ -640,11 +660,16 @@ export default function MyBots() {
             onClose={() => setDetailGroup(null)}
           />
         )}
-        {addGroup && (
-          <DetailsModal
-            group={addGroup}
-            onUpdate={handleUpdate}
-            onClose={() => setAddGroup(null)}
+        {addInstanceGroup && (
+          <AddInstanceModal
+            config={{
+              botName: addInstanceGroup.name,
+              pair: addInstanceGroup.pair,
+              strategyType: addInstanceGroup.strategyType,
+              riskLevel: addInstanceGroup.riskLevel,
+            }}
+            onConfirm={(amount) => handleAddInstance(addInstanceGroup.id, amount)}
+            onClose={() => setAddInstanceGroup(null)}
           />
         )}
       </AnimatePresence>

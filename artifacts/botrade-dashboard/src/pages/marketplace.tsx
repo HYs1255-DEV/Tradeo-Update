@@ -3,8 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAvailableBots, useUserBots } from "@/hooks/use-dashboard-data";
 import { Card, Button, Badge } from "@/components/ui/core";
 import { formatCurrency, cn } from "@/lib/utils";
-import { Store, Star, Lock, TrendingUp, Zap, Shield, Clock, CheckCircle2, Bot } from "lucide-react";
+import { Store, Star, Lock, TrendingUp, Zap, Shield, Clock, CheckCircle2, Bot, Plus } from "lucide-react";
 import { BuyBotModal } from "@/components/buy-bot-modal";
+import { AddInstanceModal, type AddInstanceConfig } from "@/components/add-instance-modal";
 import type { AvailableBot } from "@/lib/fake-data";
 
 const containerVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.08 } } };
@@ -34,6 +35,7 @@ export default function Marketplace() {
   const { data: availableBots, isLoading } = useAvailableBots();
   const { data: userBots } = useUserBots();
   const [modalBot, setModalBot] = useState<AvailableBot | null | undefined>(undefined);
+  const [addInstanceBot, setAddInstanceBot] = useState<AvailableBot | null>(null);
   const [categoryFilter, setCategoryFilter] = useState("All");
 
   const ownedBotNames = new Set(userBots?.map(b => b.name) || []);
@@ -172,9 +174,18 @@ export default function Marketplace() {
 
                 {/* CTA */}
                 {owned ? (
-                  <Button variant="outline" className="w-full" disabled>
-                    <CheckCircle2 size={14} className="mr-1.5 text-green-400" /> Already Owned
-                  </Button>
+                  <div className="flex gap-2">
+                    <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-green-500/10 border border-green-500/20 text-green-400 text-xs font-medium shrink-0">
+                      <CheckCircle2 size={11} /> Owned
+                    </div>
+                    <Button
+                      className="flex-1"
+                      size="sm"
+                      onClick={() => setAddInstanceBot(bot)}
+                    >
+                      <Plus size={13} className="mr-1" /> Add Instance
+                    </Button>
+                  </div>
                 ) : (
                   <Button
                     className="w-full"
@@ -195,6 +206,19 @@ export default function Marketplace() {
           <BuyBotModal
             onClose={() => setModalBot(undefined)}
             preselectedBot={modalBot}
+          />
+        )}
+        {addInstanceBot && (
+          <AddInstanceModal
+            config={{
+              botName: addInstanceBot.name,
+              pair: addInstanceBot.pair,
+              strategyType: addInstanceBot.strategy,
+              riskLevel: addInstanceBot.riskLevel as "Low" | "Medium" | "High",
+              minDeposit: addInstanceBot.minDeposit,
+            }}
+            onConfirm={() => {}}
+            onClose={() => setAddInstanceBot(null)}
           />
         )}
       </AnimatePresence>

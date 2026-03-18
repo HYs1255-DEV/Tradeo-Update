@@ -1,0 +1,150 @@
+Upgrade the entire Tradeo experience (My Bots + Marketplace + Instance Creation) to be more realistic, secure, and visually premium while keeping it simple and intuitive.
+
+IMPORTANT:
+- The system must feel like real money is being handled
+- Add security validation (password confirmation)
+- Improve design consistency
+- Simplify structure while increasing perceived quality
+
+==================================================
+1. ADD SECURITY CONFIRMATION (CRITICAL)
+==================================================
+
+When user creates a new instance:
+
+Add a final step before confirmation:
+
+- password input field
+- message:
+
+"Please confirm your identity to execute this capital allocation"
+
+- clean secure UI (not aggressive)
+- subtle lock icon
+
+NO email code needed, keep it simple with password.
+
+==================================================
+2. MULTI-STEP MODAL FLOW (PREMIUM UX)
+==================================================
+
+Create a 3-step modal:
+
+STEP 1 — Allocation
+- show available balance
+- amount input
+- dynamic remaining balance
+
+STEP 2 — Review
+- bot name
+- amount invested
+- risk level
+- resulting balance
+
+STEP 3 — Security
+- password input
+- confirm button
+
+==================================================
+3. MAKE IT FEEL REAL (CRITICAL)
+==================================================
+
+Add:
+
+- processing state (1–2 sec)
+- subtle loading animation
+- success confirmation screen
+
+Remove:
+- instant actions
+- “game-like” feeling
+
+==================================================
+4. REDESIGN MY BOTS (SIMPLIFY + PREMIUM)
+==================================================
+
+Make My Bots:
+
+- clean
+- simple
+- aligned with marketplace
+
+Each bot card:
+
+- bot name
+- instances count
+- total invested
+- total profit
+- status
+
+Buttons:
+- View Details
+- Add Instance
+
+Remove:
+- complex nested UI
+- visual clutter
+
+==================================================
+5. REDESIGN MARKETPLACE (IMPORTANT)
+==================================================
+
+Make marketplace more:
+
+- decision-focused
+- clean
+- premium
+
+Each bot card:
+
+- strategy (simple)
+- expected return
+- risk level
+- price
+
+If owned:
+→ show "Owned"
+→ show "Add Instance"
+
+==================================================
+6. VISUAL IMPROVEMENTS (GLOBAL)
+==================================================
+
+Improve:
+
+- spacing (more breathing room)
+- alignment
+- typography hierarchy
+- card consistency
+
+Reduce:
+- unnecessary glow
+- visual noise
+
+==================================================
+7. CONSISTENCY RULE (VERY IMPORTANT)
+==================================================
+
+My Bots and Marketplace must:
+
+- look like the same product
+- use same card structure
+- same spacing
+- same logic
+
+==================================================
+8. FINAL FEEL
+==================================================
+
+The product must feel:
+
+- secure
+- simple
+- premium
+- real
+- trustworthy
+
+NOT:
+- complex
+- fake
+- game-like
