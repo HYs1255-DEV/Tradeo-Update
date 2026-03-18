@@ -1,0 +1,153 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+
+  --color-sidebar: var(--sidebar);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  /* === TRADEO DARK FINTECH PALETTE === */
+
+  /* Backgrounds */
+  --background: #0B0B0F;
+  --foreground: #F5F5F5;
+
+  /* Cards */
+  --card: #111827;
+  --card-foreground: #F5F5F5;
+
+  /* Sidebar */
+  --sidebar: #0E1117;
+
+  /* Borders & Inputs */
+  --border: rgba(255, 255, 255, 0.07);
+  --input: rgba(255, 255, 255, 0.05);
+  --ring: #FF7A00;
+
+  /* PRIMARY: Orange only — no blue, no cyan, no teal */
+  --primary: #FF7A00;
+  --primary-foreground: #000000;
+
+  /* Secondary (dark surface) */
+  --secondary: #1A2235;
+  --secondary-foreground: #CBD5E1;
+
+  /* Muted */
+  --muted: #161C2A;
+  --muted-foreground: #6B7280;
+
+  /* Accent = orange (same as primary) */
+  --accent: #FF7A00;
+  --accent-foreground: #000000;
+
+  /* Destructive (red) */
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+
+  /* Success (green) */
+  --success: #10B981;
+  --success-foreground: #000000;
+
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    background-color: var(--background);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans, 'Inter', sans-serif);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+  }
+  select option {
+    background-color: #111827;
+    color: #F5F5F5;
+  }
+}
+
+@layer utilities {
+  .premium-shadow {
+    box-shadow: 0 8px 32px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .glow-primary {
+    box-shadow: 0 0 20px rgba(255, 122, 0, 0.2);
+  }
+  .glow-primary-hover:hover {
+    box-shadow: 0 0 28px rgba(255, 122, 0, 0.35);
+  }
+  .sidebar-link-active {
+    border-left: 2px solid #FF7A00;
+    background: rgba(255, 122, 0, 0.08);
+    color: #FF7A00;
+  }
+
+  /* Dark select dropdown */
+  select {
+    color-scheme: dark;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+}

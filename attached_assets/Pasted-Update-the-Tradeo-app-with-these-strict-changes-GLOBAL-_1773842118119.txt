@@ -1,0 +1,88 @@
+Update the Tradeo app with these strict changes.
+
+GLOBAL RULES:
+- Keep the same premium dark orange style
+- Keep the app layout and desktop SaaS feeling
+- Make the interface more polished and consistent
+- Do not redesign everything from scratch, improve the current version
+
+CASH OUT PAGE:
+- Remove every non-crypto withdrawal method everywhere in the app
+- Remove PayPal
+- Remove bank transfer
+- Remove card payment
+- Remove any fiat payout mention
+- Only allow crypto withdrawal methods:
+  - BTC
+  - ETH
+  - LTC
+- Update all labels, side cards, helper texts, history items, and processing info so they are crypto-only
+- Replace any wording like "wallet or bank account" with crypto-only wording
+- The cash-out form must contain only:
+  - Amount (USD)
+  - Cryptocurrency selection (BTC / ETH / LTC)
+  - Wallet address
+  - Optional notes
+  - Submit request button
+- Make the crypto dropdown fully dark themed:
+  - dark background
+  - white text
+  - orange border / hover / selected state
+  - no white dropdown panel
+
+SETTINGS PAGE:
+- The user must NOT be able to change their username
+- The user must NOT be able to change their email
+- Remove editable username field
+- Remove editable email field
+- Instead show them as locked read-only account information
+- Keep profile photo upload
+- Keep password update
+- Keep password reset request
+- Keep account security section
+- Keep delete account section only if the design stays premium and clean
+
+CONTACT / BUY BOTS PAGE:
+Add a new page in the sidebar called:
+- Contact / Buy Bots
+
+Purpose:
+- The user cannot directly buy bots automatically
+- The user must contact the Tradeo team manually to request bot access or purchase information
+
+This page should include:
+- A premium page title: "Contact & Bot Access"
+- A short explanatory text saying users can request access to available bots
+- A clean contact form with:
+  - Full name
+  - Email
+  - Selected bot of interest
+  - Message
+- A bot interest dropdown with example bots:
+  - Alpha Scalper
+  - Momentum Pro
+  - Grid Master
+- A submit button
+
+Also add a right-side info card or section with:
+- Support email
+- Response time
+- A short note like:
+  "Our team reviews each request manually before granting access."
+
+SIDEBAR:
+Add this new navigation item:
+- Contact / Buy Bots
+
+UX DETAILS:
+- Keep everything elegant and minimal
+- Make all spacing consistent
+- Keep orange as the only accent color
+- Remove any remaining blue/cyan accent
+- Improve component consistency across pages
+
+IMPORTANT:
+- This app must feel like a real premium crypto trading SaaS
+- No non-crypto payout methods anywhere
+- No editable username or email
+- Contact page is for manual bot request only
