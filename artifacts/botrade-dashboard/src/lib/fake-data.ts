@@ -471,3 +471,140 @@ export const MOCK_USER_ACCOUNT = {
   accessLevel: "Premium",
   activeBots: 3,
 };
+
+export type BotInstance = {
+  instanceId: string;
+  instanceNumber: number;
+  investedAmount: number;
+  currentValue: number;
+  profit: number;
+  profitPercent: number;
+  winRate: number;
+  status: "Active" | "Paused";
+  entryDate: string;
+  lastActivity: string;
+  chartData: { t: string; v: number }[];
+};
+
+export type BotStrategyGroup = {
+  id: string;
+  name: string;
+  pair: string;
+  strategyType: "Scalping" | "AI/ML" | "Grid" | "Trend" | "Aggressive" | "Swing";
+  riskLevel: "Low" | "Medium" | "High";
+  description: string;
+  instances: BotInstance[];
+};
+
+export let MOCK_BOT_PORTFOLIO: BotStrategyGroup[] = [
+  {
+    id: "sg-1",
+    name: "Alpha Scalper",
+    pair: "BTC/USDT",
+    strategyType: "Scalping",
+    riskLevel: "Medium",
+    description: "High-frequency scalping on BTC/USDT. Tight stop-losses, consistent micro-profits 24/7.",
+    instances: [
+      {
+        instanceId: "inst-1a",
+        instanceNumber: 1,
+        investedAmount: 5000,
+        currentValue: 5412,
+        profit: 412,
+        profitPercent: 8.24,
+        winRate: 72,
+        status: "Active",
+        entryDate: "2024-01-15",
+        lastActivity: "2 min ago",
+        chartData: [
+          { t: "M", v: 5000 }, { t: "T", v: 5080 }, { t: "W", v: 5210 },
+          { t: "T", v: 5155 }, { t: "F", v: 5290 }, { t: "S", v: 5340 }, { t: "S", v: 5412 },
+        ],
+      },
+      {
+        instanceId: "inst-1b",
+        instanceNumber: 2,
+        investedAmount: 3000,
+        currentValue: 3153,
+        profit: 153,
+        profitPercent: 5.1,
+        winRate: 68,
+        status: "Active",
+        entryDate: "2024-02-20",
+        lastActivity: "8 min ago",
+        chartData: [
+          { t: "M", v: 3000 }, { t: "T", v: 3020 }, { t: "W", v: 3090 },
+          { t: "T", v: 3075 }, { t: "F", v: 3110 }, { t: "S", v: 3130 }, { t: "S", v: 3153 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "sg-2",
+    name: "Momentum Pro",
+    pair: "ETH/USDT",
+    strategyType: "Trend",
+    riskLevel: "Low",
+    description: "ETH trend-follower using RSI + volume confirmation. Lower frequency, higher per-trade accuracy.",
+    instances: [
+      {
+        instanceId: "inst-2a",
+        instanceNumber: 1,
+        investedAmount: 4000,
+        currentValue: 4204,
+        profit: 204,
+        profitPercent: 5.1,
+        winRate: 65,
+        status: "Active",
+        entryDate: "2023-09-22",
+        lastActivity: "34 min ago",
+        chartData: [
+          { t: "M", v: 4000 }, { t: "T", v: 4060 }, { t: "W", v: 4040 },
+          { t: "T", v: 4130 }, { t: "F", v: 4110 }, { t: "S", v: 4170 }, { t: "S", v: 4204 },
+        ],
+      },
+      {
+        instanceId: "inst-2b",
+        instanceNumber: 2,
+        investedAmount: 2500,
+        currentValue: 2372,
+        profit: -128,
+        profitPercent: -5.12,
+        winRate: 52,
+        status: "Paused",
+        entryDate: "2024-03-01",
+        lastActivity: "3 days ago",
+        chartData: [
+          { t: "M", v: 2500 }, { t: "T", v: 2480 }, { t: "W", v: 2440 },
+          { t: "T", v: 2460 }, { t: "F", v: 2410 }, { t: "S", v: 2390 }, { t: "S", v: 2372 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "sg-3",
+    name: "Grid Master",
+    pair: "BNB/USDT",
+    strategyType: "Grid",
+    riskLevel: "Low",
+    description: "Places buy/sell orders at regular price intervals on BNB. Best in sideways, low-volatility markets.",
+    instances: [
+      {
+        instanceId: "inst-3a",
+        instanceNumber: 1,
+        investedAmount: 3500,
+        currentValue: 3633,
+        profit: 133,
+        profitPercent: 3.8,
+        winRate: 61,
+        status: "Paused",
+        entryDate: "2023-10-01",
+        lastActivity: "1 day ago",
+        chartData: [
+          { t: "M", v: 3500 }, { t: "T", v: 3530 }, { t: "W", v: 3510 },
+          { t: "T", v: 3560 }, { t: "F", v: 3580 }, { t: "S", v: 3610 }, { t: "S", v: 3633 },
+        ],
+      },
+    ],
+  },
+];

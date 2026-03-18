@@ -1,0 +1,250 @@
+Completely redesign the "My Bots" section into a high-end trading portfolio system with advanced UX, premium visuals, and real product logic.
+
+IMPORTANT:
+- Keep the global Tradeo visual identity
+- But deeply transform structure, interaction, and meaning
+- This is NOT a cosmetic update — it's a product upgrade
+
+==================================================
+1. CORE CONCEPT SHIFT (CRITICAL)
+==================================================
+
+"My Bots" becomes:
+
+→ A portfolio of active algorithmic strategies
+
+Each bot can be owned multiple times as separate instances.
+
+Each instance behaves like a real investment position.
+
+User is managing capital allocation, not just bots.
+
+==================================================
+2. GLOBAL LAYOUT (HIGH-END STRUCTURE)
+==================================================
+
+Top section (PORTFOLIO OVERVIEW):
+
+- Total invested capital
+- Total profit/loss (animated)
+- Active instances count
+- Risk exposure indicator (low / medium / high)
+- Performance summary (clean visual)
+
+Below:
+
+Bot Groups (collapsible)
+
+Each group = one strategy
+
+==================================================
+3. BOT GROUP DESIGN (PREMIUM)
+==================================================
+
+Each bot group includes:
+
+- Bot name (strong title)
+- Strategy type (scalping / AI / grid)
+- Global performance (aggregate)
+- Number of instances
+- Expand / collapse interaction
+
+Visual:
+- premium card
+- subtle glow
+- soft animated border when active
+
+==================================================
+4. INSTANCE SYSTEM (VERY IMPORTANT)
+==================================================
+
+Inside each bot group:
+
+List of instances:
+
+Each instance is a real position.
+
+Instance card must include:
+
+- Instance ID (#1, #2…)
+- Invested amount
+- Current value
+- Profit/loss (live feel)
+- Win rate
+- Status (active / paused)
+- Entry date
+
+==================================================
+5. ACTION SYSTEM (CORE PRODUCT FEATURE)
+==================================================
+
+Each instance must have:
+
+Primary actions:
+- Start / Pause
+- Withdraw
+- Add Funds
+
+Secondary actions:
+- Duplicate (VERY IMPORTANT)
+- Settings
+- Delete
+
+Actions must be:
+- visible on hover or always visible (clean layout)
+- smooth animated
+- premium interaction
+
+==================================================
+6. DUPLICATION SYSTEM (BUSINESS CRITICAL)
+==================================================
+
+User can duplicate a bot instance:
+
+- Click "Duplicate"
+- Modal opens
+- User selects new capital amount
+- Confirm
+
+Result:
+→ new instance created
+
+This must feel:
+- fast
+- powerful
+- intuitive
+
+==================================================
+7. PERFORMANCE VISUAL (NO MORE TRASH BARS)
+==================================================
+
+REMOVE current bar visuals.
+
+Replace with:
+
+Option A:
+- ultra clean mini line chart
+
+Option B:
+- profit evolution % (animated)
+
+Chart must be:
+- smooth
+- minimal
+- readable
+
+NO noisy visuals.
+
+==================================================
+8. MICRO INTERACTIONS (ELITE LEVEL)
+==================================================
+
+Add:
+
+- instance hover → slight lift + glow
+- expand animation → smooth, fluid
+- number count animation
+- status pulse (very subtle)
+
+Everything must feel:
+- fluid
+- controlled
+- premium
+
+==================================================
+9. VISUAL HIERARCHY (VERY IMPORTANT)
+==================================================
+
+Make it obvious:
+
+- money > everything
+- status > secondary
+- bot name > structure
+- actions > accessible
+
+User must instantly understand:
+→ where money is
+→ what is running
+→ what to do
+
+==================================================
+10. ADD FUNDS FLOW
+==================================================
+
+Each instance:
+
+→ "Add Funds"
+
+Modal:
+- input amount
+- confirm
+
+Simple, clean, fast
+
+==================================================
+11. EMPTY STATES / EDGE UX
+==================================================
+
+If no instance:
+
+→ show elegant empty state:
+"No active instances for this strategy"
+
+Add CTA:
+→ "Create your first instance"
+
+==================================================
+12. ANIMATION & FEEL
+==================================================
+
+Everything must:
+
+- feel smooth (no jump)
+- have slight delay staging
+- feel responsive
+
+No aggressive motion.
+
+==================================================
+13. PREMIUM DETAILS (DIFFERENCE MAKER)
+==================================================
+
+Add subtle pro details:
+
+- “Active capital allocation”
+- “Strategy exposure”
+- “Execution status”
+- “Last activity”
+
+Very subtle, not overloaded.
+
+==================================================
+14. PERFORMANCE RULE
+==================================================
+
+- no lag
+- no heavy animations
+- no overdesign
+- clarity always wins
+
+==================================================
+FINAL RESULT
+==================================================
+
+"My Bots" must feel like:
+
+- a real trading portfolio
+- a capital management interface
+- a professional system
+- powerful but intuitive
+
+User should feel:
+→ control
+→ clarity
+→ confidence
+→ power
+
+NOT:
+→ confused
+→ passive
+→ decorative
