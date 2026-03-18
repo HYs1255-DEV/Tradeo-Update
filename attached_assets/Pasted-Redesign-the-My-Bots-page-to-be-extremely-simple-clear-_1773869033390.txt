@@ -1,0 +1,107 @@
+Redesign the "My Bots" page to be extremely simple, clear, and aligned with the marketplace experience.
+
+IMPORTANT:
+- Remove complexity
+- Remove nested structures
+- Focus on clarity and ease of understanding
+- Must match the logic of buying bots from the marketplace
+
+==================================================
+1. SIMPLIFY CORE STRUCTURE
+==================================================
+
+"My Bots" becomes a simple list of owned bots.
+
+Each row = one bot type.
+
+Example:
+- Alpha Scalper (x3)
+- Momentum Pro (x2)
+
+NO nested instance display on main page.
+
+==================================================
+2. BOT CARD DESIGN
+==================================================
+
+Each bot card includes:
+
+- Bot name
+- Pair (BTC/USDT)
+- Number of instances owned
+- Total invested
+- Total profit
+- Global status
+
+Simple, clean, readable.
+
+==================================================
+3. CLEAR CTA
+==================================================
+
+Each bot card has:
+
+- "View Details"
+- "Add Instance"
+
+==================================================
+4. MOVE COMPLEXITY INTO MODAL
+==================================================
+
+When clicking "View Details":
+
+Open a modal with:
+
+- list of instances
+- each instance details
+- actions (pause, withdraw, duplicate, delete)
+
+Keep main page clean.
+
+==================================================
+5. ALIGN WITH MARKETPLACE
+==================================================
+
+Use same visual language as marketplace:
+
+- same card style
+- same spacing
+- same typography
+
+User must feel continuity.
+
+==================================================
+6. REMOVE VISUAL NOISE
+==================================================
+
+- remove heavy charts from main view
+- remove unnecessary animations
+- remove dense data blocks
+
+==================================================
+7. PRIORITIZE CLARITY
+==================================================
+
+User must instantly understand:
+
+- what bots they own
+- how many
+- how much they earn
+
+No thinking required.
+
+==================================================
+FINAL GOAL
+==================================================
+
+"My Bots" must feel:
+
+- simple
+- clear
+- aligned with buying experience
+- easy to use
+
+NOT:
+- complex
+- technical
+- overwhelming
