@@ -15,6 +15,28 @@ args = ["pnpm", "store", "prune"]
 env = { "CI" = "true" }
 
 [workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "artifacts/botrade-dashboard: web"
+
+[[workflows.workflow]]
+name = "artifacts/botrade-dashboard: web"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "PORT=24586 BASE_PATH=/ pnpm --filter @workspace/botrade-dashboard run dev"
+waitForPort = 24586
 
 [agent]
 stack = "PNPM_WORKSPACE"
