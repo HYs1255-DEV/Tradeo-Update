@@ -1,0 +1,229 @@
+You are improving Tradeo, a premium crypto trading SaaS dashboard.
+
+IMPORTANT:
+- KEEP the existing dark orange premium UI design
+- DO NOT redesign everything
+- DO NOT break layout or navigation
+- Focus on UX, realism, consistency, and product credibility
+- All data can be mock data, but MUST feel real and dynamic
+
+GOAL:
+Make Tradeo feel like a REAL fintech product, not a UI demo.
+
+==================================================
+1. GLOBAL UX CONSISTENCY
+==================================================
+
+Ensure all pages follow the same structure:
+- Title
+- Subtitle
+- Main action block
+- Secondary info (right panel)
+- History / activity access
+
+Unify:
+- spacing
+- card design
+- icons
+- buttons
+- hover states
+
+==================================================
+2. CASH OUT PAGE (CRITICAL FIX)
+==================================================
+
+A. REMOVE:
+- the current "Recent Withdrawals" block
+
+B. ADD:
+A clean "Withdrawal History" redirection card:
+- Title: "Withdrawal History"
+- Subtitle: "View all your past and pending crypto withdrawals"
+- Click → opens Withdrawal History page
+- Match EXACT style of "Bot Access History" card
+
+C. ADD SUMMARY BLOCK:
+- Available Balance
+- Pending Withdrawals (total)
+- Total Withdrawn
+- Last Withdrawal Status
+
+D. ADD CONFIRMATION MODAL:
+Before submitting withdrawal:
+- Amount
+- Crypto
+- Wallet
+- Fee
+- Final received
+Buttons: Confirm / Cancel
+
+E. AFTER SUBMIT:
+- Create new transaction
+- Assign ID (WD-XXXX)
+- Status = Submitted
+
+==================================================
+3. WITHDRAWAL SYSTEM (CORE LOGIC)
+==================================================
+
+Each withdrawal must include:
+- request id
+- created date
+- crypto
+- wallet address
+- amount requested
+- network fee
+- final amount
+- status
+- processed date
+- admin note
+- transaction hash
+- rejection reason
+
+Statuses:
+- Draft
+- Submitted
+- Under Review
+- Approved
+- Sent
+- Rejected
+- Cancelled
+
+==================================================
+4. WITHDRAWAL HISTORY PAGE
+==================================================
+
+Improve table:
+
+Columns:
+- ID
+- Date
+- Crypto
+- Wallet
+- Amount
+- Status
+- Actions
+
+Add:
+- filters (status, crypto)
+- search (id, wallet)
+
+Click row → open DETAIL PANEL:
+
+Show:
+- full transaction info
+- status timeline
+- admin note
+- transaction hash
+- processed date
+
+==================================================
+5. BUY BOT FLOW (FIX UX)
+==================================================
+
+REMOVE any page redirection.
+
+Create 3-step flow:
+
+STEP 1:
+Select bot
+
+STEP 2:
+Show summary:
+- Bot name
+- Strategy
+- Risk
+- Monthly price
+- Performance (mock realistic)
+
+STEP 3:
+Confirm activation
+
+AFTER:
+- Status = Pending approval
+- Show success message
+
+==================================================
+6. ACTIVITY CENTER (NEW PAGE)
+==================================================
+
+Create unified page:
+
+Combine:
+- Withdrawals
+- Bot requests
+- Notifications
+
+Sort by date
+
+Show:
+- type (withdrawal / bot / system)
+- status
+- timestamp
+
+==================================================
+7. NOTIFICATIONS SYSTEM
+==================================================
+
+Add real notifications for:
+- withdrawal submitted
+- withdrawal approved
+- withdrawal sent
+- withdrawal rejected
+- bot request approved/rejected
+
+Display badge count dynamically.
+
+==================================================
+8. ADMIN PANEL IMPROVEMENT
+==================================================
+
+Ensure admin actions affect data:
+
+When admin:
+- approves withdrawal
+- rejects withdrawal
+- sends withdrawal
+
+Then:
+- update status
+- add admin note
+- add processed date
+- generate tx hash
+- create notification
+- update activity log
+
+==================================================
+9. TRUST SIGNALS (VERY IMPORTANT)
+==================================================
+
+Add small but powerful UI elements:
+
+- "Transactions are irreversible"
+- "Secured processing"
+- "Manual review system"
+- "Estimated processing time"
+
+Make it feel serious and safe.
+
+==================================================
+10. REALISTIC MOCK DATA
+==================================================
+
+Use:
+- real-looking wallet addresses
+- real-looking transaction hashes
+- realistic timestamps
+- varied statuses
+- varied amounts
+
+==================================================
+FINAL GOAL
+==================================================
+
+Tradeo must feel like:
+- a real SaaS
+- a real financial tool
+- a real system with logic and traceability
+
+NOT a simple front-end demo.

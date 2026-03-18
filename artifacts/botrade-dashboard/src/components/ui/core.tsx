@@ -41,7 +41,7 @@ export const Button = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttrib
 )
 Button.displayName = "Button"
 
-export const Badge = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & { variant?: 'default' | 'active' | 'paused' | 'pending' | 'approved' | 'rejected' | 'vip' }>(
+export const Badge = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & { variant?: 'default' | 'active' | 'paused' | 'pending' | 'approved' | 'rejected' | 'vip' | 'success' | 'destructive' | 'info' }>(
   ({ className, variant = 'default', ...props }, ref) => {
     return (
       <div
@@ -53,7 +53,10 @@ export const Badge = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLD
           variant === 'paused' && 'bg-muted text-muted-foreground border-white/5',
           variant === 'pending' && 'bg-orange-500/10 text-orange-400 border-orange-500/30',
           variant === 'approved' && 'bg-success/10 text-success border-success/20',
+          variant === 'success' && 'bg-green-500/10 text-green-400 border-green-500/20',
           variant === 'rejected' && 'bg-destructive/10 text-destructive border-destructive/20',
+          variant === 'destructive' && 'bg-red-500/10 text-red-400 border-red-500/20',
+          variant === 'info' && 'bg-blue-500/10 text-blue-400 border-blue-500/20',
           variant === 'vip' && 'bg-primary/20 text-primary border-primary/30 glow-primary',
           className
         )}

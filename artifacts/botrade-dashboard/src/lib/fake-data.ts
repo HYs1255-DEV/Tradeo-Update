@@ -4,55 +4,225 @@ export const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 
 export const CashOutSchema = z.object({
   amount: z.coerce.number().min(50, "Minimum withdrawal is $50"),
-  method: z.enum(["BTC", "ETH", "LTC"]),
+  method: z.enum(["BTC", "ETH", "LTC", "USDT"]),
   wallet: z.string().min(10, "A valid wallet address is required"),
   notes: z.string().optional(),
 });
 export type CashOutRequest = z.infer<typeof CashOutSchema>;
 
+export type WithdrawalStatus =
+  | "Draft"
+  | "Submitted"
+  | "Under Review"
+  | "Approved"
+  | "Sent"
+  | "Rejected"
+  | "Cancelled";
+
 export type WithdrawalRecord = {
-  id: string; userId: string; userName: string; userEmail: string;
-  amount: number; method: "BTC" | "ETH" | "LTC"; wallet: string;
-  date: string; status: "Pending" | "Approved" | "Rejected";
-  notes?: string; adminNote?: string; processedDate?: string;
-};
-export type BotAccessRequest = {
-  id: string; userId: string; userName: string; userEmail: string;
-  botName: string; requestDate: string; status: "Pending" | "Approved" | "Rejected";
-  adminNote?: string; assignedDate?: string;
-};
-export type DeletionRequest = {
-  id: string; userId: string; userName: string; userEmail: string;
-  requestDate: string; status: "Pending" | "Approved" | "Rejected";
-  reason?: string; adminNote?: string;
-};
-export type Notification = {
-  id: string; message: string; date: string;
-  type: "success" | "info" | "warning" | "error"; read: boolean;
-};
-export type AdminNotification = {
-  id: string; title: string; message: string; date: string;
-  type: "info" | "success" | "warning" | "error";
-  recipientScope: "all" | string; recipientName?: string;
-};
-export type ActivityLogEntry = {
-  id: string; actionType: string; targetUser: string; targetUserId: string;
-  date: string; result: string; adminEmail: string; details?: string;
-};
-export type AdminUser = {
-  id: string; name: string; email: string; avatar?: string;
-  status: "Active" | "Inactive" | "Suspended" | "VIP";
-  accessLevel: "Standard" | "VIP" | "Admin";
-  activeBots: number; joinDate: string; balance: string;
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  amount: number;
+  networkFee: number;
+  finalAmount: number;
+  method: "BTC" | "ETH" | "LTC" | "USDT";
+  wallet: string;
+  date: string;
+  status: WithdrawalStatus;
+  notes?: string;
+  adminNote?: string;
+  processedDate?: string;
+  txHash?: string;
+  rejectionReason?: string;
 };
 
-export const MOCK_USER_STATS = { balance: 24850.00, activeBots: 3, totalProfit: 3241.50, winRate: 68 };
+export type BotAccessRequest = {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  botName: string;
+  requestDate: string;
+  status: "Pending" | "Approved" | "Rejected";
+  adminNote?: string;
+  assignedDate?: string;
+};
+
+export type DeletionRequest = {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  requestDate: string;
+  status: "Pending" | "Approved" | "Rejected";
+  reason?: string;
+  adminNote?: string;
+};
+
+export type Notification = {
+  id: string;
+  message: string;
+  date: string;
+  type: "success" | "info" | "warning" | "error";
+  read: boolean;
+};
+
+export type AdminNotification = {
+  id: string;
+  title: string;
+  message: string;
+  date: string;
+  type: "info" | "success" | "warning" | "error";
+  recipientScope: "all" | string;
+  recipientName?: string;
+};
+
+export type ActivityLogEntry = {
+  id: string;
+  actionType: string;
+  targetUser: string;
+  targetUserId: string;
+  date: string;
+  result: string;
+  adminEmail: string;
+  details?: string;
+};
+
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  avatar?: string;
+  status: "Active" | "Inactive" | "Suspended" | "VIP";
+  accessLevel: "Standard" | "VIP" | "Admin";
+  activeBots: number;
+  joinDate: string;
+  balance: string;
+};
+
+export type UserBot = {
+  id: string;
+  name: string;
+  pair: string;
+  status: "Active" | "Paused" | "Pending Access";
+  assignedDate: string;
+  profit: number;
+  winRate: number;
+  riskLevel: "Low" | "Medium" | "High";
+  strategy: string;
+  chartData: { day: string; value: number }[];
+};
+
+export type AvailableBot = {
+  id: string;
+  name: string;
+  pair: string;
+  strategy: string;
+  riskLevel: "Low" | "Medium" | "High";
+  monthlyPrice: number;
+  winRate: number;
+  avgMonthlyReturn: string;
+  minDeposit: number;
+  description: string;
+  category: string;
+};
+
+export const AVAILABLE_BOTS: AvailableBot[] = [
+  {
+    id: "ab-1",
+    name: "Alpha Scalper",
+    pair: "BTC/USDT",
+    strategy: "High-frequency scalping",
+    riskLevel: "Medium",
+    monthlyPrice: 149,
+    winRate: 72,
+    avgMonthlyReturn: "+8.2%",
+    minDeposit: 1000,
+    description: "Ultra-fast BTC scalper exploiting micro price movements. Runs 24/7 with tight stop-losses and dynamic position sizing.",
+    category: "Scalping",
+  },
+  {
+    id: "ab-2",
+    name: "Momentum Pro",
+    pair: "ETH/USDT",
+    strategy: "Trend-following with RSI",
+    riskLevel: "Low",
+    monthlyPrice: 99,
+    winRate: 65,
+    avgMonthlyReturn: "+5.1%",
+    minDeposit: 500,
+    description: "ETH trend-follower using RSI + volume confirmation. Lower trade frequency, higher per-trade accuracy.",
+    category: "Trend",
+  },
+  {
+    id: "ab-3",
+    name: "Grid Master",
+    pair: "BNB/USDT",
+    strategy: "Grid trading",
+    riskLevel: "Low",
+    monthlyPrice: 79,
+    winRate: 61,
+    avgMonthlyReturn: "+3.8%",
+    minDeposit: 500,
+    description: "Places buy/sell orders at regular price intervals on BNB. Performs best in sideways, low-volatility markets.",
+    category: "Grid",
+  },
+  {
+    id: "ab-4",
+    name: "Night Owl",
+    pair: "SOL/USDT",
+    strategy: "Low-liquidity hour trading",
+    riskLevel: "High",
+    monthlyPrice: 199,
+    winRate: 58,
+    avgMonthlyReturn: "+12.4%",
+    minDeposit: 2000,
+    description: "Aggressive overnight SOL trader targeting low-liquidity hour volatility. High risk, high reward. Requires VIP approval.",
+    category: "Aggressive",
+  },
+  {
+    id: "ab-5",
+    name: "Quantum Pulse",
+    pair: "MATIC/USDT",
+    strategy: "Machine-learning signal following",
+    riskLevel: "High",
+    monthlyPrice: 299,
+    winRate: 77,
+    avgMonthlyReturn: "+15.6%",
+    minDeposit: 5000,
+    description: "AI-powered MATIC bot using proprietary ML signal engine. Exclusive to VIP accounts. Real-time market regime detection.",
+    category: "AI/ML",
+  },
+  {
+    id: "ab-6",
+    name: "Apex Trend",
+    pair: "ADA/USDT",
+    strategy: "Multi-timeframe trend",
+    riskLevel: "Medium",
+    monthlyPrice: 129,
+    winRate: 69,
+    avgMonthlyReturn: "+7.3%",
+    minDeposit: 1000,
+    description: "Combines daily and 4H trend analysis on ADA. Holds positions for 1–5 days, capturing medium-term momentum swings.",
+    category: "Swing",
+  },
+];
+
+export const MOCK_USER_STATS = {
+  balance: 24850.00,
+  activeBots: 3,
+  totalProfit: 3241.50,
+  winRate: 68,
+};
 
 export const MOCK_BOTS = [
   { id: "bot-1", name: "Alpha Scalper", pair: "BTC/USDT", status: "Active", profit: 1204.20, profitPercent: 8.2, tradesToday: 47, winRate: 72, chartData: [{ day: "M", value: 400 },{ day: "T", value: 300 },{ day: "W", value: 550 },{ day: "T", value: 450 },{ day: "F", value: 700 },{ day: "S", value: 650 },{ day: "S", value: 800 }] },
   { id: "bot-2", name: "Momentum Pro", pair: "ETH/USDT", status: "Active", profit: 892.10, profitPercent: 5.1, tradesToday: 31, winRate: 65, chartData: [{ day: "M", value: 200 },{ day: "T", value: 250 },{ day: "W", value: 200 },{ day: "T", value: 350 },{ day: "F", value: 300 },{ day: "S", value: 450 },{ day: "S", value: 500 }] },
   { id: "bot-3", name: "Grid Master", pair: "BNB/USDT", status: "Paused", profit: 1145.20, profitPercent: 3.8, tradesToday: 0, winRate: 61, chartData: [{ day: "M", value: 600 },{ day: "T", value: 650 },{ day: "W", value: 600 },{ day: "T", value: 620 },{ day: "F", value: 610 },{ day: "S", value: 600 },{ day: "S", value: 600 }] },
 ];
+
 export const MOCK_TRANSACTIONS = [
   { id: "tx-1", date: "2024-03-15 14:32", bot: "Alpha Scalper", pair: "BTC/USDT", type: "Buy", amount: "$1,200.00", pnl: "+$42.50" },
   { id: "tx-2", date: "2024-03-15 12:15", bot: "Alpha Scalper", pair: "BTC/USDT", type: "Sell", amount: "$850.00", pnl: "-$12.20" },
@@ -61,6 +231,7 @@ export const MOCK_TRANSACTIONS = [
   { id: "tx-5", date: "2024-03-14 15:05", bot: "Alpha Scalper", pair: "BTC/USDT", type: "Buy", amount: "$1,500.00", pnl: "+$65.80" },
   { id: "tx-6", date: "2024-03-14 10:10", bot: "Momentum Pro", pair: "ETH/USDT", type: "Sell", amount: "$1,100.00", pnl: "-$5.50" },
 ];
+
 export const MOCK_ADMIN_USERS: AdminUser[] = [
   { id: "u-1", name: "Alex Morgan", email: "alex@tradeo.io", status: "Active", accessLevel: "Standard", activeBots: 3, joinDate: "2023-09-01", balance: "$24,850.00" },
   { id: "u-2", name: "Sarah Chen", email: "sarah.c@tradeo.io", status: "Active", accessLevel: "Standard", activeBots: 1, joinDate: "2023-09-12", balance: "$12,400.00" },
@@ -72,31 +243,161 @@ export const MOCK_ADMIN_USERS: AdminUser[] = [
   { id: "u-8", name: "Aisha Okafor", email: "aisha.o@tradeo.io", status: "Active", accessLevel: "Standard", activeBots: 2, joinDate: "2023-10-20", balance: "$9,550.00" },
 ];
 export const MOCK_USERS = MOCK_ADMIN_USERS;
-export const MOCK_USER_BOTS = [
+
+export const MOCK_USER_BOTS: UserBot[] = [
   { id: "ub-1", name: "Alpha Scalper", pair: "BTC/USDT", status: "Active", assignedDate: "2023-09-10", profit: 1204.20, winRate: 72, riskLevel: "Medium", strategy: "High-frequency scalping on BTC/USDT. Uses tight stop-losses to capture small but consistent profits throughout the day.", chartData: [{ day: "Mon", value: 400 },{ day: "Tue", value: 300 },{ day: "Wed", value: 550 },{ day: "Thu", value: 450 },{ day: "Fri", value: 700 },{ day: "Sat", value: 650 },{ day: "Sun", value: 800 }] },
   { id: "ub-2", name: "Momentum Pro", pair: "ETH/USDT", status: "Active", assignedDate: "2023-09-22", profit: 892.10, winRate: 65, riskLevel: "Low", strategy: "Trend-following on ETH/USDT. Enters on confirmed breakouts with RSI confirmation. Lower trade frequency, higher accuracy.", chartData: [{ day: "Mon", value: 200 },{ day: "Tue", value: 250 },{ day: "Wed", value: 200 },{ day: "Thu", value: 350 },{ day: "Fri", value: 300 },{ day: "Sat", value: 450 },{ day: "Sun", value: 500 }] },
   { id: "ub-3", name: "Grid Master", pair: "BNB/USDT", status: "Paused", assignedDate: "2023-10-01", profit: 1145.20, winRate: 61, riskLevel: "Low", strategy: "Grid trading on BNB/USDT. Places orders at regular price intervals. Best in sideways markets.", chartData: [{ day: "Mon", value: 600 },{ day: "Tue", value: 650 },{ day: "Wed", value: 600 },{ day: "Thu", value: 620 },{ day: "Fri", value: 610 },{ day: "Sat", value: 600 },{ day: "Sun", value: 600 }] },
   { id: "ub-4", name: "Night Owl", pair: "SOL/USDT", status: "Pending Access", assignedDate: "2024-03-10", profit: 0, winRate: 0, riskLevel: "High", strategy: "High-frequency overnight trading on SOL/USDT. Targets low-liquidity hour volatility. Requires manual approval.", chartData: [] },
 ];
 
+const FEE_RATES: Record<string, number> = { BTC: 0.0003, ETH: 0.002, LTC: 0.001, USDT: 2 };
+function calcFee(amount: number, method: string): number {
+  const rate = FEE_RATES[method] ?? 0.001;
+  if (method === "USDT") return rate;
+  return parseFloat((amount * rate).toFixed(2));
+}
+
 export let MOCK_ALL_WITHDRAWALS: WithdrawalRecord[] = [
-  { id: "w-1", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", amount: 1200, method: "BTC", wallet: "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", date: "2024-03-15", notes: "Monthly withdrawal", status: "Pending" },
-  { id: "w-2", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", amount: 800, method: "ETH", wallet: "0x742d35Cc6634C0532925a3b8D4C0e2E1bA4f3d8", date: "2024-02-28", notes: "", status: "Approved", adminNote: "Verified wallet address. Transfer completed.", processedDate: "2024-03-01" },
-  { id: "w-3", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", amount: 2500, method: "BTC", wallet: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", date: "2024-01-20", notes: "Urgent", status: "Approved", adminNote: "Fast-tracked per VIP protocol.", processedDate: "2024-01-21" },
-  { id: "w-4", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", amount: 15000, method: "ETH", wallet: "0x3a2D4c3F8E1A9b7C6d5E4f2G1h0I9j8K7L6M5N4", date: "2023-12-18", notes: "Year-end withdrawal", status: "Rejected", adminNote: "Exceeds daily limit of $10,000. Please split into multiple requests.", processedDate: "2023-12-19" },
-  { id: "w-5", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", amount: 500, method: "LTC", wallet: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN", date: "2023-11-10", notes: "", status: "Approved", adminNote: "All checks passed.", processedDate: "2023-11-11" },
-  { id: "w-6", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", amount: 950, method: "BTC", wallet: "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", date: "2023-10-05", notes: "", status: "Approved", processedDate: "2023-10-06" },
-  { id: "w-7", userId: "u-2", userName: "Sarah Chen", userEmail: "sarah.c@tradeo.io", amount: 1200, method: "BTC", wallet: "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2", date: "2024-03-14", notes: "Urgent", status: "Pending" },
-  { id: "w-8", userId: "u-2", userName: "Sarah Chen", userEmail: "sarah.c@tradeo.io", amount: 600, method: "ETH", wallet: "0x89205A3A3b2A69De6Dbf7f01ED13B2108B2c43e", date: "2024-02-10", notes: "", status: "Approved", adminNote: "Processed successfully.", processedDate: "2024-02-11" },
-  { id: "w-9", userId: "u-5", userName: "David Kim", userEmail: "dkim99@tradeo.io", amount: 4500, method: "LTC", wallet: "Lbxfj4HsUa7FqmhB1zRzpXaJxHBcqSFHg", date: "2024-03-13", notes: "", status: "Pending" },
-  { id: "w-10", userId: "u-5", userName: "David Kim", userEmail: "dkim99@tradeo.io", amount: 8000, method: "BTC", wallet: "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy", date: "2024-02-25", notes: "Monthly", status: "Approved", adminNote: "KYC verified. Transfer completed.", processedDate: "2024-02-26" },
-  { id: "w-11", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io", amount: 25000, method: "BTC", wallet: "1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF", date: "2024-03-12", notes: "VIP withdrawal", status: "Approved", adminNote: "VIP client. Approved immediately.", processedDate: "2024-03-12" },
-  { id: "w-12", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io", amount: 10000, method: "ETH", wallet: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", date: "2024-01-30", notes: "", status: "Approved", processedDate: "2024-01-30" },
-  { id: "w-13", userId: "u-4", userName: "Elena Rostova", userEmail: "elena.r@tradeo.io", amount: 500, method: "ETH", wallet: "0x7F5EB5bB5cD60230e7A5913679ABbc26C5c60E6", date: "2024-03-08", notes: "", status: "Rejected", adminNote: "Account verification incomplete. Please complete KYC first.", processedDate: "2024-03-09" },
-  { id: "w-14", userId: "u-6", userName: "Priya Nair", userEmail: "priya.n@tradeo.io", amount: 3200, method: "BTC", wallet: "1KFzzGtDdnq5hrwxXGjwVdugsP5K5v6hA2", date: "2024-03-11", notes: "Quarterly withdrawal", status: "Pending" },
-  { id: "w-15", userId: "u-6", userName: "Priya Nair", userEmail: "priya.n@tradeo.io", amount: 5500, method: "LTC", wallet: "LUwxSibYhxq4HgFDjz5sJFgLCaBfGVs6HY", date: "2024-02-14", notes: "", status: "Approved", adminNote: "Verified and processed.", processedDate: "2024-02-15" },
+  {
+    id: "WD-0041", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
+    amount: 1200, networkFee: 0.36, finalAmount: 1199.64,
+    method: "BTC", wallet: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+    date: "2024-03-15", notes: "Monthly withdrawal", status: "Submitted",
+  },
+  {
+    id: "WD-0038", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
+    amount: 800, networkFee: 1.6, finalAmount: 798.40,
+    method: "ETH", wallet: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f",
+    date: "2024-02-28", status: "Sent",
+    adminNote: "Verified wallet address. Transfer completed.",
+    processedDate: "2024-03-01",
+    txHash: "0xa1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456",
+  },
+  {
+    id: "WD-0031", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
+    amount: 2500, networkFee: 0.75, finalAmount: 2499.25,
+    method: "BTC", wallet: "bc1qm34lsc65921cムン2493p83kkfjhx0wlh",
+    date: "2024-01-20", notes: "Urgent", status: "Sent",
+    adminNote: "Fast-tracked per VIP protocol.",
+    processedDate: "2024-01-21",
+    txHash: "3d6e4f8a2b1c5d7e9f0a2b4c6d8e0f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c2d4",
+  },
+  {
+    id: "WD-0022", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
+    amount: 15000, networkFee: 4.5, finalAmount: 14995.5,
+    method: "ETH", wallet: "0x3a2D4c3F8E1A9b7C6d5E4f2A1b0C9D8E7F6A5B4",
+    date: "2023-12-18", notes: "Year-end withdrawal", status: "Rejected",
+    adminNote: "Exceeds daily limit of $10,000. Please split into multiple requests.",
+    processedDate: "2023-12-19",
+    rejectionReason: "Daily withdrawal limit exceeded ($10,000 max).",
+  },
+  {
+    id: "WD-0017", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
+    amount: 500, networkFee: 0.5, finalAmount: 499.5,
+    method: "LTC", wallet: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN",
+    date: "2023-11-10", status: "Sent",
+    adminNote: "All checks passed.",
+    processedDate: "2023-11-11",
+    txHash: "a9f3e6d2b8c1047f5a3e7d9b2c4f6a8e0d2b4c6f8a0d2b4c6e8f0a2b4c6d8e0f",
+  },
+  {
+    id: "WD-0014", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
+    amount: 950, networkFee: 0.285, finalAmount: 949.715,
+    method: "BTC", wallet: "1A1zP1eP5QGefi2DMPTfTL5SLmv7Divf",
+    date: "2023-10-05", status: "Sent",
+    adminNote: "Standard processing completed.",
+    processedDate: "2023-10-06",
+    txHash: "f0e1d2c3b4a5968778695a4b3c2d1e0f9e8d7c6b5a4938271605f4e3d2c1b0a9",
+  },
+  {
+    id: "WD-0040", userId: "u-2", userName: "Sarah Chen", userEmail: "sarah.c@tradeo.io",
+    amount: 1200, networkFee: 0.36, finalAmount: 1199.64,
+    method: "BTC", wallet: "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2",
+    date: "2024-03-14", notes: "Urgent", status: "Under Review",
+  },
+  {
+    id: "WD-0029", userId: "u-2", userName: "Sarah Chen", userEmail: "sarah.c@tradeo.io",
+    amount: 600, networkFee: 1.2, finalAmount: 598.8,
+    method: "ETH", wallet: "0x89205A3A3b2A69De6Dbf7f01ED13B2108B2c43e",
+    date: "2024-02-10", status: "Sent",
+    adminNote: "Processed successfully.",
+    processedDate: "2024-02-11",
+    txHash: "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b",
+  },
+  {
+    id: "WD-0039", userId: "u-5", userName: "David Kim", userEmail: "dkim99@tradeo.io",
+    amount: 4500, networkFee: 4.5, finalAmount: 4495.5,
+    method: "LTC", wallet: "Lbxfj4HsUa7FqmhB1zRzpXaJxHBcqSFHg",
+    date: "2024-03-13", status: "Submitted",
+  },
+  {
+    id: "WD-0033", userId: "u-5", userName: "David Kim", userEmail: "dkim99@tradeo.io",
+    amount: 8000, networkFee: 2.4, finalAmount: 7997.6,
+    method: "BTC", wallet: "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+    date: "2024-02-25", notes: "Monthly", status: "Sent",
+    adminNote: "KYC verified. Transfer completed.",
+    processedDate: "2024-02-26",
+    txHash: "9f8e7d6c5b4a3928172605f4e3d2c1b0a9f8e7d6c5b4a392817260593f4e3d2c",
+  },
+  {
+    id: "WD-0037", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io",
+    amount: 25000, networkFee: 7.5, finalAmount: 24992.5,
+    method: "BTC", wallet: "1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF",
+    date: "2024-03-12", notes: "VIP withdrawal", status: "Sent",
+    adminNote: "VIP client. Approved immediately.",
+    processedDate: "2024-03-12",
+    txHash: "b3a2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2",
+  },
+  {
+    id: "WD-0025", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io",
+    amount: 10000, networkFee: 3.0, finalAmount: 9997.0,
+    method: "ETH", wallet: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+    date: "2024-01-30", status: "Sent",
+    processedDate: "2024-01-30",
+    txHash: "4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d",
+  },
+  {
+    id: "WD-0036", userId: "u-4", userName: "Elena Rostova", userEmail: "elena.r@tradeo.io",
+    amount: 500, networkFee: 1.0, finalAmount: 499.0,
+    method: "ETH", wallet: "0x7F5EB5bB5cD60230e7A5913679ABbc26C5c60E6",
+    date: "2024-03-08", status: "Rejected",
+    adminNote: "Account verification incomplete. Please complete KYC first.",
+    processedDate: "2024-03-09",
+    rejectionReason: "KYC documents not submitted.",
+  },
+  {
+    id: "WD-0035", userId: "u-6", userName: "Priya Nair", userEmail: "priya.n@tradeo.io",
+    amount: 3200, networkFee: 0.96, finalAmount: 3199.04,
+    method: "BTC", wallet: "1KFzzGtDdnq5hrwxXGjwVdugsP5K5v6hA2",
+    date: "2024-03-11", notes: "Quarterly withdrawal", status: "Under Review",
+  },
+  {
+    id: "WD-0028", userId: "u-6", userName: "Priya Nair", userEmail: "priya.n@tradeo.io",
+    amount: 5500, networkFee: 5.5, finalAmount: 5494.5,
+    method: "LTC", wallet: "LUwxSibYhxq4HgFDjz5sJFgLCaBfGVs6HY",
+    date: "2024-02-14", status: "Sent",
+    adminNote: "Verified and processed.",
+    processedDate: "2024-02-15",
+    txHash: "d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3",
+  },
 ];
+
 export let MOCK_WITHDRAWALS: WithdrawalRecord[] = MOCK_ALL_WITHDRAWALS.filter(w => w.userId === "u-1");
+
+export function generateTxHash(): string {
+  const chars = "0123456789abcdef";
+  return Array.from({ length: 64 }, () => chars[Math.floor(Math.random() * 16)]).join("");
+}
+
+export function generateWdId(): string {
+  const num = Math.floor(Math.random() * 900) + 100;
+  return `WD-${num + 41}`;
+}
+
+export function calcNetworkFee(amount: number, method: string): number {
+  return calcFee(amount, method);
+}
 
 export let MOCK_ALL_BOT_REQUESTS: BotAccessRequest[] = [
   { id: "r-1", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Alpha Scalper", requestDate: "2023-09-08", status: "Approved", adminNote: "Welcome to Tradeo. Alpha Scalper activated.", assignedDate: "2023-09-10" },
@@ -129,15 +430,15 @@ export let MOCK_NOTIFICATIONS: Notification[] = [
   { id: "n-1", message: "Bot access approved: Alpha Scalper is now active.", date: "2023-09-10", type: "success", read: true },
   { id: "n-2", message: "Bot access approved: Momentum Pro is now active.", date: "2023-09-22", type: "success", read: true },
   { id: "n-3", message: "Bot access approved: Grid Master is now active.", date: "2023-10-01", type: "success", read: true },
-  { id: "n-4", message: "Withdrawal of $950 in BTC has been approved and processed.", date: "2023-10-06", type: "success", read: true },
+  { id: "n-4", message: "Withdrawal WD-0014 of $950 in BTC has been approved and processed.", date: "2023-10-06", type: "success", read: true },
   { id: "n-5", message: "Bot access rejected: Quantum Pulse is restricted to VIP accounts.", date: "2023-11-05", type: "error", read: true },
-  { id: "n-6", message: "Withdrawal of $500 in LTC approved and sent.", date: "2023-11-11", type: "success", read: true },
-  { id: "n-7", message: "Withdrawal of $15,000 rejected: exceeds daily limit.", date: "2023-12-19", type: "error", read: true },
-  { id: "n-8", message: "Withdrawal of $2,500 in BTC approved. Funds sent.", date: "2024-01-21", type: "success", read: true },
-  { id: "n-9", message: "Withdrawal of $800 in ETH approved and processed.", date: "2024-03-01", type: "success", read: true },
-  { id: "n-10", message: "Bot access request submitted: Night Owl is under review.", date: "2024-03-10", type: "info", read: false },
-  { id: "n-11", message: "New withdrawal of $1,200 in BTC submitted successfully.", date: "2024-03-15", type: "info", read: false },
-  { id: "n-12", message: "System maintenance scheduled for March 20, 2024 at 03:00 UTC.", date: "2024-03-16", type: "warning", read: false },
+  { id: "n-6", message: "Withdrawal WD-0017 of $500 in LTC sent to your wallet.", date: "2023-11-11", type: "success", read: true },
+  { id: "n-7", message: "Withdrawal WD-0022 of $15,000 rejected: exceeds daily limit.", date: "2023-12-19", type: "error", read: true },
+  { id: "n-8", message: "Withdrawal WD-0031 of $2,500 in BTC sent. Funds on the way.", date: "2024-01-21", type: "success", read: true },
+  { id: "n-9", message: "Withdrawal WD-0038 of $800 in ETH approved and sent.", date: "2024-03-01", type: "success", read: true },
+  { id: "n-10", message: "Bot access request submitted: Night Owl is under review by our team.", date: "2024-03-10", type: "info", read: false },
+  { id: "n-11", message: "Withdrawal WD-0041 of $1,200 in BTC submitted. Processing may take 24–48h.", date: "2024-03-15", type: "info", read: false },
+  { id: "n-12", message: "System maintenance scheduled for March 20, 2024 at 03:00 UTC. Bots will be paused briefly.", date: "2024-03-16", type: "warning", read: false },
 ];
 
 export let MOCK_ADMIN_NOTIFICATIONS: AdminNotification[] = [

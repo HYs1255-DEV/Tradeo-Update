@@ -1,19 +1,19 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { LayoutDashboard, ArrowDownCircle, Settings, LogOut, Menu, X, MessageCircle, Bot, History, Bell, Shield, ClipboardList } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
-import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { MOCK_NOTIFICATIONS } from "@/lib/fake-data";
+import { useNotifications } from "@/hooks/use-dashboard-data";
 
 export function SidebarLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { user, logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const { data: notifications } = useNotifications();
 
   const getInitials = (name: string) => name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
-  const unreadNotifications = MOCK_NOTIFICATIONS.filter(n => !n.read).length;
+  const unreadNotifications = notifications?.filter(n => !n.read).length ?? 0;
   const isAdmin = user?.email === "admin@tradeo.io";
 
   const userNavItems = [
