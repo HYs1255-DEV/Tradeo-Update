@@ -1,0 +1,81 @@
+Improve Tradeo by fixing UX inconsistencies and unifying the product experience.
+
+IMPORTANT:
+- Keep current design
+- Do NOT redesign from scratch
+- Focus on consistency and product logic
+
+==================================================
+1. BOT ACCESS HISTORY IMPROVEMENT
+==================================================
+
+Upgrade Bot Access History to match Withdrawal History quality.
+
+Add:
+- Top stats cards (Total, Approved, Pending, Rejected)
+- Search bar (search by bot name)
+- Filters (All, Approved, Pending, Rejected)
+
+Improve table:
+- Add better spacing
+- Improve status badges
+- Add interaction
+
+Add DETAIL PANEL on click:
+- Bot name
+- Status
+- Request date
+- Assigned date
+- Timeline (Submitted → Review → Approved)
+- Admin note
+
+==================================================
+2. REMOVE CONTACT / BUY BOTS PAGE
+==================================================
+
+This page is redundant and outdated.
+
+Delete or replace it.
+
+==================================================
+3. CREATE BOT MARKETPLACE PAGE
+==================================================
+
+Replace Contact / Buy Bots with a new page:
+
+"Bot Marketplace"
+
+Include:
+- List of bots
+- Strategy description
+- Risk level
+- Price
+- Performance stats
+- Button: "Request Access"
+
+Click → open existing 3-step modal flow
+
+==================================================
+4. KEEP REQUEST BOT FLOW AS CORE SYSTEM
+==================================================
+
+Do NOT change the modal flow.
+
+Enhance it by adding:
+- "Most popular" badge
+- "Recommended" badge
+- "VIP only" label
+- small trust messages
+
+==================================================
+5. ENSURE FULL CONSISTENCY
+==================================================
+
+Make sure:
+- Withdrawal History and Bot Access History follow SAME structure
+- Same spacing
+- Same filters
+- Same detail panel logic
+
+FINAL GOAL:
+Tradeo must feel like ONE unified product, not multiple disconnected pages.

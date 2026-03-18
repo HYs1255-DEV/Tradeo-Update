@@ -1,7 +1,7 @@
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { LayoutDashboard, ArrowDownCircle, Settings, LogOut, Menu, X, MessageCircle, Bot, History, Bell, Shield, ClipboardList } from "lucide-react";
+import { LayoutDashboard, ArrowDownCircle, Settings, LogOut, Menu, X, Bot, History, Bell, Shield, ClipboardList, Store } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/hooks/use-dashboard-data";
@@ -23,7 +23,7 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
     { name: "Withdrawal History", href: "/withdrawal-history", icon: <History size={18} /> },
     { name: "Bot Access History", href: "/bot-access-history", icon: <ClipboardList size={18} /> },
     { name: "Notifications", href: "/notifications", icon: <Bell size={18} />, badge: unreadNotifications > 0 ? unreadNotifications : undefined },
-    { name: "Contact / Buy Bots", href: "/contact", icon: <MessageCircle size={18} /> },
+    { name: "Bot Marketplace", href: "/marketplace", icon: <Store size={18} /> },
     { name: "Settings", href: "/settings", icon: <Settings size={18} /> },
   ];
 

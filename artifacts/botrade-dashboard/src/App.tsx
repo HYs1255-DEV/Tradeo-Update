@@ -11,7 +11,7 @@ import ForgotPassword from "@/pages/forgot-password";
 import Dashboard from "@/pages/dashboard";
 import CashOut from "@/pages/cash-out";
 import Settings from "@/pages/settings";
-import Contact from "@/pages/contact";
+import Marketplace from "@/pages/marketplace";
 import MyBots from "@/pages/my-bots";
 import WithdrawalHistory from "@/pages/withdrawal-history";
 import BotAccessHistory from "@/pages/bot-access-history";
@@ -51,7 +51,7 @@ function Router() {
       <Route path="/withdrawal-history"><ProtectedRoute component={WithdrawalHistory} /></Route>
       <Route path="/bot-access-history"><ProtectedRoute component={BotAccessHistory} /></Route>
       <Route path="/notifications"><ProtectedRoute component={Notifications} /></Route>
-      <Route path="/contact"><ProtectedRoute component={Contact} /></Route>
+      <Route path="/marketplace"><ProtectedRoute component={Marketplace} /></Route>
       <Route path="/settings"><ProtectedRoute component={Settings} /></Route>
       <Route path="/admin"><ProtectedRoute component={AdminDashboard} adminOnly /></Route>
       <Route path="/admin/users"><ProtectedRoute component={AdminUsers} adminOnly /></Route>
