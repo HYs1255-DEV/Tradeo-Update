@@ -1,0 +1,88 @@
+Upgrade all form inputs (especially amount input and cryptocurrency selector) to match the premium elite Tradeo UI.
+
+IMPORTANT:
+- Replace ALL native HTML select dropdowns with custom styled dropdown components
+- Replace default number inputs with custom styled inputs
+- The current white dropdown and default input styles must be removed
+
+==================================================
+1. AMOUNT INPUT (CRITICAL)
+==================================================
+
+Transform the amount input into a premium component:
+
+- remove default browser arrows/spinner
+- use custom styling
+- add inner padding and depth
+- subtle gradient background
+- soft inner glow when focused
+- smooth border highlight animation
+
+Add:
+- placeholder animation (slight fade/slide)
+- focus state with orange ambient glow
+- subtle scale or lighting effect on interaction
+
+The input must feel:
+- premium
+- smooth
+- integrated into the UI
+
+==================================================
+2. CUSTOM DROPDOWN (CRITICAL)
+==================================================
+
+Replace the cryptocurrency select with a fully custom dropdown:
+
+Closed state:
+- matches input style
+- dark gradient background
+- subtle border glow
+- icon on the left (BTC, ETH, etc.)
+
+Open state:
+- dropdown panel with dark background
+- smooth fade + slide animation
+- soft shadow + depth
+- no white background
+
+Options:
+- hover = soft highlight + glow
+- selected = stronger highlight
+- smooth transitions
+
+Add:
+- spacing between items
+- better typography
+- optional icons per crypto
+
+==================================================
+3. INTERACTION QUALITY
+==================================================
+
+- ultra smooth animations
+- no abrupt open/close
+- soft easing curves
+- subtle sound-like feedback (visually)
+
+==================================================
+4. CONSISTENCY RULE
+==================================================
+
+All inputs must:
+- match card style
+- match glow system
+- match typography
+- feel like part of the same design system
+
+==================================================
+FINAL GOAL
+==================================================
+
+Inputs and dropdowns must feel:
+- premium
+- custom built
+- integrated
+- high-end
+
+NOT like default browser components.
