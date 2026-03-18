@@ -24,19 +24,19 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "artifacts/botrade-dashboard: web"
+args = "Start application"
 
 [[workflows.workflow]]
-name = "artifacts/botrade-dashboard: web"
+name = "Start application"
 author = "agent"
-
-[workflows.workflow.metadata]
-outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "PORT=24586 BASE_PATH=/ pnpm --filter @workspace/botrade-dashboard run dev"
-waitForPort = 24586
+args = "PORT=3000 BASE_PATH=/ pnpm --filter @workspace/botrade-dashboard run dev"
+waitForPort = 3000
+
+[workflows.workflow.metadata]
+outputType = "webview"
 
 [agent]
 stack = "PNPM_WORKSPACE"
