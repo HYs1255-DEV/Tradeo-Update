@@ -6,6 +6,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, Button, Input, Label } from "@/components/ui/core";
 import { useAuth } from "@/context/auth-context";
+import { Lock, Shield } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -31,7 +32,7 @@ export default function Login() {
       await login(data.email, data.password);
       setLocation("/dashboard");
     } catch (error) {
-      setErrorMsg("Invalid email or password");
+      setErrorMsg("Invalid credentials. Access denied.");
     } finally {
       setIsPending(false);
     }
@@ -39,73 +40,136 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Subtle background glow effect */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
-      
+      <div className="bg-orb bg-orb-1" />
+      <div className="bg-orb bg-orb-2" />
+
+      <div className="absolute inset-0 pointer-events-none"
+        style={{ background: "radial-gradient(ellipse at 50% 40%, rgba(255,122,0,0.05) 0%, transparent 60%)" }}
+      />
+
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="w-full max-w-[420px] relative z-10"
+        transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
+        className="w-full max-w-[400px] relative z-10"
       >
-        <div className="text-center mb-8">
-          <img 
-            src={`${import.meta.env.BASE_URL}images/tradeo-logo.png`} 
-            alt="Tradeo" 
-            className="w-12 h-12 mx-auto mb-6 drop-shadow-[0_0_15px_rgba(255,122,0,0.3)]" 
-          />
-          <h1 className="text-2xl font-display font-bold text-white mb-2">Welcome back</h1>
-          <p className="text-muted-foreground">Sign in to your Tradeo account</p>
+        <div className="text-center mb-10">
+          <motion.div
+            initial={{ scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.1, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+            className="w-14 h-14 mx-auto mb-7 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center"
+            style={{ boxShadow: "0 0 30px rgba(255,122,0,0.12), 0 0 60px rgba(255,122,0,0.05)" }}
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}images/tradeo-logo.png`}
+              alt="Tradeo"
+              className="w-7 h-7"
+              onError={(e) => {
+                const el = e.target as HTMLImageElement;
+                el.style.display = "none";
+                el.parentElement!.innerHTML += '<span class="text-primary font-display font-bold text-lg">T</span>';
+              }}
+            />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+          >
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <div className="h-px flex-1 max-w-[60px]" style={{ background: "linear-gradient(90deg, transparent, rgba(255,122,0,0.3))" }} />
+              <span className="text-[10px] font-mono tracking-[0.2em] text-primary/60 uppercase">Private Terminal</span>
+              <div className="h-px flex-1 max-w-[60px]" style={{ background: "linear-gradient(270deg, transparent, rgba(255,122,0,0.3))" }} />
+            </div>
+            <h1 className="text-2xl font-display font-bold text-white tracking-tight mb-2">Restricted Access</h1>
+            <p className="text-sm text-muted-foreground/60 tracking-wide">Authorized personnel only</p>
+          </motion.div>
         </div>
 
-        <Card className="p-8">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <div>
-              <Label htmlFor="email">Email</Label>
-              <Input 
-                id="email" 
-                placeholder="alex@tradeo.io" 
-                {...register("email")}
-                className={errors.email ? "border-destructive focus-visible:ring-destructive" : ""}
-              />
-              {errors.email && <p className="text-destructive text-sm mt-1.5">{errors.email.message}</p>}
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <Label htmlFor="password" className="mb-0">Password</Label>
-                <Link href="/forgot-password" className="text-sm text-primary hover:text-primary/80 transition-colors">
-                  Forgot password?
-                </Link>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+        >
+          <Card className="p-8">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+              <div>
+                <Label htmlFor="email">Client Email</Label>
+                <Input
+                  id="email"
+                  placeholder="you@example.com"
+                  {...register("email")}
+                  className={errors.email ? "border-destructive focus-visible:ring-destructive/40" : ""}
+                />
+                {errors.email && <p className="text-destructive/80 text-xs mt-1.5 tracking-wide">{errors.email.message}</p>}
               </div>
-              <Input 
-                id="password" 
-                type="password" 
-                placeholder="••••••••" 
-                {...register("password")}
-                className={errors.password ? "border-destructive focus-visible:ring-destructive" : ""}
-              />
-              {errors.password && <p className="text-destructive text-sm mt-1.5">{errors.password.message}</p>}
-            </div>
 
-            {errorMsg && (
-              <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive">
-                {errorMsg}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <Label htmlFor="password" className="mb-0">Passphrase</Label>
+                  <Link href="/forgot-password" className="text-xs text-primary/70 hover:text-primary transition-colors tracking-wide">
+                    Forgot access?
+                  </Link>
+                </div>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="••••••••"
+                  {...register("password")}
+                  className={errors.password ? "border-destructive focus-visible:ring-destructive/40" : ""}
+                />
+                {errors.password && <p className="text-destructive/80 text-xs mt-1.5 tracking-wide">{errors.password.message}</p>}
               </div>
-            )}
 
-            <Button type="submit" className="w-full mt-2" disabled={isPending}>
-              {isPending ? "Signing in..." : "Sign In"}
-            </Button>
-          </form>
-        </Card>
+              {errorMsg && (
+                <motion.div
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="p-3 bg-destructive/[0.08] border border-destructive/20 rounded-xl text-xs text-destructive/90 flex items-center gap-2"
+                  style={{ boxShadow: "0 0 16px rgba(239,68,68,0.08)" }}
+                >
+                  <Lock size={12} className="shrink-0" />
+                  {errorMsg}
+                </motion.div>
+              )}
 
-        <p className="text-center mt-8 text-sm text-muted-foreground">
-          Don't have an account?{" "}
-          <Link href="/register" className="text-primary hover:text-primary/80 font-medium transition-colors">
-            Register
-          </Link>
-        </p>
+              <div className="pt-1">
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isPending}
+                >
+                  {isPending ? (
+                    <span className="flex items-center gap-2">
+                      <span className="w-3.5 h-3.5 border-2 border-black/40 border-t-black rounded-full animate-spin" />
+                      Authenticating...
+                    </span>
+                  ) : "Access Terminal"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.45, duration: 0.5 }}
+          className="mt-8 space-y-3"
+        >
+          <p className="text-center text-xs text-muted-foreground/50 tracking-wide">
+            New client?{" "}
+            <Link href="/register" className="text-primary/70 hover:text-primary font-medium transition-colors">
+              Request access
+            </Link>
+          </p>
+          <div className="flex items-center justify-center gap-2">
+            <Shield size={10} className="text-muted-foreground/30" />
+            <span className="text-[10px] text-muted-foreground/30 font-mono tracking-widest uppercase">Tradeo Private System — Restricted</span>
+          </div>
+        </motion.div>
       </motion.div>
     </div>
   );
