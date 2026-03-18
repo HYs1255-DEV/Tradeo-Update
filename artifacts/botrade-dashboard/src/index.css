@@ -350,6 +350,140 @@ body::after {
 }
 
 /* =====================================================
+   VISUAL IDENTITY — GRID SYSTEM LINES
+   ===================================================== */
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 122, 0, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 122, 0, 0.018) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.5) 0%, transparent 72%);
+  mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.5) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* =====================================================
+   CARD SWEEP — LIGHT PASSING EFFECT
+   ===================================================== */
+.card-sweep {
+  overflow: hidden;
+}
+.card-sweep::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    108deg,
+    transparent 0%,
+    transparent 38%,
+    rgba(255, 255, 255, 0.04) 50%,
+    transparent 62%,
+    transparent 100%
+  );
+  transform: translateX(-120%) skewX(-8deg);
+  transition: none;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: inherit;
+}
+.card-sweep:hover::before {
+  transform: translateX(120%) skewX(-8deg);
+  transition: transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* =====================================================
+   FLOATING PARTICLES
+   ===================================================== */
+@keyframes particle-float-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0; }
+  10%       { opacity: 0.5; }
+  90%       { opacity: 0.2; }
+  50%       { transform: translate(12px, -32px) scale(1.1); }
+}
+@keyframes particle-float-2 {
+  0%, 100% { transform: translate(0, 0); opacity: 0; }
+  15%       { opacity: 0.4; }
+  85%       { opacity: 0.15; }
+  50%       { transform: translate(-18px, -24px); }
+}
+@keyframes particle-float-3 {
+  0%, 100% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+  20%       { opacity: 0.35; }
+  80%       { opacity: 0.12; }
+  50%       { transform: translate(8px, -38px) scale(1.2); }
+}
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* =====================================================
+   PROFIT / VALUE GLOW
+   ===================================================== */
+.profit-glow {
+  text-shadow: 0 0 12px rgba(16, 185, 129, 0.55), 0 0 28px rgba(16, 185, 129, 0.2);
+}
+.value-glow-primary {
+  text-shadow: 0 0 18px rgba(255, 122, 0, 0.6), 0 0 36px rgba(255, 122, 0, 0.22);
+}
+
+/* =====================================================
+   ANIMATED SEPARATOR
+   ===================================================== */
+@keyframes sep-scan {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.sep-animated {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 122, 0, 0) 20%,
+    rgba(255, 122, 0, 0.4) 50%,
+    rgba(255, 122, 0, 0) 80%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: sep-scan 4s ease-in-out infinite;
+}
+
+/* =====================================================
+   PERSPECTIVE CONTAINER FOR TILT CARDS
+   ===================================================== */
+.tilt-perspective {
+  perspective: 1200px;
+}
+
+/* =====================================================
+   HERO CARD INTERNAL LIGHTING
+   ===================================================== */
+.hero-card-balance {
+  background: linear-gradient(
+    135deg,
+    rgba(255,122,0,0.07) 0%,
+    rgba(15,19,32,0.95) 50%,
+    rgba(10,14,28,0.98) 100%
+  );
+}
+.hero-card-profit {
+  background: linear-gradient(
+    135deg,
+    rgba(16,185,129,0.07) 0%,
+    rgba(15,19,32,0.95) 50%,
+    rgba(10,14,28,0.98) 100%
+  );
+}
+
+/* =====================================================
    BASE
    ===================================================== */
 @layer base {
