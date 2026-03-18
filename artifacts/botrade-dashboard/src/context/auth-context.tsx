@@ -2,20 +2,8 @@ import { createContext, useContext, useState, ReactNode, useEffect } from "react
 import { useLocation } from "wouter";
 import { delay } from "@/lib/fake-data";
 
-type User = {
-  name: string;
-  email: string;
-  role: "user" | "admin";
-  avatar: string | null;
-};
-
-type AuthContextType = {
-  user: User | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
-};
+type User = { name: string; email: string; role: "user" | "admin"; avatar: string | null; };
+type AuthContextType = { user: User | null; isAuthenticated: boolean; isLoading: boolean; login: (email: string, password: string) => Promise<void>; logout: () => void; };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -25,53 +13,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    // Check local storage for persisted session
     const stored = localStorage.getItem("tradeo_user");
-    if (stored) {
-      setUser(JSON.parse(stored));
-    }
+    if (stored) { try { setUser(JSON.parse(stored)); } catch {} }
     setIsLoading(false);
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, _password: string) => {
     setIsLoading(true);
-    await delay(800); // Simulate API call
-    
-    // Determine role based on email simply for demo purposes
-    const role = email.toLowerCase().includes("admin") ? "admin" : "user";
-    
+    await delay(800);
+    const isAdmin = email.toLowerCase() === "admin@tradeo.io";
     const newUser: User = {
-      name: email.split("@")[0].replace(/\./g, " ").replace(/\b\w/g, l => l.toUpperCase()),
+      name: isAdmin ? "Admin" : email.split("@")[0].replace(/\./g, " ").replace(/\b\w/g, l => l.toUpperCase()),
       email,
-      role,
+      role: isAdmin ? "admin" : "user",
       avatar: null,
     };
-    
-    // Hardcode a default name for the demo if it's the default testing account
     if (email === "alex@tradeo.io") newUser.name = "Alex Morgan";
-    
     setUser(newUser);
     localStorage.setItem("tradeo_user", JSON.stringify(newUser));
     setIsLoading(false);
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem("tradeo_user");
-    setLocation("/login");
-  };
+  const logout = () => { setUser(null); localStorage.removeItem("tradeo_user"); setLocation("/login"); };
 
-  return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
+  return ctx;
 }

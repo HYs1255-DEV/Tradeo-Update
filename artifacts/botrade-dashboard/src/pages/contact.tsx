@@ -6,10 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, Button, Input, Label, Textarea, Select } from "@/components/ui/core";
 import { useAuth } from "@/context/auth-context";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, Clock, CheckCircle2, MessageSquare, Bot } from "lucide-react";
+import { Mail, Clock, CheckCircle2, MessageSquare, Bot, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MOCK_BOT_ACCESS_REQUESTS } from "@/lib/fake-data";
-import { Badge } from "@/components/ui/core";
+import { Link } from "wouter";
 
 const contactSchema = z.object({
   fullName: z.string().min(2, "Full name is required"),
@@ -166,36 +165,20 @@ export default function Contact() {
             </form>
           </Card>
 
-          {/* Request History */}
-          <motion.div variants={itemVariants} className="mt-8">
-            <Card className="overflow-hidden">
-              <div className="p-6 border-b border-white/5 bg-white/[0.02]">
-                <h3 className="text-lg font-bold text-white">Request History</h3>
-              </div>
-              <div className="divide-y divide-white/5">
-                {MOCK_BOT_ACCESS_REQUESTS.map((req) => (
-                  <div key={req.id} className="p-4 sm:p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
-                    <div>
-                      <p className="text-sm font-bold text-white mb-1">{req.bot}</p>
-                      <p className="text-xs text-muted-foreground">Requested on {req.date}</p>
-                    </div>
-                    <Badge 
-                      variant={
-                        req.status === "Approved" ? "approved" : 
-                        req.status === "Rejected" ? "rejected" : "pending"
-                      }
-                    >
-                      {req.status}
-                    </Badge>
+          {/* View Full History Link */}
+          <motion.div variants={itemVariants} className="mt-6">
+            <Link href="/bot-access-history">
+              <div className="flex items-center justify-between p-4 rounded-xl bg-white/[0.03] border border-white/8 hover:bg-white/[0.06] hover:border-primary/30 transition-all cursor-pointer group">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center"><Bot size={16} className="text-primary" /></div>
+                  <div>
+                    <p className="text-sm font-semibold text-white">Bot Access History</p>
+                    <p className="text-xs text-muted-foreground">View all your past and pending bot access requests</p>
                   </div>
-                ))}
-                {MOCK_BOT_ACCESS_REQUESTS.length === 0 && (
-                  <div className="p-6 text-center text-sm text-muted-foreground">
-                    No requests found.
-                  </div>
-                )}
+                </div>
+                <ExternalLink size={15} className="text-muted-foreground group-hover:text-primary transition-colors flex-shrink-0" />
               </div>
-            </Card>
+            </Link>
           </motion.div>
         </motion.div>
 

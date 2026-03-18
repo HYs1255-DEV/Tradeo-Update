@@ -1,0 +1,338 @@
+Update Tradeo using Option A for request history structure.
+
+IMPORTANT:
+- Keep the current premium dark orange Tradeo design
+- Do NOT redesign from scratch
+- Keep the current sidebar, layout, spacing, and branding
+- Improve the product structure and admin control
+- Use mock data only, but make it realistic and complete
+
+==================================================
+1. KEEP REQUEST HISTORIES SEPARATED
+==================================================
+
+Use Option A:
+
+- "Withdrawal History" must contain ONLY crypto withdrawal requests
+- "Bot Access History" must contain ONLY bot access / buy bot requests
+
+Do NOT mix both request types in the same page.
+
+Also include previous existing requests in both histories so the product feels realistic and already in use.
+
+==================================================
+2. USER SIDEBAR STRUCTURE
+==================================================
+
+Keep or update the user sidebar with these pages:
+
+- Dashboard
+- My Bots
+- Cash Out
+- Withdrawal History
+- Bot Access History
+- Notifications
+- Contact / Buy Bots
+- Settings
+
+==================================================
+3. WITHDRAWAL HISTORY PAGE
+==================================================
+
+Keep Withdrawal History as a dedicated page only for withdrawals.
+
+Each row must include:
+- request date
+- crypto (BTC / ETH / LTC only)
+- wallet address (shortened)
+- amount
+- status:
+  - Pending
+  - Approved
+  - Rejected
+- optional admin note
+- optional processed date
+
+Add more detail than before so it feels more realistic.
+
+Use previous withdrawal examples plus new ones.
+
+==================================================
+4. BOT ACCESS HISTORY PAGE
+==================================================
+
+Create a dedicated page called "Bot Access History".
+
+Show previous and current bot requests.
+
+Each request must include:
+- bot name
+- request date
+- status:
+  - Pending
+  - Approved
+  - Rejected
+- optional admin note
+- optional assigned date if approved
+
+Use old requests already made by the user, for example:
+- Alpha Scalper
+- Momentum Pro
+- Grid Master
+- Night Owl
+
+This page should feel like a real access request history.
+
+==================================================
+5. CONTACT / BUY BOTS PAGE
+==================================================
+
+Keep the current "Contact / Buy Bots" page.
+
+Improve it by:
+- keeping the request form
+- keeping the support panel
+- removing duplicate history if necessary IF the new Bot Access History page already handles the full history
+
+If keeping a small preview history block on this page, it should only be a short preview with a link:
+"View full bot access history"
+
+==================================================
+6. FULL ADMIN PANEL
+==================================================
+
+Create a complete Admin Panel with admin-only access.
+
+Access rule:
+- Only admin email can access admin pages
+- Use:
+  admin@tradeo.io
+
+If any other user tries to access admin pages:
+- show Access Denied state
+
+Create these admin pages:
+
+- Admin Dashboard
+- Users
+- Withdrawals
+- Bot Requests
+- Account Deletion Requests
+- Notifications Center
+- Activity Log
+- Admin Settings
+
+==================================================
+7. ADMIN DASHBOARD
+==================================================
+
+Add overview cards:
+- total users
+- active users
+- active bots
+- pending withdrawals
+- pending bot requests
+- pending deletion requests
+- notifications sent today
+- system status
+
+Add quick actions:
+- send notification
+- review withdrawals
+- review bot requests
+- review delete requests
+
+==================================================
+8. USERS MANAGEMENT
+==================================================
+
+Create a Users page.
+
+For each user show:
+- profile image
+- full name
+- email
+- account status
+- access level
+- active bots count
+- join date
+
+Actions:
+- View Profile
+- Approve account
+- Restrict account
+- Suspend account
+- Send notification
+- Assign bot manually
+- Remove bot
+
+==================================================
+9. ADMIN USER PROFILE
+==================================================
+
+Create an admin user detail page or modal.
+
+Include:
+- account info
+- account status
+- access level
+- assigned bots
+- withdrawal history
+- bot request history
+- notifications history
+- deletion request status
+
+Admin can:
+- approve/reject withdrawals
+- approve/reject bot requests
+- approve/reject delete request
+- send targeted notification
+- add/remove bots
+
+==================================================
+10. WITHDRAWALS ADMIN PAGE
+==================================================
+
+Create a Withdrawals admin page.
+
+Show all withdrawal requests with:
+- user
+- date
+- crypto
+- wallet
+- amount
+- status
+- admin note
+
+Filters:
+- Pending
+- Approved
+- Rejected
+- BTC
+- ETH
+- LTC
+
+Actions:
+- Approve
+- Reject
+- Request more info
+- Add admin note
+
+==================================================
+11. BOT REQUESTS ADMIN PAGE
+==================================================
+
+Create a Bot Requests admin page.
+
+Show all bot access requests with:
+- user
+- requested bot
+- request date
+- status
+- optional note
+
+Actions:
+- Approve
+- Reject
+- Assign bot manually
+- Add admin note
+
+==================================================
+12. ACCOUNT DELETION REQUESTS
+==================================================
+
+Add a full delete account request flow.
+
+User side:
+- user can submit delete account request from Settings
+- show status after request submission
+
+Admin side:
+- dedicated "Account Deletion Requests" page
+- show:
+  - user
+  - email
+  - request date
+  - status
+  - optional reason
+
+Actions:
+- Approve deletion
+- Reject deletion
+- Suspend instead
+
+==================================================
+13. NOTIFICATIONS CENTER
+==================================================
+
+Create a full admin Notifications Center.
+
+Admin can:
+- send global notification
+- send notification to one user
+- send alert, warning, success, or info notification
+
+Each notification must include:
+- title
+- message
+- date
+- type
+- recipient scope
+
+==================================================
+14. ACTIVITY LOG
+==================================================
+
+Create an admin Activity Log page.
+
+Track actions like:
+- withdrawal approved/rejected
+- bot request approved/rejected
+- deletion request approved/rejected
+- notification sent
+- bot assigned manually
+- user restricted/suspended
+
+Each entry should include:
+- action type
+- target user
+- date
+- result/status
+
+==================================================
+15. ADMIN SETTINGS
+==================================================
+
+Create an Admin Settings page.
+
+Include:
+- admin email
+- notification defaults
+- review timing defaults
+- security settings
+- read-only app version
+
+==================================================
+16. USE REALISTIC MOCK DATA
+==================================================
+
+Use structured mock data for:
+- users
+- bots
+- withdrawals
+- bot access requests
+- notifications
+- deletion requests
+- activity logs
+
+Very important:
+- include old existing requests in both histories
+- make the app feel already used by real users
+- keep it clean, premium, and credible
+
+FINAL GOAL:
+Tradeo must feel like a real SaaS with:
+- clear request separation
+- a strong user experience
+- a powerful admin control panel
+- realistic old and current request history

@@ -50,6 +50,42 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 ## Packages
 
+### `artifacts/botrade-dashboard` (`@workspace/botrade-dashboard`)
+
+Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 + Tailwind CSS. All data is mocked via `src/lib/fake-data.ts` — no real backend needed.
+
+- **Port**: 24586 (`PORT` env var)
+- **Entry**: `src/main.tsx` → `src/App.tsx`
+- **Theme**: Dark (`#0B0B0F` bg, `#FF7A00` primary orange, `#F5F5F5` foreground)
+- **Auth**: `src/context/auth-context.tsx` — localStorage persistence; `admin@tradeo.io` = admin role
+- **Routing**: wouter with route-based code splitting
+
+**User-facing pages** (login as `alex@tradeo.io`):
+- `/dashboard` — Portfolio stats, active bots, recent transactions
+- `/my-bots` — Manage active trading bots with performance charts
+- `/cash-out` — Submit crypto withdrawal requests (BTC, ETH, LTC)
+- `/withdrawal-history` — View all past withdrawals with admin notes and processed dates
+- `/bot-access-history` — Full history of bot access requests and their status
+- `/notifications` — User notification center (read/unread)
+- `/contact` — Bot access request form + link to full history
+- `/settings` — Account settings + account deletion request form
+
+**Admin panel** (login as `admin@tradeo.io`):
+- `/admin` — Admin dashboard with platform stats and pending item previews
+- `/admin/users` — User management table with status/access filters and profile modal
+- `/admin/withdrawals` — Review and approve/reject all withdrawal requests with admin notes
+- `/admin/bot-requests` — Approve/reject bot access requests
+- `/admin/deletions` — Review account deletion requests
+- `/admin/notifications-center` — Send notifications to all users or individual accounts
+- `/admin/activity-log` — Full audit trail of admin actions
+- `/admin/settings` — Platform settings, security config, notification preferences
+
+**Key files**:
+- `src/lib/fake-data.ts` — All mock data (withdrawals, bot requests, users, notifications, activity log)
+- `src/hooks/use-dashboard-data.ts` — All React Query hooks (user + admin)
+- `src/components/sidebar-layout.tsx` — Sidebar navigation (adapts for user vs admin)
+- `src/components/ui/core.tsx` — Shared UI primitives (Card, Badge, Button, Input, etc.)
+
 ### `artifacts/api-server` (`@workspace/api-server`)
 
 Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.

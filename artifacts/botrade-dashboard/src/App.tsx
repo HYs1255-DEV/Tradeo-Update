@@ -11,90 +11,62 @@ import ForgotPassword from "@/pages/forgot-password";
 import Dashboard from "@/pages/dashboard";
 import CashOut from "@/pages/cash-out";
 import Settings from "@/pages/settings";
-import Admin from "@/pages/admin";
 import Contact from "@/pages/contact";
 import MyBots from "@/pages/my-bots";
 import WithdrawalHistory from "@/pages/withdrawal-history";
+import BotAccessHistory from "@/pages/bot-access-history";
 import Notifications from "@/pages/notifications";
 import NotFound from "@/pages/not-found";
+import AdminDashboard from "@/pages/admin";
+import AdminUsers from "@/pages/admin-users";
+import AdminWithdrawals from "@/pages/admin-withdrawals";
+import AdminBotRequests from "@/pages/admin-bot-requests";
+import AdminDeletions from "@/pages/admin-deletions";
+import AdminNotificationsCenter from "@/pages/admin-notifications-center";
+import AdminActivityLog from "@/pages/admin-activity";
+import AdminSettingsPage from "@/pages/admin-settings-page";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      staleTime: 1000 * 60 * 5,
-    },
-  },
-});
+const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 1000 * 60 * 5 } } });
 
-function ProtectedRoute({ component: Component, ...rest }: any) {
-  const { isAuthenticated, isLoading } = useAuth();
-  
-  if (isLoading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">
-      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-    </div>;
-  }
-  
-  if (!isAuthenticated) {
-    return <Redirect to="/login" />;
-  }
-  
-  return (
-    <SidebarLayout>
-      <Component {...rest} />
-    </SidebarLayout>
-  );
+function ProtectedRoute({ component: Component, adminOnly = false }: { component: React.ComponentType; adminOnly?: boolean }) {
+  const { isAuthenticated, isLoading, user } = useAuth();
+  if (isLoading) return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+  if (!isAuthenticated) return <Redirect to="/login" />;
+  if (adminOnly && user?.email !== "admin@tradeo.io") return <Redirect to="/dashboard" />;
+  return <SidebarLayout><Component /></SidebarLayout>;
 }
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return null; 
-  }
-
+  if (isLoading) return null;
   return (
     <Switch>
-      <Route path="/">
-        {isAuthenticated ? <Redirect to="/dashboard" /> : <Redirect to="/login" />}
-      </Route>
-      
+      <Route path="/">{isAuthenticated ? <Redirect to="/dashboard" /> : <Redirect to="/login" />}</Route>
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/forgot-password" component={ForgotPassword} />
-      
-      <Route path="/dashboard">
-        <ProtectedRoute component={Dashboard} />
-      </Route>
-      <Route path="/my-bots">
-        <ProtectedRoute component={MyBots} />
-      </Route>
-      <Route path="/cash-out">
-        <ProtectedRoute component={CashOut} />
-      </Route>
-      <Route path="/withdrawal-history">
-        <ProtectedRoute component={WithdrawalHistory} />
-      </Route>
-      <Route path="/notifications">
-        <ProtectedRoute component={Notifications} />
-      </Route>
-      <Route path="/settings">
-        <ProtectedRoute component={Settings} />
-      </Route>
-      <Route path="/admin">
-        <ProtectedRoute component={Admin} />
-      </Route>
-      <Route path="/contact">
-        <ProtectedRoute component={Contact} />
-      </Route>
-      
+      <Route path="/dashboard"><ProtectedRoute component={Dashboard} /></Route>
+      <Route path="/my-bots"><ProtectedRoute component={MyBots} /></Route>
+      <Route path="/cash-out"><ProtectedRoute component={CashOut} /></Route>
+      <Route path="/withdrawal-history"><ProtectedRoute component={WithdrawalHistory} /></Route>
+      <Route path="/bot-access-history"><ProtectedRoute component={BotAccessHistory} /></Route>
+      <Route path="/notifications"><ProtectedRoute component={Notifications} /></Route>
+      <Route path="/contact"><ProtectedRoute component={Contact} /></Route>
+      <Route path="/settings"><ProtectedRoute component={Settings} /></Route>
+      <Route path="/admin"><ProtectedRoute component={AdminDashboard} adminOnly /></Route>
+      <Route path="/admin/users"><ProtectedRoute component={AdminUsers} adminOnly /></Route>
+      <Route path="/admin/withdrawals"><ProtectedRoute component={AdminWithdrawals} adminOnly /></Route>
+      <Route path="/admin/bot-requests"><ProtectedRoute component={AdminBotRequests} adminOnly /></Route>
+      <Route path="/admin/deletions"><ProtectedRoute component={AdminDeletions} adminOnly /></Route>
+      <Route path="/admin/notifications-center"><ProtectedRoute component={AdminNotificationsCenter} adminOnly /></Route>
+      <Route path="/admin/activity-log"><ProtectedRoute component={AdminActivityLog} adminOnly /></Route>
+      <Route path="/admin/settings"><ProtectedRoute component={AdminSettingsPage} adminOnly /></Route>
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-function App() {
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -108,5 +80,3 @@ function App() {
     </QueryClientProvider>
   );
 }
-
-export default App;

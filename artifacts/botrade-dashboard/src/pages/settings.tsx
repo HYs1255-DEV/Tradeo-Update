@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Card, Button, Input, Label, Badge } from "@/components/ui/core";
 import { useAuth } from "@/context/auth-context";
-import { Shield, User, Key, AlertTriangle, Lock } from "lucide-react";
+import { Shield, User, Key, AlertTriangle, Lock, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useSubmitDeletionRequest } from "@/hooks/use-dashboard-data";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -35,6 +37,10 @@ function LockedField({ label, value }: { label: string; value: string }) {
 export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const submitDeletion = useSubmitDeletionRequest();
+  const [deletionReason, setDeletionReason] = useState("");
+  const [showDeletionForm, setShowDeletionForm] = useState(false);
+  const [deletionSubmitted, setDeletionSubmitted] = useState(false);
 
   const getInitials = (name: string) => {
     return name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
@@ -42,24 +48,22 @@ export default function Settings() {
 
   const handlePasswordSave = (e: React.FormEvent) => {
     e.preventDefault();
-    toast({
-      title: "Password Updated",
-      description: "Your password has been changed successfully.",
-    });
-  };
-
-  const handleDelete = () => {
-    toast({
-      title: "Action Disabled",
-      description: "Contact support to delete your account.",
-      variant: "destructive"
-    });
+    toast({ title: "Password Updated", description: "Your password has been changed successfully." });
   };
 
   const handlePasswordReset = () => {
-    toast({
-      title: "Reset Link Sent",
-      description: "A password reset link has been emailed to you.",
+    toast({ title: "Reset Link Sent", description: "A password reset link has been emailed to you." });
+  };
+
+  const handleDeletionRequest = () => {
+    if (!deletionReason.trim()) { toast({ title: "Reason required", description: "Please provide a reason for deleting your account.", variant: "destructive" }); return; }
+    submitDeletion.mutate(deletionReason, {
+      onSuccess: () => {
+        setDeletionSubmitted(true);
+        setShowDeletionForm(false);
+        setDeletionReason("");
+        toast({ title: "Deletion Request Submitted", description: "Our team will review your request and respond within 48 hours." });
+      }
     });
   };
 
@@ -162,16 +166,50 @@ export default function Settings() {
             <AlertTriangle className="text-destructive w-5 h-5" />
             <h2 className="text-lg font-bold text-white">Danger Zone</h2>
           </div>
-          <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-3 mb-1">
-                <h3 className="font-medium text-white">Delete Account</h3>
-                <Badge variant="vip">Pro Trader</Badge>
+          <div className="p-6 space-y-4">
+            {deletionSubmitted ? (
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+                <Trash2 size={18} className="text-yellow-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-white">Deletion Request Pending</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Our team is reviewing your request. You'll be notified within 48 hours. Your account remains active until then.</p>
+                </div>
               </div>
-              <p className="text-sm text-muted-foreground">Permanently delete your account and all associated trading data.</p>
-              <p className="text-xs text-muted-foreground mt-1">This action is irreversible and requires support confirmation.</p>
-            </div>
-            <Button variant="danger" onClick={handleDelete}>Delete Account</Button>
+            ) : (
+              <>
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div>
+                    <h3 className="font-medium text-white mb-1">Request Account Deletion</h3>
+                    <p className="text-sm text-muted-foreground">Submit a request to permanently delete your account and all associated data.</p>
+                    <p className="text-xs text-muted-foreground mt-1">This requires manual review and cannot be undone once approved by our team.</p>
+                  </div>
+                  {!showDeletionForm && (
+                    <button onClick={() => setShowDeletionForm(true)} className="flex items-center gap-2 px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-lg text-sm font-medium transition-all whitespace-nowrap flex-shrink-0">
+                      <Trash2 size={14} />Request Deletion
+                    </button>
+                  )}
+                </div>
+                {showDeletionForm && (
+                  <div className="mt-2 p-4 rounded-lg bg-red-500/5 border border-red-500/20 space-y-3">
+                    <p className="text-xs text-red-400 font-medium">Please confirm your reason for account deletion:</p>
+                    <textarea
+                      value={deletionReason}
+                      onChange={e => setDeletionReason(e.target.value)}
+                      placeholder="Tell us why you want to delete your account..."
+                      rows={3}
+                      className="w-full px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 resize-none"
+                    />
+                    <div className="flex gap-2">
+                      <button onClick={handleDeletionRequest} disabled={submitDeletion.isPending} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg text-sm font-medium transition-all disabled:opacity-50">
+                        {submitDeletion.isPending ? <div className="w-3 h-3 border-2 border-red-400 border-t-transparent rounded-full animate-spin" /> : <Trash2 size={13} />}
+                        Submit Deletion Request
+                      </button>
+                      <button onClick={() => setShowDeletionForm(false)} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-muted-foreground rounded-lg text-sm transition-all">Cancel</button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </Card>
       </motion.div>
