@@ -29,7 +29,34 @@ export function useAllWithdrawals() {
   return useQuery({ queryKey: ["all-withdrawals"], queryFn: async () => { await new Promise(r => setTimeout(r, 200)); return [...MOCK_ALL_WITHDRAWALS]; } });
 }
 export function useAvailableBots() {
-  return useQuery({ queryKey: ["available-bots"], queryFn: async () => { await new Promise(r => setTimeout(r, 150)); return [...AVAILABLE_BOTS]; } });
+  return useQuery({
+    queryKey: ["available-bots"],
+    queryFn: async () => {
+      const res = await fetch("/api/bots");
+      if (!res.ok) throw new Error("Failed to fetch bots");
+      const data = await res.json() as Array<{
+        id: number;
+        name: string;
+        pair: string;
+        strategy: string;
+        risk: string;
+        price: string;
+      }>;
+      return data.map((b) => ({
+        id: String(b.id),
+        name: b.name,
+        pair: b.pair,
+        strategy: b.strategy,
+        riskLevel: b.risk as "Low" | "Medium" | "High",
+        monthlyPrice: parseFloat(b.price),
+        winRate: 0,
+        avgMonthlyReturn: "—",
+        minDeposit: 500,
+        description: "",
+        category: "General",
+      }));
+    },
+  });
 }
 export function useBotPortfolio() {
   return useQuery({ queryKey: ["bot-portfolio"], queryFn: async () => { await new Promise(r => setTimeout(r, 150)); return [...MOCK_BOT_PORTFOLIO]; } });
