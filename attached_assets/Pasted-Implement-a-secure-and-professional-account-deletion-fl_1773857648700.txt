@@ -1,0 +1,86 @@
+Implement a secure and professional account deletion flow in Tradeo.
+
+IMPORTANT:
+- Keep current design
+- Focus on security, UX, and realism
+- This must feel like a real fintech system
+
+==================================================
+1. DELETE BUTTON BEHAVIOR
+==================================================
+
+When clicking "Request Deletion":
+- Open a secure modal (not instant action)
+
+==================================================
+2. WARNING STEP
+==================================================
+
+Display a clear warning:
+
+- Account deletion is permanent
+- All data will be removed
+- Active bots will be cancelled
+- Withdrawal history will be deleted
+
+==================================================
+3. PASSWORD VERIFICATION
+==================================================
+
+Require user to enter current password before proceeding.
+
+==================================================
+4. REASON INPUT
+==================================================
+
+Add a required textarea:
+
+Label: "Reason for leaving"
+
+User must enter reason in quotes:
+Example:
+"I no longer use the platform"
+
+==================================================
+5. FINAL CONFIRMATION
+==================================================
+
+Add confirmation input:
+
+User must type: DELETE
+
+==================================================
+6. SUBMIT REQUEST
+==================================================
+
+After submission:
+- Create deletion request entry
+- Status = Pending
+- Show success message
+
+==================================================
+7. ADMIN SIDE
+==================================================
+
+In admin panel:
+
+Add deletion requests management:
+- View user info
+- View reason
+- Approve / Reject
+- Add admin note
+
+==================================================
+8. USER FEEDBACK
+==================================================
+
+If approved:
+- Notify user
+- Show message
+
+If rejected:
+- Show rejection reason
+
+==================================================
+FINAL GOAL:
+Make account deletion feel secure, serious, and trustworthy.

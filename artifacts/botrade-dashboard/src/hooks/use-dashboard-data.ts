@@ -284,10 +284,25 @@ export function useUpdateDeletionStatus() {
     mutationFn: async ({ id, status, adminNote }: { id: string; status: "Approved" | "Rejected"; adminNote?: string }) => {
       await new Promise(r => setTimeout(r, 400));
       const idx = MOCK_DELETION_REQUESTS.findIndex(r => r.id === id);
-      if (idx !== -1) { MOCK_DELETION_REQUESTS[idx].status = status; if (adminNote) MOCK_DELETION_REQUESTS[idx].adminNote = adminNote; }
+      if (idx !== -1) {
+        MOCK_DELETION_REQUESTS[idx].status = status;
+        if (adminNote) MOCK_DELETION_REQUESTS[idx].adminNote = adminNote;
+        const req = MOCK_DELETION_REQUESTS[idx];
+        const notifId = `notif-del-${Date.now()}`;
+        if (status === "Approved") {
+          MOCK_NOTIFICATIONS.unshift({ id: notifId, type: "warning", read: false, date: new Date().toISOString().split("T")[0], message: `Your account deletion request has been approved. Your account will be permanently removed. If this was a mistake, please contact support immediately.` });
+        } else {
+          MOCK_NOTIFICATIONS.unshift({ id: notifId, type: "info", read: false, date: new Date().toISOString().split("T")[0], message: `Your account deletion request has been rejected${adminNote ? `: "${adminNote}"` : ". Your account remains active."}` });
+        }
+        MOCK_ACTIVITY_LOG.unshift({ id: `act-del-${Date.now()}`, action: `Account deletion request ${status.toLowerCase()} for ${req.userName}`, user: "Admin", date: new Date().toISOString().split("T")[0], type: status === "Approved" ? "error" : "info" });
+      }
       return MOCK_DELETION_REQUESTS[idx];
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["deletion-requests"] }); }
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["deletion-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+    }
   });
 }
 export function useAdminNotifications() {
