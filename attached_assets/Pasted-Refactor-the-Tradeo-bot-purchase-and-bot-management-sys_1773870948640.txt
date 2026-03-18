@@ -1,0 +1,318 @@
+Refactor the Tradeo bot purchase and bot management system so it becomes more realistic, cleaner, and more logically structured.
+
+IMPORTANT:
+- Keep the current dark premium Tradeo style
+- Do NOT redesign everything from scratch
+- Improve product logic, payment realism, and UI clarity
+- Make the experience simple but detailed and believable
+
+==================================================
+1. REMOVE "ADD INSTANCE" FROM MY BOTS
+==================================================
+
+The My Bots page should NO LONGER allow users to create new instances directly.
+
+Remove all "Add Instance" buttons from My Bots cards and bot detail modals.
+
+My Bots must only be used for:
+- viewing owned bots
+- viewing owned instances
+- pausing / resuming instances
+- withdrawing
+- settings / deleting instance if needed
+
+==================================================
+2. MARKETPLACE BECOMES THE ONLY ENTRY POINT
+==================================================
+
+All bot purchases and new instance creation must happen only through the Bot Marketplace.
+
+Marketplace must handle 2 clear cases:
+
+CASE A:
+User does not own the bot yet
+→ show button: "Request Access"
+
+CASE B:
+User already owns the bot
+→ show button: "Request New Instance"
+
+==================================================
+3. IMPROVE BOT MARKETPLACE CARDS
+==================================================
+
+Make each marketplace bot card more informative and visually premium.
+
+Each card should clearly show:
+- bot name
+- pair
+- strategy
+- average return
+- risk level
+- monthly subscription price
+- ownership state
+
+If already owned:
+- display badge: "Owned"
+- display total instances count
+- display summary:
+  "3 instances total"
+  "2 active · 1 paused"
+
+If pending approval:
+- display badge: "Pending Approval"
+- disable request button
+
+If not owned:
+- display "Request Access"
+
+The card must feel polished and intentionally designed, not improvised.
+
+==================================================
+4. IMPROVE MY BOTS STATUS LOGIC
+==================================================
+
+Fix all active/paused counters.
+
+Do NOT show incorrect summaries like all instances are active.
+
+For each bot group and for the page summary:
+- show total instances
+- show active instances
+- show paused instances
+
+Examples:
+- "5 instances total"
+- "3 active · 2 paused"
+
+For bot-level cards:
+- "2 instances"
+- "1 active · 1 paused"
+
+==================================================
+5. FIX BOT DETAIL MODAL
+==================================================
+
+Improve the My Bots detail modal.
+
+It should remain focused on management only.
+
+Show:
+- bot name
+- strategy
+- owned instances
+- invested capital
+- current value
+- P&L
+- win rate
+- instance status
+- entry date
+
+Actions per instance:
+- pause / resume
+- withdraw
+- settings
+- delete instance (optional if you want)
+
+Remove "Add Instance" from this modal.
+
+==================================================
+6. FIX THE BROKEN PROCESSING SCREEN
+==================================================
+
+The current loading / processing screen is visually broken.
+
+Redesign it with:
+- centered premium loading animation
+- clear title
+- short subtitle
+- better spacing
+- smoother motion
+- no layout glitch
+- no weird empty bar behavior
+
+Example:
+Title: "Processing request"
+Subtitle: "Securing your allocation request..."
+
+Make it elegant and stable.
+
+==================================================
+7. ADD REALISTIC PAYMENT REQUEST SYSTEM
+==================================================
+
+Create a more realistic payment request flow.
+
+A. IF USER DOES NOT OWN THE BOT:
+1. Click "Request Access"
+2. Submit request
+3. Admin reviews manually
+4. If approved:
+   - send a user notification
+   - unlock a payment request panel
+
+B. PAYMENT REQUEST PANEL MUST SHOW:
+- bot name
+- subscription price
+- status: Awaiting Payment
+- supported networks / methods
+
+Crypto payment options:
+- BTC
+- ETH
+- LTC
+- USDT ERC20
+- USDT TRC20
+
+For each method:
+- network label
+- payment address
+- copy button
+
+Also include:
+- request id
+- payment expiration or review note
+- admin note if needed
+
+==================================================
+8. AFTER PAYMENT REQUEST APPROVAL
+==================================================
+
+When admin approves a bot access request:
+- generate a payment request
+- notify the user
+- show a clear message in Notifications and Marketplace
+- the user sees payment instructions
+
+Only after payment is marked as received or confirmed by admin:
+- bot access becomes active
+- bot moves to My Bots
+- marketplace card changes to "Owned"
+
+==================================================
+9. NEW INSTANCE REQUEST FLOW (FOR OWNED BOTS)
+==================================================
+
+If the user already owns the bot:
+
+Marketplace button becomes:
+"Request New Instance"
+
+Flow:
+1. User opens modal
+2. Sees current owned instance count
+3. Enters capital amount
+4. Sees clean review step
+5. Must enter current password to confirm
+6. Request is submitted for admin review
+
+Add message:
+"Please confirm your identity to create a new capital allocation."
+
+No fake instant creation.
+
+==================================================
+10. INSTANCE REQUEST REVIEW UX
+==================================================
+
+In the request modal for a new instance, show:
+- bot name
+- current number of owned instances
+- amount to allocate
+- resulting allocation summary
+- password confirmation step
+
+Then:
+- show "Pending Review"
+- create admin-side request
+- notify user when reviewed
+
+==================================================
+11. ADMIN PANEL INTEGRATION
+==================================================
+
+Extend admin flows so that admin can:
+
+For bot access:
+- approve request
+- reject request
+- generate payment request
+- mark payment received
+- activate access
+
+For new instances:
+- approve allocation request
+- reject request
+- optionally add admin note
+
+==================================================
+12. USER NOTIFICATIONS
+==================================================
+
+Create clear notifications for:
+- bot access request submitted
+- bot access request approved
+- payment instructions available
+- payment confirmed
+- bot activated
+- new instance request submitted
+- new instance request approved
+- new instance request rejected
+
+==================================================
+13. VISUAL CONSISTENCY
+==================================================
+
+Make Marketplace and My Bots feel like the same system.
+
+Requirements:
+- consistent card design
+- consistent spacing
+- consistent button styles
+- consistent badges
+- same premium UI language
+
+Marketplace should feel like:
+- the place to acquire or extend access
+
+My Bots should feel like:
+- the place to manage owned assets
+
+==================================================
+14. FINAL PRODUCT LOGIC
+==================================================
+
+Tradeo bot flow must now be:
+
+Marketplace:
+- Request Access
+- Admin Approval
+- Payment Request
+- Payment Confirmed
+- Bot Activated
+
+Then My Bots:
+- View bot
+- Manage instances
+- Pause/resume
+- Withdraw
+- Settings
+
+Any new instance must be requested via Marketplace, not from My Bots.
+
+==================================================
+FINAL GOAL
+==================================================
+
+Tradeo must feel:
+- realistic
+- premium
+- secure
+- logically structured
+- administratively controlled
+
+NOT:
+- fake
+- magical
+- game-like
+- inconsistent

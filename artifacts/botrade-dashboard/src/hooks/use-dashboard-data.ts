@@ -4,10 +4,10 @@ import {
   MOCK_ADMIN_USERS, MOCK_ALL_WITHDRAWALS, MOCK_WITHDRAWALS,
   MOCK_USER_BOTS, MOCK_NOTIFICATIONS, MOCK_BOT_ACCESS_REQUESTS,
   MOCK_ALL_BOT_REQUESTS, MOCK_DELETION_REQUESTS, MOCK_ADMIN_NOTIFICATIONS,
-  MOCK_ACTIVITY_LOG,
-  AVAILABLE_BOTS,
+  MOCK_ACTIVITY_LOG, MOCK_BOT_PORTFOLIO, MOCK_ALL_PAYMENT_REQUESTS, MOCK_PAYMENT_REQUESTS,
+  AVAILABLE_BOTS, TRADEO_PAYMENT_ADDRESSES,
   generateTxHash, generateWdId, calcNetworkFee,
-  type CashOutRequest,
+  type CashOutRequest, type BotStrategyGroup, type BotInstance,
 } from "@/lib/fake-data";
 
 export function useDashboardStats() {
@@ -30,6 +30,15 @@ export function useAllWithdrawals() {
 }
 export function useAvailableBots() {
   return useQuery({ queryKey: ["available-bots"], queryFn: async () => { await new Promise(r => setTimeout(r, 150)); return [...AVAILABLE_BOTS]; } });
+}
+export function useBotPortfolio() {
+  return useQuery({ queryKey: ["bot-portfolio"], queryFn: async () => { await new Promise(r => setTimeout(r, 150)); return [...MOCK_BOT_PORTFOLIO]; } });
+}
+export function usePaymentRequests() {
+  return useQuery({ queryKey: ["payment-requests"], queryFn: async () => { await new Promise(r => setTimeout(r, 150)); return [...MOCK_PAYMENT_REQUESTS]; } });
+}
+export function useAllPaymentRequests() {
+  return useQuery({ queryKey: ["all-payment-requests"], queryFn: async () => { await new Promise(r => setTimeout(r, 150)); return [...MOCK_ALL_PAYMENT_REQUESTS]; } });
 }
 
 export function useRequestCashOut() {
@@ -54,7 +63,6 @@ export function useRequestCashOut() {
       };
       MOCK_ALL_WITHDRAWALS.unshift(newRequest);
       MOCK_WITHDRAWALS.unshift(newRequest);
-
       const notifId = `n-${Date.now()}`;
       MOCK_NOTIFICATIONS.unshift({
         id: notifId,
@@ -63,7 +71,6 @@ export function useRequestCashOut() {
         type: "info",
         read: false,
       });
-
       return newRequest;
     },
     onSuccess: () => {
@@ -77,15 +84,7 @@ export function useRequestCashOut() {
 export function useUpdateWithdrawalStatus() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      id,
-      status,
-      adminNote,
-    }: {
-      id: string;
-      status: "Approved" | "Rejected" | "Sent" | "Under Review";
-      adminNote?: string;
-    }) => {
+    mutationFn: async ({ id, status, adminNote }: { id: string; status: "Approved" | "Rejected" | "Sent" | "Under Review"; adminNote?: string; }) => {
       await new Promise(r => setTimeout(r, 500));
       const now = new Date();
       const dateStr = now.toISOString().split("T")[0];
@@ -97,12 +96,8 @@ export function useUpdateWithdrawalStatus() {
           arr[idx].status = status;
           if (adminNote) arr[idx].adminNote = adminNote;
           arr[idx].processedDate = dateStr;
-          if (status === "Sent") {
-            arr[idx].txHash = generateTxHash();
-          }
-          if (status === "Approved" || status === "Sent") {
-            arr[idx].txHash = arr[idx].txHash || generateTxHash();
-          }
+          if (status === "Sent") arr[idx].txHash = generateTxHash();
+          if (status === "Approved" || status === "Sent") arr[idx].txHash = arr[idx].txHash || generateTxHash();
           return arr[idx];
         }
         return null;
@@ -114,42 +109,22 @@ export function useUpdateWithdrawalStatus() {
       if (updated) {
         let notifMsg = "";
         let notifType: "success" | "error" | "info" = "info";
-        if (status === "Approved") {
-          notifMsg = `Withdrawal ${id} of $${updated.amount.toLocaleString()} in ${updated.method} has been approved. Funds will be sent shortly.`;
-          notifType = "success";
-        } else if (status === "Sent") {
-          notifMsg = `Withdrawal ${id} of $${updated.amount.toLocaleString()} in ${updated.method} has been sent to your wallet.`;
-          notifType = "success";
-        } else if (status === "Rejected") {
-          notifMsg = `Withdrawal ${id} of $${updated.amount.toLocaleString()} has been rejected. ${adminNote ? `Reason: ${adminNote}` : ""}`;
-          notifType = "error";
-        } else if (status === "Under Review") {
-          notifMsg = `Withdrawal ${id} is now under manual review by our compliance team.`;
-          notifType = "info";
-        }
+        if (status === "Approved") { notifMsg = `Withdrawal ${id} of $${updated.amount.toLocaleString()} in ${updated.method} has been approved. Funds will be sent shortly.`; notifType = "success"; }
+        else if (status === "Sent") { notifMsg = `Withdrawal ${id} of $${updated.amount.toLocaleString()} in ${updated.method} has been sent to your wallet.`; notifType = "success"; }
+        else if (status === "Rejected") { notifMsg = `Withdrawal ${id} of $${updated.amount.toLocaleString()} has been rejected. ${adminNote ? `Reason: ${adminNote}` : ""}`; notifType = "error"; }
+        else if (status === "Under Review") { notifMsg = `Withdrawal ${id} is now under manual review by our compliance team.`; notifType = "info"; }
 
-        if (notifMsg) {
-          MOCK_NOTIFICATIONS.unshift({
-            id: `n-${Date.now()}`,
-            message: notifMsg,
-            date: dateStr,
-            type: notifType,
-            read: false,
-          });
-        }
+        if (notifMsg) MOCK_NOTIFICATIONS.unshift({ id: `n-${Date.now()}`, message: notifMsg, date: dateStr, type: notifType, read: false });
 
         MOCK_ACTIVITY_LOG.unshift({
           id: `al-${Date.now()}`,
           actionType: status === "Sent" ? "Withdrawal Sent" : `Withdrawal ${status}`,
-          targetUser: updated.userName,
-          targetUserId: updated.userId,
-          date: `${dateStr} ${timeStr}`,
-          result: status === "Rejected" ? "Rejected" : "Success",
+          targetUser: updated.userName, targetUserId: updated.userId,
+          date: `${dateStr} ${timeStr}`, result: status === "Rejected" ? "Rejected" : "Success",
           adminEmail: "admin@tradeo.io",
           details: `${status} $${updated.amount.toLocaleString()} ${updated.method} withdrawal${adminNote ? `. Note: ${adminNote}` : ""}.`,
         });
       }
-
       return updated;
     },
     onSuccess: () => {
@@ -180,6 +155,7 @@ export function useBotAccessRequests() {
 export function useAllBotRequests() {
   return useQuery({ queryKey: ["all-bot-requests"], queryFn: async () => { await new Promise(r => setTimeout(r, 200)); return [...MOCK_ALL_BOT_REQUESTS]; } });
 }
+
 export function useUpdateBotRequestStatus() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -204,35 +180,181 @@ export function useUpdateBotRequestStatus() {
       updateArr(MOCK_BOT_ACCESS_REQUESTS);
 
       if (updated) {
-        const notifMsg = status === "Approved"
-          ? `Bot access approved: ${updated.botName} is now active on your account.`
-          : `Bot access rejected: ${updated.botName}. ${adminNote || ""}`;
+        const isInstance = updated.requestType === "instance";
 
-        MOCK_NOTIFICATIONS.unshift({
-          id: `n-${Date.now()}`,
-          message: notifMsg,
-          date: dateStr,
-          type: status === "Approved" ? "success" : "error",
-          read: false,
-        });
+        if (status === "Approved" && isInstance && updated.capitalAmount) {
+          const existing = MOCK_BOT_PORTFOLIO.find(g => g.name === updated.botName);
+          if (existing) {
+            const maxNum = Math.max(0, ...existing.instances.map(i => i.instanceNumber));
+            const newInst: BotInstance = {
+              instanceId: `inst-${Date.now()}`,
+              instanceNumber: maxNum + 1,
+              investedAmount: updated.capitalAmount,
+              currentValue: updated.capitalAmount,
+              profit: 0, profitPercent: 0, winRate: 0,
+              status: "Active",
+              entryDate: dateStr,
+              lastActivity: "Just now",
+              chartData: [{ t: "Now", v: updated.capitalAmount }],
+            };
+            existing.instances.push(newInst);
+          }
+        }
 
+        let notifMsg = "";
+        let notifType: "success" | "error" = "success";
+        if (status === "Approved" && isInstance) {
+          notifMsg = `New instance approved for ${updated.botName}. $${updated.capitalAmount?.toLocaleString()} has been allocated. Check My Bots.`;
+        } else if (status === "Approved" && !isInstance) {
+          notifMsg = `Bot access approved: ${updated.botName}. Payment instructions will be sent shortly.`;
+        } else {
+          notifMsg = `Bot request rejected: ${updated.botName}. ${adminNote || ""}`;
+          notifType = "error";
+        }
+
+        MOCK_NOTIFICATIONS.unshift({ id: `n-${Date.now()}`, message: notifMsg, date: dateStr, type: notifType, read: false });
         MOCK_ACTIVITY_LOG.unshift({
           id: `al-${Date.now()}`,
-          actionType: `Bot Request ${status}`,
-          targetUser: updated.userName,
-          targetUserId: updated.userId,
-          date: `${dateStr} ${timeStr}`,
-          result: status === "Rejected" ? "Rejected" : "Success",
+          actionType: isInstance ? `Instance Request ${status}` : `Bot Request ${status}`,
+          targetUser: updated.userName, targetUserId: updated.userId,
+          date: `${dateStr} ${timeStr}`, result: status === "Rejected" ? "Rejected" : "Success",
           adminEmail: "admin@tradeo.io",
-          details: `${status} ${updated.botName} request${adminNote ? `. Note: ${adminNote}` : ""}.`,
+          details: `${status} ${updated.botName} ${isInstance ? `instance request ($${updated.capitalAmount?.toLocaleString()})` : "access request"}${adminNote ? `. Note: ${adminNote}` : ""}.`,
         });
       }
-
       return updated;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["all-bot-requests"] });
       queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["bot-portfolio"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+    }
+  });
+}
+
+export function useGeneratePaymentRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ botRequestId, userId, userName, userEmail, botName, monthlyPrice, adminNote }: {
+      botRequestId: string; userId: string; userName: string; userEmail: string;
+      botName: string; monthlyPrice: number; adminNote?: string;
+    }) => {
+      await new Promise(r => setTimeout(r, 500));
+      const now = new Date();
+      const dateStr = now.toISOString().split("T")[0];
+      const expiryDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+      const payId = `PAY-${String(MOCK_ALL_PAYMENT_REQUESTS.length + 1).padStart(3, "0")}`;
+
+      const newPayment = {
+        id: payId,
+        botRequestId,
+        userId,
+        userName,
+        userEmail,
+        botName,
+        monthlyPrice,
+        status: "AwaitingPayment" as const,
+        generatedDate: dateStr,
+        expiryDate,
+        adminNote: adminNote || "Please complete payment to activate your bot access.",
+        paymentOptions: TRADEO_PAYMENT_ADDRESSES,
+      };
+
+      MOCK_ALL_PAYMENT_REQUESTS.unshift(newPayment);
+      if (userId === "u-1") MOCK_PAYMENT_REQUESTS.unshift(newPayment);
+
+      MOCK_NOTIFICATIONS.unshift({
+        id: `n-${Date.now()}`,
+        message: `Payment instructions available for ${botName} — $${monthlyPrice}/mo. Complete payment to activate access. Valid until ${expiryDate}.`,
+        date: dateStr, type: "info", read: false,
+      });
+
+      MOCK_ACTIVITY_LOG.unshift({
+        id: `al-${Date.now()}`,
+        actionType: "Payment Request Generated",
+        targetUser: userName, targetUserId: userId,
+        date: `${dateStr} ${now.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" })}`,
+        result: "Sent", adminEmail: "admin@tradeo.io",
+        details: `Payment request generated for ${botName} ($${monthlyPrice}/mo). Valid until ${expiryDate}.`,
+      });
+
+      return newPayment;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["all-payment-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+    }
+  });
+}
+
+export function useUpdatePaymentStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: "PaymentReceived" | "Cancelled" }) => {
+      await new Promise(r => setTimeout(r, 500));
+      const now = new Date();
+      const dateStr = now.toISOString().split("T")[0];
+
+      const updateArr = (arr: typeof MOCK_ALL_PAYMENT_REQUESTS) => {
+        const idx = arr.findIndex(p => p.id === id);
+        if (idx !== -1) { arr[idx].status = status; return arr[idx]; }
+        return null;
+      };
+      const updated = updateArr(MOCK_ALL_PAYMENT_REQUESTS);
+      updateArr(MOCK_PAYMENT_REQUESTS);
+
+      if (updated && status === "PaymentReceived") {
+        const existing = MOCK_BOT_PORTFOLIO.find(g => g.name === updated.botName);
+        if (!existing) {
+          const availBot = AVAILABLE_BOTS.find(b => b.name === updated.botName);
+          const newGroup: BotStrategyGroup = {
+            id: `sg-${Date.now()}`,
+            name: updated.botName,
+            pair: availBot?.pair || "—/USDT",
+            strategyType: (availBot?.category as BotStrategyGroup["strategyType"]) || "Trend",
+            riskLevel: availBot?.riskLevel || "Medium",
+            description: availBot?.description || "",
+            instances: [
+              {
+                instanceId: `inst-${Date.now()}`,
+                instanceNumber: 1,
+                investedAmount: availBot?.minDeposit || 1000,
+                currentValue: availBot?.minDeposit || 1000,
+                profit: 0, profitPercent: 0, winRate: 0,
+                status: "Active",
+                entryDate: dateStr,
+                lastActivity: "Just now",
+                chartData: [{ t: "Now", v: availBot?.minDeposit || 1000 }],
+              },
+            ],
+          };
+          MOCK_BOT_PORTFOLIO.push(newGroup);
+        }
+
+        MOCK_NOTIFICATIONS.unshift({
+          id: `n-${Date.now()}`,
+          message: `Payment confirmed for ${updated.botName}. Your bot is now active and visible in My Bots.`,
+          date: dateStr, type: "success", read: false,
+        });
+        MOCK_ACTIVITY_LOG.unshift({
+          id: `al-${Date.now()}`,
+          actionType: "Payment Confirmed",
+          targetUser: updated.userName, targetUserId: updated.userId,
+          date: `${dateStr} ${now.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" })}`,
+          result: "Success", adminEmail: "admin@tradeo.io",
+          details: `Payment received for ${updated.botName} ($${updated.monthlyPrice}/mo). Bot activated.`,
+        });
+      }
+      return updated;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["all-payment-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["bot-portfolio"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
       queryClient.invalidateQueries({ queryKey: ["activity-log"] });
     }
@@ -247,24 +369,45 @@ export function useSubmitBotRequest() {
       const dateStr = new Date().toISOString().split("T")[0];
       const newRequest = {
         id: `r-${Date.now()}`,
-        userId: "u-1",
-        userName: "Alex Morgan",
-        userEmail: "alex@tradeo.io",
-        botName,
-        requestDate: dateStr,
-        status: "Pending" as const,
+        userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
+        botName, requestDate: dateStr, status: "Pending" as const, requestType: "access" as const,
       };
       MOCK_ALL_BOT_REQUESTS.unshift(newRequest);
       MOCK_BOT_ACCESS_REQUESTS.unshift(newRequest);
-
       MOCK_NOTIFICATIONS.unshift({
         id: `n-${Date.now()}`,
         message: `Bot access request submitted: ${botName} is under review by our team.`,
-        date: dateStr,
-        type: "info",
-        read: false,
+        date: dateStr, type: "info", read: false,
       });
+      return newRequest;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["all-bot-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    }
+  });
+}
 
+export function useSubmitInstanceRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ botName, capitalAmount }: { botName: string; capitalAmount: number }) => {
+      await new Promise(r => setTimeout(r, 900));
+      const dateStr = new Date().toISOString().split("T")[0];
+      const newRequest = {
+        id: `r-inst-${Date.now()}`,
+        userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
+        botName, requestDate: dateStr, status: "Pending" as const,
+        requestType: "instance" as const, capitalAmount,
+      };
+      MOCK_ALL_BOT_REQUESTS.unshift(newRequest);
+      MOCK_BOT_ACCESS_REQUESTS.unshift(newRequest);
+      MOCK_NOTIFICATIONS.unshift({
+        id: `n-${Date.now()}`,
+        message: `New instance request submitted for ${botName} ($${capitalAmount.toLocaleString()} capital). Pending admin review.`,
+        date: dateStr, type: "info", read: false,
+      });
       return newRequest;
     },
     onSuccess: () => {
@@ -294,7 +437,7 @@ export function useUpdateDeletionStatus() {
         } else {
           MOCK_NOTIFICATIONS.unshift({ id: notifId, type: "info", read: false, date: new Date().toISOString().split("T")[0], message: `Your account deletion request has been rejected${adminNote ? `: "${adminNote}"` : ". Your account remains active."}` });
         }
-        MOCK_ACTIVITY_LOG.unshift({ id: `act-del-${Date.now()}`, action: `Account deletion request ${status.toLowerCase()} for ${req.userName}`, user: "Admin", date: new Date().toISOString().split("T")[0], type: status === "Approved" ? "error" : "info" });
+        MOCK_ACTIVITY_LOG.unshift({ id: `act-del-${Date.now()}`, actionType: `Account deletion ${status.toLowerCase()} for ${req.userName}`, targetUser: req.userName, targetUserId: req.userId, date: new Date().toISOString().split("T")[0], result: status === "Approved" ? "Approved" : "Rejected", adminEmail: "admin@tradeo.io" });
       }
       return MOCK_DELETION_REQUESTS[idx];
     },

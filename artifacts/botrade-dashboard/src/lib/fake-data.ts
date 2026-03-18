@@ -46,9 +46,40 @@ export type BotAccessRequest = {
   botName: string;
   requestDate: string;
   status: "Pending" | "Approved" | "Rejected";
+  requestType?: "access" | "instance";
+  capitalAmount?: number;
   adminNote?: string;
   assignedDate?: string;
 };
+
+export type PaymentOption = {
+  method: "BTC" | "ETH" | "LTC" | "USDT-ERC20" | "USDT-TRC20";
+  network: string;
+  address: string;
+};
+
+export type PaymentRequest = {
+  id: string;
+  botRequestId: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  botName: string;
+  monthlyPrice: number;
+  status: "AwaitingPayment" | "PaymentReceived" | "Cancelled";
+  generatedDate: string;
+  expiryDate: string;
+  adminNote?: string;
+  paymentOptions: PaymentOption[];
+};
+
+export const TRADEO_PAYMENT_ADDRESSES: PaymentOption[] = [
+  { method: "BTC", network: "Bitcoin (BTC)", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh" },
+  { method: "ETH", network: "Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f" },
+  { method: "LTC", network: "Litecoin (LTC)", address: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN" },
+  { method: "USDT-ERC20", network: "USDT on Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f" },
+  { method: "USDT-TRC20", network: "USDT on Tron (TRC-20)", address: "TN3W4H6rK2ce4vX9YnFQHwKx1qRK4rXbFk" },
+];
 
 export type DeletionRequest = {
   id: string;
@@ -400,25 +431,45 @@ export function calcNetworkFee(amount: number, method: string): number {
 }
 
 export let MOCK_ALL_BOT_REQUESTS: BotAccessRequest[] = [
-  { id: "r-1", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Alpha Scalper", requestDate: "2023-09-08", status: "Approved", adminNote: "Welcome to Tradeo. Alpha Scalper activated.", assignedDate: "2023-09-10" },
-  { id: "r-2", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Momentum Pro", requestDate: "2023-09-20", status: "Approved", adminNote: "Approved. Excellent trading history.", assignedDate: "2023-09-22" },
-  { id: "r-3", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Grid Master", requestDate: "2023-09-29", status: "Approved", adminNote: "Granted access based on account standing.", assignedDate: "2023-10-01" },
-  { id: "r-4", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Quantum Pulse", requestDate: "2023-11-05", status: "Rejected", adminNote: "Quantum Pulse is restricted to VIP accounts." },
-  { id: "r-5", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Night Owl", requestDate: "2024-03-10", status: "Pending" },
-  { id: "r-6", userId: "u-2", userName: "Sarah Chen", userEmail: "sarah.c@tradeo.io", botName: "Momentum Pro", requestDate: "2023-09-15", status: "Approved", adminNote: "Approved. Beginner-friendly bot.", assignedDate: "2023-09-17" },
-  { id: "r-7", userId: "u-2", userName: "Sarah Chen", userEmail: "sarah.c@tradeo.io", botName: "Alpha Scalper", requestDate: "2024-01-10", status: "Pending" },
-  { id: "r-8", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io", botName: "Alpha Scalper", requestDate: "2023-08-22", status: "Approved", assignedDate: "2023-08-22" },
-  { id: "r-9", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io", botName: "Quantum Pulse", requestDate: "2023-09-01", status: "Approved", adminNote: "VIP access granted.", assignedDate: "2023-09-01" },
-  { id: "r-10", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io", botName: "Apex Trend", requestDate: "2024-02-05", status: "Approved", assignedDate: "2024-02-05" },
-  { id: "r-11", userId: "u-5", userName: "David Kim", userEmail: "dkim99@tradeo.io", botName: "Grid Master", requestDate: "2023-09-25", status: "Approved", assignedDate: "2023-09-27" },
-  { id: "r-12", userId: "u-5", userName: "David Kim", userEmail: "dkim99@tradeo.io", botName: "Apex Trend", requestDate: "2024-03-14", status: "Pending" },
-  { id: "r-13", userId: "u-4", userName: "Elena Rostova", userEmail: "elena.r@tradeo.io", botName: "Momentum Pro", requestDate: "2023-10-10", status: "Approved", adminNote: "Approved. Basic plan.", assignedDate: "2023-10-12" },
-  { id: "r-14", userId: "u-4", userName: "Elena Rostova", userEmail: "elena.r@tradeo.io", botName: "Night Owl", requestDate: "2024-02-20", status: "Rejected", adminNote: "Account inactive. Reactivate your account first." },
-  { id: "r-15", userId: "u-6", userName: "Priya Nair", userEmail: "priya.n@tradeo.io", botName: "Quantum Pulse", requestDate: "2024-03-15", status: "Pending" },
-  { id: "r-16", userId: "u-8", userName: "Aisha Okafor", userEmail: "aisha.o@tradeo.io", botName: "Alpha Scalper", requestDate: "2023-10-22", status: "Approved", assignedDate: "2023-10-23" },
-  { id: "r-17", userId: "u-8", userName: "Aisha Okafor", userEmail: "aisha.o@tradeo.io", botName: "Night Owl", requestDate: "2024-03-16", status: "Pending" },
+  { id: "r-1", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Alpha Scalper", requestDate: "2023-09-08", status: "Approved", requestType: "access", adminNote: "Welcome to Tradeo. Alpha Scalper activated.", assignedDate: "2023-09-10" },
+  { id: "r-2", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Momentum Pro", requestDate: "2023-09-20", status: "Approved", requestType: "access", adminNote: "Approved. Excellent trading history.", assignedDate: "2023-09-22" },
+  { id: "r-3", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Grid Master", requestDate: "2023-09-29", status: "Approved", requestType: "access", adminNote: "Granted access based on account standing.", assignedDate: "2023-10-01" },
+  { id: "r-4", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Quantum Pulse", requestDate: "2023-11-05", status: "Rejected", requestType: "access", adminNote: "Quantum Pulse is restricted to VIP accounts." },
+  { id: "r-5", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Night Owl", requestDate: "2024-03-10", status: "Pending", requestType: "access" },
+  { id: "r-apex-1", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Apex Trend", requestDate: "2024-03-16", status: "Approved", requestType: "access", adminNote: "Approved. Payment instructions have been sent.", assignedDate: "2024-03-17" },
+  { id: "r-inst-1", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io", botName: "Alpha Scalper", requestDate: "2024-03-18", status: "Pending", requestType: "instance", capitalAmount: 2000 },
+  { id: "r-6", userId: "u-2", userName: "Sarah Chen", userEmail: "sarah.c@tradeo.io", botName: "Momentum Pro", requestDate: "2023-09-15", status: "Approved", requestType: "access", adminNote: "Approved. Beginner-friendly bot.", assignedDate: "2023-09-17" },
+  { id: "r-7", userId: "u-2", userName: "Sarah Chen", userEmail: "sarah.c@tradeo.io", botName: "Alpha Scalper", requestDate: "2024-01-10", status: "Pending", requestType: "access" },
+  { id: "r-8", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io", botName: "Alpha Scalper", requestDate: "2023-08-22", status: "Approved", requestType: "access", assignedDate: "2023-08-22" },
+  { id: "r-9", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io", botName: "Quantum Pulse", requestDate: "2023-09-01", status: "Approved", requestType: "access", adminNote: "VIP access granted.", assignedDate: "2023-09-01" },
+  { id: "r-10", userId: "u-3", userName: "Marcus Johnson", userEmail: "mjohnson@tradeo.io", botName: "Apex Trend", requestDate: "2024-02-05", status: "Approved", requestType: "access", assignedDate: "2024-02-05" },
+  { id: "r-11", userId: "u-5", userName: "David Kim", userEmail: "dkim99@tradeo.io", botName: "Grid Master", requestDate: "2023-09-25", status: "Approved", requestType: "access", assignedDate: "2023-09-27" },
+  { id: "r-12", userId: "u-5", userName: "David Kim", userEmail: "dkim99@tradeo.io", botName: "Apex Trend", requestDate: "2024-03-14", status: "Pending", requestType: "access" },
+  { id: "r-13", userId: "u-4", userName: "Elena Rostova", userEmail: "elena.r@tradeo.io", botName: "Momentum Pro", requestDate: "2023-10-10", status: "Approved", requestType: "access", adminNote: "Approved. Basic plan.", assignedDate: "2023-10-12" },
+  { id: "r-14", userId: "u-4", userName: "Elena Rostova", userEmail: "elena.r@tradeo.io", botName: "Night Owl", requestDate: "2024-02-20", status: "Rejected", requestType: "access", adminNote: "Account inactive. Reactivate your account first." },
+  { id: "r-15", userId: "u-6", userName: "Priya Nair", userEmail: "priya.n@tradeo.io", botName: "Quantum Pulse", requestDate: "2024-03-15", status: "Pending", requestType: "access" },
+  { id: "r-16", userId: "u-8", userName: "Aisha Okafor", userEmail: "aisha.o@tradeo.io", botName: "Alpha Scalper", requestDate: "2023-10-22", status: "Approved", requestType: "access", assignedDate: "2023-10-23" },
+  { id: "r-17", userId: "u-8", userName: "Aisha Okafor", userEmail: "aisha.o@tradeo.io", botName: "Night Owl", requestDate: "2024-03-16", status: "Pending", requestType: "access" },
 ];
 export let MOCK_BOT_ACCESS_REQUESTS: BotAccessRequest[] = MOCK_ALL_BOT_REQUESTS.filter(r => r.userId === "u-1");
+
+export let MOCK_ALL_PAYMENT_REQUESTS: PaymentRequest[] = [
+  {
+    id: "PAY-001",
+    botRequestId: "r-apex-1",
+    userId: "u-1",
+    userName: "Alex Morgan",
+    userEmail: "alex@tradeo.io",
+    botName: "Apex Trend",
+    monthlyPrice: 129,
+    status: "AwaitingPayment",
+    generatedDate: "2024-03-17",
+    expiryDate: "2024-03-24",
+    adminNote: "Access approved. Please complete the monthly subscription payment to activate your bot.",
+    paymentOptions: TRADEO_PAYMENT_ADDRESSES,
+  },
+];
+export let MOCK_PAYMENT_REQUESTS: PaymentRequest[] = MOCK_ALL_PAYMENT_REQUESTS.filter(p => p.userId === "u-1");
 
 export let MOCK_DELETION_REQUESTS: DeletionRequest[] = [
   { id: "d-1", userId: "u-4", userName: "Elena Rostova", userEmail: "elena.r@tradeo.io", requestDate: "2024-03-10", status: "Pending", reason: "I no longer wish to use the platform. Please delete all my data." },
@@ -436,9 +487,12 @@ export let MOCK_NOTIFICATIONS: Notification[] = [
   { id: "n-7", message: "Withdrawal WD-0022 of $15,000 rejected: exceeds daily limit.", date: "2023-12-19", type: "error", read: true },
   { id: "n-8", message: "Withdrawal WD-0031 of $2,500 in BTC sent. Funds on the way.", date: "2024-01-21", type: "success", read: true },
   { id: "n-9", message: "Withdrawal WD-0038 of $800 in ETH approved and sent.", date: "2024-03-01", type: "success", read: true },
-  { id: "n-10", message: "Bot access request submitted: Night Owl is under review by our team.", date: "2024-03-10", type: "info", read: false },
-  { id: "n-11", message: "Withdrawal WD-0041 of $1,200 in BTC submitted. Processing may take 24–48h.", date: "2024-03-15", type: "info", read: false },
-  { id: "n-12", message: "System maintenance scheduled for March 20, 2024 at 03:00 UTC. Bots will be paused briefly.", date: "2024-03-16", type: "warning", read: false },
+  { id: "n-10", message: "Bot access request submitted: Night Owl is under review by our team.", date: "2024-03-10", type: "info", read: true },
+  { id: "n-11", message: "Withdrawal WD-0041 of $1,200 in BTC submitted. Processing may take 24–48h.", date: "2024-03-15", type: "info", read: true },
+  { id: "n-apex-1", message: "Bot access approved: Apex Trend. Payment instructions have been sent.", date: "2024-03-17", type: "success", read: false },
+  { id: "n-apex-2", message: "Payment instructions available for Apex Trend — $129/mo. Please complete payment to activate.", date: "2024-03-17", type: "info", read: false },
+  { id: "n-inst-1", message: "New instance request submitted for Alpha Scalper ($2,000 capital). Pending admin review.", date: "2024-03-18", type: "info", read: false },
+  { id: "n-12", message: "System maintenance scheduled for March 20, 2024 at 03:00 UTC. Bots will be paused briefly.", date: "2024-03-20", type: "warning", read: false },
 ];
 
 export let MOCK_ADMIN_NOTIFICATIONS: AdminNotification[] = [
@@ -463,6 +517,7 @@ export let MOCK_ACTIVITY_LOG: ActivityLogEntry[] = [
   { id: "al-10", actionType: "Withdrawal Approved", targetUser: "Priya Nair", targetUserId: "u-6", date: "2024-02-15 10:00", result: "Success", adminEmail: "admin@tradeo.io", details: "Approved $5,500 LTC withdrawal." },
   { id: "al-11", actionType: "Notification Sent", targetUser: "Alex Morgan", targetUserId: "u-1", date: "2023-12-19 09:00", result: "Delivered", adminEmail: "admin@tradeo.io", details: "Rejection notice sent for $15,000 ETH withdrawal." },
   { id: "al-12", actionType: "Bot Request Approved", targetUser: "Marcus Johnson", targetUserId: "u-3", date: "2024-02-05 11:00", result: "Success", adminEmail: "admin@tradeo.io", details: "Apex Trend approved for VIP user." },
+  { id: "al-13", actionType: "Payment Request Generated", targetUser: "Alex Morgan", targetUserId: "u-1", date: "2024-03-17 09:30", result: "Sent", adminEmail: "admin@tradeo.io", details: "Payment instructions generated for Apex Trend ($129/mo)." },
 ];
 
 export const MOCK_USER_ACCOUNT = {
@@ -529,9 +584,9 @@ export let MOCK_BOT_PORTFOLIO: BotStrategyGroup[] = [
         profit: 153,
         profitPercent: 5.1,
         winRate: 68,
-        status: "Active",
+        status: "Paused",
         entryDate: "2024-02-20",
-        lastActivity: "8 min ago",
+        lastActivity: "3 days ago",
         chartData: [
           { t: "M", v: 3000 }, { t: "T", v: 3020 }, { t: "W", v: 3090 },
           { t: "T", v: 3075 }, { t: "F", v: 3110 }, { t: "S", v: 3130 }, { t: "S", v: 3153 },

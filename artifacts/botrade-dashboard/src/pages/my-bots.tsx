@@ -25,7 +25,6 @@ import {
   type BotStrategyGroup,
   type BotInstance,
 } from "@/lib/fake-data";
-import { AddInstanceModal } from "@/components/add-instance-modal";
 
 // ─── Animation Variants (match marketplace) ───────────────────────────────────
 
@@ -400,24 +399,13 @@ function DetailsModal({
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Instances</p>
-              <button
-                onClick={() => {
-                  const src = instances[0];
-                  if (src) setInnerModal({ type: "duplicate", instance: src });
-                }}
-                className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors"
-              >
-                <Plus size={11} /> Add instance
-              </button>
+              <span className="text-xs text-muted-foreground">{activeCount} active · {instances.length - activeCount} paused</span>
             </div>
 
             {instances.length === 0 ? (
               <div className="flex flex-col items-center gap-2 py-8 text-center">
                 <Layers size={24} className="text-muted-foreground/30" />
-                <p className="text-sm text-muted-foreground">No active instances for this strategy</p>
-                <Button size="sm" variant="outline" onClick={() => setInnerModal({ type: "duplicate", instance: { instanceId: "new", instanceNumber: 1, investedAmount: 1000, currentValue: 1000, profit: 0, profitPercent: 0, winRate: 0, status: "Active", entryDate: new Date().toISOString().split("T")[0], lastActivity: "Now", chartData: [] } })}>
-                  <Plus size={13} className="mr-1.5" /> Create your first instance
-                </Button>
+                <p className="text-sm text-muted-foreground">No instances. Visit the Marketplace to request a new instance.</p>
               </div>
             ) : (
               <AnimatePresence>
@@ -466,15 +454,14 @@ function DetailsModal({
 function BotCard({
   group,
   onViewDetails,
-  onAddInstance,
 }: {
   group: BotStrategyGroup;
   onViewDetails: () => void;
-  onAddInstance: () => void;
 }) {
   const totalInvested = group.instances.reduce((s, i) => s + i.investedAmount, 0);
   const totalProfit = group.instances.reduce((s, i) => s + i.profit, 0);
   const activeCount = group.instances.filter(i => i.status === "Active").length;
+  const pausedCount = group.instances.length - activeCount;
   const isProfit = totalProfit >= 0;
 
   return (
@@ -502,7 +489,7 @@ function BotCard({
           </div>
           <p className="text-sm font-semibold text-white">
             {group.instances.length}
-            <span className="text-xs text-muted-foreground font-normal ml-1">({activeCount} active)</span>
+            <span className="text-xs text-muted-foreground font-normal ml-1">({activeCount} active · {pausedCount} paused)</span>
           </p>
         </div>
         <div className="bg-white/[0.03] border border-white/5 rounded-lg p-2.5">
@@ -542,13 +529,10 @@ function BotCard({
         </div>
       </div>
 
-      {/* CTAs — same layout as marketplace */}
-      <div className="mt-auto flex gap-2">
-        <Button variant="outline" className="flex-1" size="sm" onClick={onViewDetails}>
+      {/* CTA */}
+      <div className="mt-auto">
+        <Button variant="outline" className="w-full" size="sm" onClick={onViewDetails}>
           <Eye size={13} className="mr-1.5" /> View Details
-        </Button>
-        <Button className="flex-1" size="sm" onClick={onAddInstance}>
-          <Plus size={13} className="mr-1.5" /> Add Instance
         </Button>
       </div>
     </Card>
@@ -560,32 +544,11 @@ function BotCard({
 export default function MyBots() {
   const [portfolio, setPortfolio] = useState<BotStrategyGroup[]>(MOCK_BOT_PORTFOLIO);
   const [detailGroup, setDetailGroup] = useState<BotStrategyGroup | null>(null);
-  const [addInstanceGroup, setAddInstanceGroup] = useState<BotStrategyGroup | null>(null);
 
   const handleUpdate = (updated: BotStrategyGroup) => {
     const next = portfolio.map(g => g.id === updated.id ? updated : g);
     setPortfolio(next);
     if (detailGroup?.id === updated.id) setDetailGroup(updated);
-  };
-
-  const handleAddInstance = (groupId: string, amount: number) => {
-    const group = portfolio.find(g => g.id === groupId);
-    if (!group) return;
-    const newInstance: BotInstance = {
-      instanceId: `${groupId}-inst-${Date.now()}`,
-      instanceNumber: Math.max(0, ...group.instances.map(i => i.instanceNumber)) + 1,
-      investedAmount: amount,
-      currentValue: amount,
-      profit: 0,
-      profitPercent: 0,
-      winRate: 0,
-      status: "Active",
-      entryDate: new Date().toISOString().split("T")[0],
-      lastActivity: "Just now",
-      chartData: [{ t: "Now", v: amount }],
-    };
-    const updated = { ...group, instances: [...group.instances, newInstance] };
-    handleUpdate(updated);
   };
 
   const allInstances = portfolio.flatMap(g => g.instances);
@@ -645,7 +608,6 @@ export default function MyBots() {
               <BotCard
                 group={group}
                 onViewDetails={() => setDetailGroup(group)}
-                onAddInstance={() => setAddInstanceGroup(group)}
               />
             </motion.div>
           ))}
@@ -658,18 +620,6 @@ export default function MyBots() {
             group={detailGroup}
             onUpdate={handleUpdate}
             onClose={() => setDetailGroup(null)}
-          />
-        )}
-        {addInstanceGroup && (
-          <AddInstanceModal
-            config={{
-              botName: addInstanceGroup.name,
-              pair: addInstanceGroup.pair,
-              strategyType: addInstanceGroup.strategyType,
-              riskLevel: addInstanceGroup.riskLevel,
-            }}
-            onConfirm={(amount) => handleAddInstance(addInstanceGroup.id, amount)}
-            onClose={() => setAddInstanceGroup(null)}
           />
         )}
       </AnimatePresence>
