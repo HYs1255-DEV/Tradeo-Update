@@ -97,3 +97,112 @@ export let MOCK_WITHDRAWALS: WithdrawalRecord[] = [
 ];
 
 export const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+export type UserBot = {
+  id: string;
+  name: string;
+  pair: string;
+  status: "Active" | "Paused" | "Pending Access";
+  assignedDate: string;
+  profit: number;
+  winRate: number;
+  riskLevel: "Low" | "Medium" | "High";
+  strategy: string;
+  chartData: { day: string; value: number }[];
+};
+
+export type Notification = {
+  id: string;
+  message: string;
+  date: string;
+  type: "success" | "info" | "warning" | "error";
+  read: boolean;
+};
+
+export type BotAccessRequest = {
+  id: string;
+  bot: string;
+  date: string;
+  status: "Pending" | "Approved" | "Rejected";
+};
+
+export const MOCK_USER_ACCOUNT = {
+  status: "Active" as "Active" | "Pending Review" | "Restricted",
+  accessLevel: "Premium" as "Standard" | "Premium",
+  activeBots: 3,
+};
+
+export const MOCK_USER_BOTS: UserBot[] = [
+  {
+    id: "ub-1",
+    name: "Alpha Scalper",
+    pair: "BTC/USDT",
+    status: "Active",
+    assignedDate: "2023-09-10",
+    profit: 1204.20,
+    winRate: 72,
+    riskLevel: "Medium",
+    strategy: "Uses high-frequency scalping on BTC/USDT with tight stop-loss levels and momentum indicators. Executes 40–60 trades per day.",
+    chartData: [
+      { day: "Mon", value: 400 }, { day: "Tue", value: 300 }, { day: "Wed", value: 550 },
+      { day: "Thu", value: 450 }, { day: "Fri", value: 700 }, { day: "Sat", value: 650 }, { day: "Sun", value: 800 }
+    ]
+  },
+  {
+    id: "ub-2",
+    name: "Momentum Pro",
+    pair: "ETH/USDT",
+    status: "Active",
+    assignedDate: "2023-09-22",
+    profit: 892.10,
+    winRate: 65,
+    riskLevel: "Low",
+    strategy: "Trend-following strategy on ETH/USDT. Enters on confirmed breakouts with RSI confirmation. Lower trade frequency, higher accuracy.",
+    chartData: [
+      { day: "Mon", value: 200 }, { day: "Tue", value: 250 }, { day: "Wed", value: 200 },
+      { day: "Thu", value: 350 }, { day: "Fri", value: 300 }, { day: "Sat", value: 450 }, { day: "Sun", value: 500 }
+    ]
+  },
+  {
+    id: "ub-3",
+    name: "Grid Master",
+    pair: "BNB/USDT",
+    status: "Paused",
+    assignedDate: "2023-10-01",
+    profit: 1145.20,
+    winRate: 61,
+    riskLevel: "Low",
+    strategy: "Grid trading strategy on BNB/USDT. Places buy and sell orders at regular intervals. Works best in sideways markets.",
+    chartData: [
+      { day: "Mon", value: 600 }, { day: "Tue", value: 650 }, { day: "Wed", value: 600 },
+      { day: "Thu", value: 620 }, { day: "Fri", value: 610 }, { day: "Sat", value: 600 }, { day: "Sun", value: 600 }
+    ]
+  },
+  {
+    id: "ub-4",
+    name: "Night Owl",
+    pair: "SOL/USDT",
+    status: "Pending Access",
+    assignedDate: "2023-10-18",
+    profit: 0,
+    winRate: 0,
+    riskLevel: "High",
+    strategy: "High-frequency overnight trading on SOL/USDT. Targets volatility during low-liquidity hours. Requires manual approval.",
+    chartData: []
+  },
+];
+
+export let MOCK_NOTIFICATIONS: Notification[] = [
+  { id: "n-1", message: "Bot access approved: Alpha Scalper is now active.", date: "2023-10-25", type: "success", read: false },
+  { id: "n-2", message: "Withdrawal request submitted: $1,200 in BTC.", date: "2023-10-25", type: "info", read: false },
+  { id: "n-3", message: "Withdrawal approved: $500 in ETH has been sent.", date: "2023-10-23", type: "success", read: true },
+  { id: "n-4", message: "Withdrawal rejected: $15,000 in ETH. Reason: Exceeds daily limit.", date: "2023-10-22", type: "error", read: true },
+  { id: "n-5", message: "Bot request received: Grid Master access under review.", date: "2023-10-20", type: "info", read: true },
+];
+
+export let MOCK_BOT_ACCESS_REQUESTS: BotAccessRequest[] = [
+  { id: "r-1", bot: "Alpha Scalper", date: "2023-09-08", status: "Approved" },
+  { id: "r-2", bot: "Momentum Pro", date: "2023-09-20", status: "Approved" },
+  { id: "r-3", bot: "Grid Master", date: "2023-09-29", status: "Approved" },
+  { id: "r-4", bot: "Night Owl", date: "2023-10-17", status: "Pending" },
+];

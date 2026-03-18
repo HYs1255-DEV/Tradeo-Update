@@ -13,6 +13,9 @@ import CashOut from "@/pages/cash-out";
 import Settings from "@/pages/settings";
 import Admin from "@/pages/admin";
 import Contact from "@/pages/contact";
+import MyBots from "@/pages/my-bots";
+import WithdrawalHistory from "@/pages/withdrawal-history";
+import Notifications from "@/pages/notifications";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -64,8 +67,17 @@ function Router() {
       <Route path="/dashboard">
         <ProtectedRoute component={Dashboard} />
       </Route>
+      <Route path="/my-bots">
+        <ProtectedRoute component={MyBots} />
+      </Route>
       <Route path="/cash-out">
         <ProtectedRoute component={CashOut} />
+      </Route>
+      <Route path="/withdrawal-history">
+        <ProtectedRoute component={WithdrawalHistory} />
+      </Route>
+      <Route path="/notifications">
+        <ProtectedRoute component={Notifications} />
       </Route>
       <Route path="/settings">
         <ProtectedRoute component={Settings} />

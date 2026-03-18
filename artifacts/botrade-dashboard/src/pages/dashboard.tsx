@@ -5,9 +5,10 @@ import {
   useTradingBots, 
   useTransactions 
 } from "@/hooks/use-dashboard-data";
+import { MOCK_USER_ACCOUNT } from "@/lib/fake-data";
 import { Card, Badge } from "@/components/ui/core";
 import { formatCurrency, cn } from "@/lib/utils";
-import { Wallet, Activity, TrendingUp, Percent, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { Wallet, Activity, TrendingUp, Percent, ArrowUpRight, ArrowDownRight, ShieldCheck, CheckCircle2 } from "lucide-react";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -120,6 +121,30 @@ export default function Dashboard() {
           </Card>
         </motion.div>
       </div>
+
+      {/* Account Status */}
+      <motion.div variants={itemVariants}>
+        <Card className="p-0 overflow-hidden">
+          <div className="flex flex-col md:flex-row md:items-center divide-y md:divide-y-0 md:divide-x divide-white/10 bg-white/[0.02]">
+            <div className="flex items-center gap-3 p-4 md:p-6 flex-1">
+              <span className="text-sm font-medium text-muted-foreground">Account Status:</span>
+              <Badge variant={MOCK_USER_ACCOUNT.status === "Active" ? "approved" : "pending"}>
+                {MOCK_USER_ACCOUNT.status}
+              </Badge>
+            </div>
+            <div className="flex items-center gap-3 p-4 md:p-6 flex-1">
+              <span className="text-sm font-medium text-muted-foreground">Access Level:</span>
+              <Badge variant={MOCK_USER_ACCOUNT.accessLevel === "Premium" ? "pending" : "default"} className={MOCK_USER_ACCOUNT.accessLevel === "Premium" ? "border-primary/50 text-primary bg-primary/10 glow-primary" : ""}>
+                {MOCK_USER_ACCOUNT.accessLevel}
+              </Badge>
+            </div>
+            <div className="flex items-center gap-3 p-4 md:p-6 flex-1">
+              <span className="text-sm font-medium text-muted-foreground">Active Bots:</span>
+              <span className="text-base font-bold text-white">{MOCK_USER_ACCOUNT.activeBots}</span>
+            </div>
+          </div>
+        </Card>
+      </motion.div>
 
       {/* Bots Grid */}
       <motion.section variants={itemVariants}>

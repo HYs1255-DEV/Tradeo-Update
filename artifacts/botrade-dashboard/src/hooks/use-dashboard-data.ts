@@ -5,6 +5,9 @@ import {
   MOCK_TRANSACTIONS, 
   MOCK_USERS, 
   MOCK_WITHDRAWALS,
+  MOCK_USER_BOTS,
+  MOCK_NOTIFICATIONS,
+  MOCK_BOT_ACCESS_REQUESTS,
   CashOutRequest,
   delay
 } from "@/lib/fake-data";
@@ -96,5 +99,48 @@ export function useUpdateWithdrawalStatus() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["withdrawals"] });
     }
+  });
+}
+
+export function useUserBots() {
+  return useQuery({
+    queryKey: ["user-bots"],
+    queryFn: async () => {
+      await delay(200);
+      return [...MOCK_USER_BOTS];
+    },
+  });
+}
+
+export function useNotifications() {
+  return useQuery({
+    queryKey: ["notifications"],
+    queryFn: async () => {
+      await delay(100);
+      return [...MOCK_NOTIFICATIONS];
+    },
+  });
+}
+
+export function useMarkAllRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await delay(200);
+      MOCK_NOTIFICATIONS.forEach(n => n.read = true);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    }
+  });
+}
+
+export function useBotAccessRequests() {
+  return useQuery({
+    queryKey: ["bot-access-requests"],
+    queryFn: async () => {
+      await delay(200);
+      return [...MOCK_BOT_ACCESS_REQUESTS];
+    },
   });
 }

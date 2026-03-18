@@ -1,10 +1,11 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { LayoutDashboard, ArrowDownCircle, Settings, ShieldCheck, LogOut, Menu, X, MessageCircle } from "lucide-react";
+import { LayoutDashboard, ArrowDownCircle, Settings, ShieldCheck, LogOut, Menu, X, MessageCircle, Bot, History, Bell } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { MOCK_NOTIFICATIONS } from "@/lib/fake-data";
 
 export function SidebarLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
@@ -15,9 +16,14 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
     return name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
   };
 
+  const unreadNotifications = MOCK_NOTIFICATIONS.filter(n => !n.read).length;
+
   const navItems = [
     { name: "Dashboard", href: "/dashboard", icon: <LayoutDashboard size={20} /> },
+    { name: "My Bots", href: "/my-bots", icon: <Bot size={20} /> },
     { name: "Cash Out", href: "/cash-out", icon: <ArrowDownCircle size={20} /> },
+    { name: "Withdrawal History", href: "/withdrawal-history", icon: <History size={20} /> },
+    { name: "Notifications", href: "/notifications", icon: <Bell size={20} />, badge: unreadNotifications > 0 ? unreadNotifications : undefined },
     { name: "Contact / Buy Bots", href: "/contact", icon: <MessageCircle size={20} /> },
     { name: "Settings", href: "/settings", icon: <Settings size={20} /> },
   ];
@@ -48,6 +54,11 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
                   {item.icon}
                 </span>
                 {item.name}
+                {item.badge && (
+                  <span className="ml-auto bg-primary text-primary-foreground text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                    {item.badge}
+                  </span>
+                )}
               </span>
             </Link>
           );

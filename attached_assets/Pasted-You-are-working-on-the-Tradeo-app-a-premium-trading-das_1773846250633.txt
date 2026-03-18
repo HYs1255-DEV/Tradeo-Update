@@ -1,0 +1,201 @@
+You are working on the Tradeo app, a premium trading dashboard SaaS with a dark theme and orange accent color.
+
+IMPORTANT:
+- Do NOT redesign the app from scratch
+- Keep the current layout, sidebar, and visual identity
+- Keep the premium dark UI with orange highlights
+- Focus on realism, usability, and product consistency
+
+---
+
+## GOAL
+Upgrade Tradeo from a UI prototype into a realistic SaaS product by adding core product features and logical structure.
+
+---
+
+## 1. ADD "MY BOTS" PAGE
+
+Create a new sidebar page called "My Bots".
+
+This page must:
+- Display all bots assigned to the user
+- Use a clean card or table layout
+
+Each bot must include:
+- Bot name (e.g. Alpha Scalper)
+- Market pair (BTC/USDT, ETH/USDT, etc.)
+- Status badge:
+  - Active (green)
+  - Paused (gray)
+  - Pending Access (orange)
+- Assigned date
+- Simulated profit
+- Win rate
+- "View Details" button
+
+---
+
+## 2. BOT DETAILS VIEW
+
+When clicking "View Details", open:
+- A modal OR a dedicated page
+
+Include:
+- Bot name
+- Strategy description (short and professional)
+- Market pair
+- Risk level (Low / Medium / High)
+- Simulated performance graph (simple)
+- Total profit
+- Win rate
+- Status
+- Access conditions (e.g. "Requires approval")
+
+---
+
+## 3. ADD "WITHDRAWAL HISTORY" PAGE
+
+Create a new sidebar page called "Withdrawal History".
+
+Display all withdrawal requests made by the user:
+
+Each entry must include:
+- Amount
+- Selected crypto (BTC / ETH / LTC ONLY)
+- Wallet address (shortened, like 0x12...89A)
+- Date
+- Status badge:
+  - Pending (orange)
+  - Approved (green)
+  - Rejected (red)
+
+Optional:
+- Admin note (if rejected)
+
+Make it clean, structured, and realistic.
+
+---
+
+## 4. IMPROVE CASH OUT PAGE
+
+Update existing "Cash Out" page:
+
+- ONLY allow crypto withdrawals (remove ALL other payment methods)
+- Add crypto selector:
+  - BTC
+  - ETH
+  - LTC
+
+- Require:
+  - amount
+  - crypto selection
+  - wallet address
+
+- Add validation (no empty fields)
+
+- After submission:
+  - show confirmation message
+  - simulate status "Pending"
+
+---
+
+## 5. ADD USER ACCOUNT STATUS BLOCK
+
+On Dashboard or Settings page, add a visible block:
+
+Display:
+- Account status:
+  - Active
+  - Pending Review
+  - Restricted
+- Access level:
+  - Standard
+  - Premium
+- Active bots count
+
+Make it clean and aligned with UI.
+
+---
+
+## 6. ADD NOTIFICATIONS SYSTEM
+
+Add a notification system:
+
+Either:
+- dropdown in top bar
+OR
+- dedicated "Notifications" page
+
+Include fake but realistic notifications:
+- "Bot access approved"
+- "Withdrawal request submitted"
+- "Withdrawal approved"
+- "Withdrawal rejected"
+
+Each notification must have:
+- message
+- date
+- status icon
+
+---
+
+## 7. ADD CONTACT / BUY BOTS IMPROVEMENT
+
+Improve existing "Contact / Buy Bots" page:
+
+- Keep current form
+- Add request history section below:
+  - bot requested
+  - date
+  - status (Pending / Approved / Rejected)
+
+---
+
+## 8. SETTINGS PAGE IMPROVEMENT
+
+Update settings page:
+
+Allow user to:
+- Upload/change profile picture
+- Request password reset
+- View account info (READ ONLY):
+  - email (NOT editable)
+  - username (NOT editable)
+
+---
+
+## 9. DATA STRUCTURE (IMPORTANT)
+
+Use mock data but structured like real backend:
+
+Create objects for:
+- users
+- bots
+- withdrawals
+- notifications
+- bot access requests
+
+Keep it realistic and consistent across pages.
+
+---
+
+## 10. UI RULES
+
+- Keep dark theme
+- Keep orange as main accent
+- Do NOT add random colors
+- Use clean spacing and modern SaaS style
+- Use consistent cards, badges, and typography
+
+---
+
+## FINAL OBJECTIVE
+
+The app should feel like a real SaaS product:
+- coherent
+- structured
+- believable
+- not just a UI demo
+
+Do NOT overcomplicate.
+Focus on clarity and realism.

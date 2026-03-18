@@ -48,15 +48,13 @@ export const Badge = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLD
         ref={ref}
         className={cn(
           "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors border",
-          {
-            'bg-white/5 text-foreground border-white/10': variant === 'default',
-            'bg-primary/10 text-primary border-primary/20': variant === 'active',
-            'bg-muted text-muted-foreground border-white/5': variant === 'paused',
-            'bg-primary/10 text-primary border-primary/20': variant === 'pending', // Orange for pending
-            'bg-success/10 text-success border-success/20': variant === 'approved',
-            'bg-destructive/10 text-destructive border-destructive/20': variant === 'rejected',
-            'bg-primary/20 text-primary border-primary/30 glow-primary': variant === 'vip',
-          },
+          variant === 'default' && 'bg-white/5 text-foreground border-white/10',
+          variant === 'active' && 'bg-primary/10 text-primary border-primary/20',
+          variant === 'paused' && 'bg-muted text-muted-foreground border-white/5',
+          variant === 'pending' && 'bg-orange-500/10 text-orange-400 border-orange-500/30',
+          variant === 'approved' && 'bg-success/10 text-success border-success/20',
+          variant === 'rejected' && 'bg-destructive/10 text-destructive border-destructive/20',
+          variant === 'vip' && 'bg-primary/20 text-primary border-primary/30 glow-primary',
           className
         )}
         {...props}
