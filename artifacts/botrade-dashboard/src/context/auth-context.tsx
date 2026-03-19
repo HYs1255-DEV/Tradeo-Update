@@ -20,11 +20,24 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+async function safeJson(res: Response): Promise<any> {
+  const ct = res.headers.get("content-type") || "";
+  if (!ct.includes("application/json")) {
+    return null;
+  }
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 async function fetchCurrentUser(): Promise<AuthUser | null> {
   try {
     const res = await fetch("/api/auth/me", { credentials: "include" });
     if (!res.ok) return null;
-    const data = await res.json();
+    const data = await safeJson(res);
+    if (!data) return null;
     return { id: data.id, name: data.name, email: data.email, role: data.role as "user" | "admin", avatar: null };
   } catch {
     return null;
@@ -44,26 +57,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Login failed");
+    let res: Response;
+    try {
+      res = await fetch("/api/auth/login", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+    } catch {
+      throw new Error("Unable to reach the server. Please check your connection.");
+    }
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || "Invalid email or password");
+    if (!data?.id) throw new Error("Invalid email or password");
     setUser({ id: data.id, name: data.name, email: data.email, role: data.role, avatar: null });
   };
 
   const register = async (name: string, email: string, password: string) => {
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Registration failed");
+    let res: Response;
+    try {
+      res = await fetch("/api/auth/register", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      });
+    } catch {
+      throw new Error("Unable to reach the server. Please check your connection.");
+    }
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || "Registration failed. Please try again.");
+    if (!data?.id) throw new Error("Registration failed. Please try again.");
     setUser({ id: data.id, name: data.name, email: data.email, role: data.role, avatar: null });
   };
 
