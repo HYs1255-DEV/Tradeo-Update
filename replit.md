@@ -52,12 +52,12 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 ### `artifacts/botrade-dashboard` (`@workspace/botrade-dashboard`)
 
-Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 + Tailwind CSS. All data is mocked via `src/lib/fake-data.ts` — no real backend needed.
+Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 + Tailwind CSS. Data is mocked via `src/lib/fake-data.ts` (except auth + bots which use real API).
 
 - **Port**: 24586 (`PORT` env var)
 - **Entry**: `src/main.tsx` → `src/App.tsx`
 - **Theme**: Dark (`#0B0B0F` bg, `#FF7A00` primary orange, `#F5F5F5` foreground)
-- **Auth**: `src/context/auth-context.tsx` — localStorage persistence; `admin@tradeo.io` = admin role
+- **Auth**: `src/context/auth-context.tsx` — real session-based auth via API; role from DB (`admin` or `user`)
 - **Routing**: wouter with route-based code splitting
 
 **User-facing pages** (login as `alex@tradeo.io`):
@@ -91,8 +91,9 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
 
 - Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
+- App setup: `src/app.ts` — mounts CORS (credentials), cookie-parser, JSON/urlencoded parsing, routes at `/api`
+- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health`; `src/routes/auth.ts` exposes full auth flow at `/api/auth/*`
+- Auth: session cookies (`tradeo_session`, httpOnly, 30-day), bcryptjs password hashing, nodemailer password reset (logs to console if SMTP not configured)
 - Depends on: `@workspace/db`, `@workspace/api-zod`
 - `pnpm --filter @workspace/api-server run dev` — run the dev server
 - `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
@@ -104,7 +105,9 @@ Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client insta
 
 - `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
 - `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
+- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas
+- Auth tables: `users`, `sessions`, `password_reset_tokens`
+- Seed: `src/seed-auth.ts` — creates admin@tradeo.io (Admin1234!) and alex@tradeo.io (Alex1234!) if not present
 - `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
 - Exports: `.` (pool, db, schema), `./schema` (schema only)
 

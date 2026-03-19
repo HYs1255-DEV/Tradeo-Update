@@ -18,3 +18,6 @@
 //   export type Post = typeof postsTable.$inferSelect;
 
 export * from "./bots";
+export * from "./users";
+export * from "./sessions";
+export * from "./password-reset-tokens";

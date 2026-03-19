@@ -8,6 +8,7 @@ import { SidebarLayout } from "@/components/sidebar-layout";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import ForgotPassword from "@/pages/forgot-password";
+import ResetPassword from "@/pages/reset-password";
 import Dashboard from "@/pages/dashboard";
 import CashOut from "@/pages/cash-out";
 import Settings from "@/pages/settings";
@@ -32,7 +33,7 @@ function ProtectedRoute({ component: Component, adminOnly = false }: { component
   const { isAuthenticated, isLoading, user } = useAuth();
   if (isLoading) return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
   if (!isAuthenticated) return <Redirect to="/login" />;
-  if (adminOnly && user?.email !== "admin@tradeo.io") return <Redirect to="/dashboard" />;
+  if (adminOnly && user?.role !== "admin") return <Redirect to="/dashboard" />;
   return <SidebarLayout><Component /></SidebarLayout>;
 }
 
@@ -45,6 +46,7 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/reset-password" component={ResetPassword} />
       <Route path="/dashboard"><ProtectedRoute component={Dashboard} /></Route>
       <Route path="/my-bots"><ProtectedRoute component={MyBots} /></Route>
       <Route path="/cash-out"><ProtectedRoute component={CashOut} /></Route>

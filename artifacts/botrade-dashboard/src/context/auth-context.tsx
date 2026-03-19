@@ -1,42 +1,83 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from "react";
 import { useLocation } from "wouter";
-import { delay } from "@/lib/fake-data";
 
-type User = { name: string; email: string; role: "user" | "admin"; avatar: string | null; };
-type AuthContextType = { user: User | null; isAuthenticated: boolean; isLoading: boolean; login: (email: string, password: string) => Promise<void>; logout: () => void; };
+export type AuthUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: "user" | "admin";
+  avatar: string | null;
+};
+
+type AuthContextType = {
+  user: AuthUser | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+async function fetchCurrentUser(): Promise<AuthUser | null> {
+  try {
+    const res = await fetch("/api/auth/me", { credentials: "include" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return { id: data.id, name: data.name, email: data.email, role: data.role as "user" | "admin", avatar: null };
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    const stored = localStorage.getItem("tradeo_user");
-    if (stored) { try { setUser(JSON.parse(stored)); } catch {} }
-    setIsLoading(false);
+    fetchCurrentUser().then((u) => {
+      setUser(u);
+      setIsLoading(false);
+    });
   }, []);
 
-  const login = async (email: string, _password: string) => {
-    setIsLoading(true);
-    await delay(800);
-    const isAdmin = email.toLowerCase() === "admin@tradeo.io";
-    const newUser: User = {
-      name: isAdmin ? "Admin" : email.split("@")[0].replace(/\./g, " ").replace(/\b\w/g, l => l.toUpperCase()),
-      email,
-      role: isAdmin ? "admin" : "user",
-      avatar: null,
-    };
-    if (email === "alex@tradeo.io") newUser.name = "Alex Morgan";
-    setUser(newUser);
-    localStorage.setItem("tradeo_user", JSON.stringify(newUser));
-    setIsLoading(false);
+  const login = async (email: string, password: string) => {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Login failed");
+    setUser({ id: data.id, name: data.name, email: data.email, role: data.role, avatar: null });
   };
 
-  const logout = () => { setUser(null); localStorage.removeItem("tradeo_user"); setLocation("/login"); };
+  const register = async (name: string, email: string, password: string) => {
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Registration failed");
+    setUser({ id: data.id, name: data.name, email: data.email, role: data.role, avatar: null });
+  };
 
-  return <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, logout }}>{children}</AuthContext.Provider>;
+  const logout = async () => {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    setUser(null);
+    setLocation("/login");
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

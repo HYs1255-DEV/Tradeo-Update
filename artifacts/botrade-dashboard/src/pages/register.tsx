@@ -6,11 +6,15 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, Button, Input, Label } from "@/components/ui/core";
 import { useAuth } from "@/context/auth-context";
+import { Lock } from "lucide-react";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Full name is required"),
   email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: z.string()
+    .min(8, "Password must be at least 8 characters")
+    .regex(/[A-Z]/, "Must contain at least one uppercase letter")
+    .regex(/[0-9]/, "Must contain at least one number"),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
@@ -20,9 +24,10 @@ const registerSchema = z.object({
 type RegisterForm = z.infer<typeof registerSchema>;
 
 export default function Register() {
-  const { login } = useAuth();
+  const { register: registerUser } = useAuth();
   const [, setLocation] = useLocation();
   const [isPending, setIsPending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const { register, handleSubmit, formState: { errors } } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
@@ -30,11 +35,12 @@ export default function Register() {
 
   const onSubmit = async (data: RegisterForm) => {
     setIsPending(true);
+    setErrorMsg("");
     try {
-      await login(data.email, data.password);
+      await registerUser(data.name, data.email, data.password);
       setLocation("/dashboard");
     } catch (error) {
-      console.error(error);
+      setErrorMsg(error instanceof Error ? error.message : "Registration failed. Please try again.");
     } finally {
       setIsPending(false);
     }
@@ -107,6 +113,13 @@ export default function Register() {
               />
               {errors.confirmPassword && <p className="text-destructive text-sm mt-1.5">{errors.confirmPassword.message}</p>}
             </div>
+
+            {errorMsg && (
+              <div className="p-3 bg-destructive/[0.08] border border-destructive/20 rounded-xl text-xs text-destructive/90 flex items-center gap-2">
+                <Lock size={12} className="shrink-0" />
+                {errorMsg}
+              </div>
+            )}
 
             <Button type="submit" className="w-full mt-4" disabled={isPending}>
               {isPending ? "Creating Account..." : "Create Account"}

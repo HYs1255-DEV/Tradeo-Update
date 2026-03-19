@@ -1,0 +1,270 @@
+Build a real, production-style authentication system for Tradeo.
+
+IMPORTANT:
+- This must be a real authentication system, not a fake frontend mock
+- Keep the existing Tradeo premium UI style
+- Do NOT redesign the whole app
+- Integrate authentication cleanly into the current project
+- Keep code organized, secure, and realistic
+
+==================================================
+1. CORE GOAL
+==================================================
+
+Create a complete real user account system for Tradeo with:
+
+- account creation
+- login
+- logout
+- forgot password
+- reset password by email
+- change password from settings
+- protected routes
+- admin/user roles
+- persistent sessions
+
+This must feel like a real SaaS platform.
+
+==================================================
+2. DATABASE STRUCTURE
+==================================================
+
+Create the required database tables for authentication, including at minimum:
+
+- users
+- sessions
+- password_reset_tokens
+- optional email_verification_tokens
+
+Users table should include:
+- id
+- email (unique)
+- display_name
+- password_hash
+- role (user or admin)
+- email_verified
+- created_at
+- updated_at
+
+Password reset token table should include:
+- id
+- user_id
+- token
+- expires_at
+- used_at
+- created_at
+
+Sessions table should include:
+- id
+- user_id
+- session_token
+- expires_at
+- created_at
+
+==================================================
+3. SIGN UP
+==================================================
+
+Create a real registration flow with:
+- full name
+- email
+- password
+- confirm password
+
+Validation:
+- valid email format
+- email must be unique
+- password minimum length
+- password strength requirements
+- matching password confirmation
+
+On success:
+- create user in database
+- hash password securely
+- create session
+- redirect into the app
+
+==================================================
+4. LOGIN
+==================================================
+
+Create a real login flow with:
+- email
+- password
+
+Requirements:
+- check password against stored hash
+- create persistent secure session
+- redirect correctly after login
+- show clear error if invalid credentials
+
+==================================================
+5. LOGOUT
+==================================================
+
+Create a real logout:
+- destroy session
+- redirect to login page
+
+==================================================
+6. FORGOT PASSWORD
+==================================================
+
+Create a true forgot password flow.
+
+Page:
+- enter email
+- submit request
+
+Backend:
+- generate secure reset token
+- store it in database with expiration
+- send reset email
+- do not reveal whether email exists in a dangerous way
+
+==================================================
+7. RESET PASSWORD BY EMAIL
+==================================================
+
+Create a reset password page using a token from email.
+
+Requirements:
+- verify token
+- check expiration
+- allow new password + confirm password
+- invalidate token after use
+- update user password securely
+- optionally log out old sessions after reset
+
+==================================================
+8. CHANGE PASSWORD IN SETTINGS
+==================================================
+
+Inside authenticated user settings:
+- current password
+- new password
+- confirm new password
+
+Requirements:
+- require current password
+- validate new password
+- update securely
+- show success/error feedback
+
+==================================================
+9. EMAIL SENDING
+==================================================
+
+Implement real email sending for password reset.
+
+Use a proper mail provider compatible with the current project setup.
+Keep it simple but real.
+
+Requirements:
+- reset email must contain a real secure reset link
+- email content should be clean and professional
+- Tradeo branding is welcome but keep it simple
+
+If environment variables are needed, use secrets properly.
+
+==================================================
+10. PROTECTED ROUTES
+==================================================
+
+Protect all authenticated pages.
+
+Unauthenticated users must be redirected to login.
+
+Protect admin routes separately:
+- only admin role can access admin pages
+- normal users must not access admin routes
+
+==================================================
+11. SESSION SYSTEM
+==================================================
+
+Implement a real session system.
+
+Requirements:
+- persistent login
+- secure session token
+- session expiration
+- route guards
+- restore session on refresh
+
+==================================================
+12. SECURITY REQUIREMENTS
+==================================================
+
+Very important:
+- hash passwords securely
+- never store plain passwords
+- validate input server-side
+- secure reset tokens
+- prevent token reuse
+- keep auth flows realistic and safe
+
+==================================================
+13. UI / UX REQUIREMENTS
+==================================================
+
+Create premium and clean screens for:
+- login
+- register
+- forgot password
+- reset password
+
+Keep them:
+- elegant
+- dark
+- Tradeo-style
+- minimal but polished
+- with proper loading, success, and error states
+
+Do not make them generic or ugly.
+
+==================================================
+14. SETTINGS INTEGRATION
+==================================================
+
+Update the existing settings page so the user can:
+- view profile info
+- change password securely
+- request account deletion securely
+
+If account deletion already exists, require password confirmation before submitting deletion request.
+
+==================================================
+15. ADMIN SEED / INITIAL ACCESS
+==================================================
+
+Ensure there is a safe way to create or seed an initial admin account.
+
+==================================================
+16. DO NOT BREAK EXISTING APP
+==================================================
+
+Keep the current app structure and styling intact as much as possible.
+
+Do not break:
+- dashboard
+- marketplace
+- my bots
+- admin layout
+
+Only add and integrate the real auth system cleanly.
+
+==================================================
+17. FINAL GOAL
+==================================================
+
+Tradeo should have a real authentication system that feels like a real SaaS product, including:
+- real users
+- real login
+- real account creation
+- real password reset by email
+- real sessions
+- real admin protection
+
+This must no longer be a visual mock.
+It must be a real working authentication foundation.

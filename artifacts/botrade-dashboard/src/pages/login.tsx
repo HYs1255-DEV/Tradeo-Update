@@ -32,7 +32,7 @@ export default function Login() {
       await login(data.email, data.password);
       setLocation("/dashboard");
     } catch (error) {
-      setErrorMsg("Invalid credentials. Access denied.");
+      setErrorMsg(error instanceof Error ? error.message : "Invalid credentials. Access denied.");
     } finally {
       setIsPending(false);
     }

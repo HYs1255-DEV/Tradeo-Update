@@ -45,7 +45,7 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
 
   const getInitials = (name: string) => name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
   const unreadNotifications = notifications?.filter(n => !n.read).length ?? 0;
-  const isAdmin = user?.email === "admin@tradeo.io";
+  const isAdmin = user?.role === "admin";
 
   const userNavItems = [
     { name: "Dashboard",           href: "/dashboard",           icon: <LayoutDashboard size={16} /> },

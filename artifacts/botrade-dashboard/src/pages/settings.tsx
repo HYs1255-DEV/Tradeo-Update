@@ -27,11 +27,12 @@ function LockedField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DeletionModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void; onSuccess: () => void; userEmail: string }) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
   const [reason, setReason] = useState("");
   const [confirmText, setConfirmText] = useState("");
   const submitDeletion = useSubmitDeletionRequest();
@@ -44,11 +45,28 @@ function DeletionModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
     { icon: "📧", text: "Your email and personal data will be permanently removed from our systems." },
   ];
 
-  const handlePasswordVerify = () => {
+  const handlePasswordVerify = async () => {
     if (!password.trim()) { setPasswordError("Password is required."); return; }
-    if (password.length < 4) { setPasswordError("Incorrect password. Please try again."); return; }
+    setIsVerifying(true);
     setPasswordError("");
-    setStep(3);
+    try {
+      const res = await fetch("/api/auth/verify-password", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setPasswordError(data.error || "Incorrect password. Please try again.");
+        return;
+      }
+      setStep(3);
+    } catch {
+      setPasswordError("Verification failed. Please try again.");
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   const handleSubmit = () => {
@@ -161,8 +179,8 @@ function DeletionModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
                   <Button variant="outline" className="flex-1" onClick={() => setStep(1)}>
                     <ChevronLeft size={16} className="mr-1" /> Back
                   </Button>
-                  <Button className="flex-1 bg-red-600 hover:bg-red-700 border-red-600" onClick={handlePasswordVerify}>
-                    Verify & Continue <ChevronRight size={16} className="ml-1" />
+                  <Button className="flex-1 bg-red-600 hover:bg-red-700 border-red-600" onClick={handlePasswordVerify} disabled={isVerifying}>
+                    {isVerifying ? <><div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2" />Verifying...</> : <>Verify & Continue <ChevronRight size={16} className="ml-1" /></>}
                   </Button>
                 </div>
               </motion.div>
@@ -215,7 +233,7 @@ function DeletionModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
                 </div>
 
                 <div className="bg-white/[0.02] border border-white/8 rounded-xl p-4 space-y-2 text-sm">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Account</span><span className="text-white font-medium">alex@tradeo.io</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Account</span><span className="text-white font-medium">{userEmail}</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Request type</span><span className="text-red-400 font-medium">Permanent Deletion</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Review time</span><span className="text-white font-medium">24–48 hours</span></div>
                   <div className="flex justify-between items-start gap-4 pt-1"><span className="text-muted-foreground shrink-0">Reason</span><span className="text-white italic text-right">"{reason}"</span></div>
@@ -265,15 +283,62 @@ export default function Settings() {
   const [showDeletionModal, setShowDeletionModal] = useState(false);
   const [deletionSubmitted, setDeletionSubmitted] = useState(false);
 
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
+
   const getInitials = (name: string) => name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
 
-  const handlePasswordSave = (e: React.FormEvent) => {
+  const handlePasswordSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast({ title: "Password Updated", description: "Your password has been changed successfully." });
+    setPasswordError("");
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError("All fields are required.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError("New password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+    setIsSavingPassword(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPasswordError(data.error || "Failed to update password.");
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      toast({ title: "Password Updated", description: "Your password has been changed successfully." });
+    } catch {
+      setPasswordError("Something went wrong. Please try again.");
+    } finally {
+      setIsSavingPassword(false);
+    }
   };
 
-  const handlePasswordReset = () => {
-    toast({ title: "Reset Link Sent", description: "A password reset link has been emailed to you." });
+  const handlePasswordReset = async () => {
+    if (!user?.email) return;
+    await fetch("/api/auth/forgot-password", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: user.email }),
+    });
+    toast({ title: "Reset Link Sent", description: "A password reset link has been sent to your email (or logged to console)." });
   };
 
   const handleDeletionSuccess = () => {
@@ -332,21 +397,50 @@ export default function Settings() {
             <form className="space-y-5 max-w-xl" onSubmit={handlePasswordSave}>
               <div>
                 <Label htmlFor="currentPassword">Current Password</Label>
-                <Input id="currentPassword" type="password" placeholder="••••••••" />
+                <Input
+                  id="currentPassword"
+                  type="password"
+                  placeholder="••••••••"
+                  value={currentPassword}
+                  onChange={e => setCurrentPassword(e.target.value)}
+                  className="mt-1.5"
+                />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <Label htmlFor="newPassword">New Password</Label>
-                  <Input id="newPassword" type="password" placeholder="••••••••" />
+                  <Input
+                    id="newPassword"
+                    type="password"
+                    placeholder="••••••••"
+                    value={newPassword}
+                    onChange={e => setNewPassword(e.target.value)}
+                    className="mt-1.5"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                  <Input id="confirmPassword" type="password" placeholder="••••••••" />
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="••••••••"
+                    value={confirmPassword}
+                    onChange={e => setConfirmPassword(e.target.value)}
+                    className="mt-1.5"
+                  />
                 </div>
               </div>
+              {passwordError && (
+                <div className="flex items-center gap-2 text-sm text-red-400">
+                  <AlertCircle size={14} className="shrink-0" />
+                  {passwordError}
+                </div>
+              )}
               <p className="text-sm text-muted-foreground">Use a strong password of at least 8 characters.</p>
               <div className="flex flex-wrap items-center gap-4">
-                <Button type="submit">Update Password</Button>
+                <Button type="submit" disabled={isSavingPassword}>
+                  {isSavingPassword ? <><div className="w-3.5 h-3.5 border-2 border-black/40 border-t-black rounded-full animate-spin mr-2" />Saving...</> : "Update Password"}
+                </Button>
                 <button type="button" onClick={handlePasswordReset} className="text-sm text-primary hover:text-primary/80 transition-colors">
                   Send password reset email
                 </button>
@@ -411,6 +505,7 @@ export default function Settings() {
           <DeletionModal
             onClose={() => setShowDeletionModal(false)}
             onSuccess={handleDeletionSuccess}
+            userEmail={user?.email || ""}
           />
         )}
       </AnimatePresence>

@@ -5,7 +5,6 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, Button, Input, Label } from "@/components/ui/core";
-import { delay } from "@/lib/fake-data";
 import { CheckCircle2 } from "lucide-react";
 
 const forgotSchema = z.object({
@@ -24,9 +23,17 @@ export default function ForgotPassword() {
 
   const onSubmit = async (data: ForgotForm) => {
     setIsPending(true);
-    await delay(1000); // Simulate API call
-    setIsPending(false);
-    setIsSuccess(true);
+    try {
+      await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: data.email }),
+      });
+      setIsSuccess(true);
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return (
