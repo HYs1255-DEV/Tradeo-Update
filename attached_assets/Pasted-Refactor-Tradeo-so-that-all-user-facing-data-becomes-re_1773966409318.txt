@@ -1,0 +1,248 @@
+Refactor Tradeo so that all user-facing data becomes real, account-specific, and isolated per user.
+
+IMPORTANT:
+- Do NOT redesign the UI
+- Keep the existing Tradeo visual style
+- Do NOT use shared fake data anymore
+- Every logged-in user must only see their own data
+- No user must ever see another user's bots, balance, stats, activity, or notifications
+
+GOAL:
+Make the app account-specific with real per-user persistence.
+
+==================================================
+1. USER DATA ISOLATION (CRITICAL)
+==================================================
+
+All data must be linked to the authenticated user.
+
+That includes:
+- total balance
+- total profit
+- win rate
+- access level
+- owned bots
+- active bots
+- bot instances
+- notifications
+- recent activity
+- marketplace ownership state
+
+Every query must be filtered by the current authenticated user.
+
+No more global/shared mock state.
+
+==================================================
+2. DEFAULT STATE FOR NEW USERS
+==================================================
+
+When a new account is created, initialize a clean empty account state:
+
+- balance = 0
+- total profit = 0
+- win rate = 0 or null
+- access level = "standard"
+- no owned bots
+- no bot instances
+- no recent activity
+- no notifications
+
+The dashboard must reflect that empty state correctly.
+
+==================================================
+3. REAL ACCOUNT PROFILE DATA
+==================================================
+
+Create or use a per-user account/profile table to store:
+
+- user_id
+- total_balance
+- access_level
+- created_at
+- updated_at
+
+Access level must default to:
+- standard
+
+Possible levels:
+- standard
+- vip
+
+==================================================
+4. VIP ACCESS MUST BE MANUAL
+==================================================
+
+VIP must never be granted automatically.
+
+Only an admin/moderator can upgrade a user to VIP.
+
+Bots marked as VIP-only must:
+- show a VIP badge
+- not be purchasable/requestable by standard users
+- display a clear locked or restricted state
+
+==================================================
+5. OWNED BOTS MUST BE USER-SPECIFIC
+==================================================
+
+A user must only see bots they personally own or have access to.
+
+Examples:
+- If Leo owns Alpha Scalper, Alex must not see it in My Bots
+- If Alex owns Grid Master, Leo must not inherit it
+
+Replace all hardcoded owned bot states with real data from the database.
+
+==================================================
+6. DASHBOARD MUST BECOME REAL
+==================================================
+
+Replace fake dashboard values with real per-user values.
+
+These fields must become dynamic and account-specific:
+- Total Balance
+- Total Profit
+- Win Rate
+- Access Level
+- Active Trading Bots
+- Recent Activity
+- Notifications count
+
+If the user has no data yet:
+- show 0 or empty state
+- do not show fake history
+- do not show fake bots
+
+==================================================
+7. MY BOTS MUST BECOME REAL
+==================================================
+
+My Bots page must only display bots and instances that belong to the logged-in user.
+
+If the user owns nothing:
+- show a clean empty state
+- no fake bots
+- no fake instances
+
+If the user owns bots:
+- show only their own bots and their own instances
+
+==================================================
+8. MARKETPLACE OWNERSHIP LOGIC
+==================================================
+
+The marketplace must determine ownership per current user.
+
+For each bot:
+- if user does not own it → show request/access state
+- if user owns it → show owned state
+- if bot is VIP-only and user is not VIP → lock it
+
+No shared ownership state across accounts.
+
+==================================================
+9. NOTIFICATIONS MUST BE USER-SPECIFIC
+==================================================
+
+Notifications must be stored and fetched per user.
+
+A user must only see their own notifications.
+
+If they have no notifications:
+- show an empty state
+- do not show fake notification history
+
+==================================================
+10. RECENT ACTIVITY MUST BE REAL
+==================================================
+
+Recent activity must be based on real account actions.
+
+Examples of user-specific activity:
+- account created
+- bot access requested
+- bot access approved
+- payment request created
+- bot instance created
+- withdrawal submitted
+- withdrawal approved/rejected
+
+Do not show fake global activity.
+
+==================================================
+11. DATA MODEL / TABLES
+==================================================
+
+Create or update the necessary tables to support real per-user data, such as:
+
+- user_profiles or accounts
+- bot_access
+- bot_instances
+- notifications
+- activity_log
+- payment_requests (if needed for marketplace flow)
+
+Ensure all relevant rows are linked to user_id.
+
+==================================================
+12. PERSISTENCE
+==================================================
+
+When a user logs out and logs back in:
+- they must recover their own saved balance
+- their own access level
+- their own bots
+- their own notifications
+- their own dashboard stats
+
+No reset unless the database actually changes.
+
+==================================================
+13. STATS CALCULATION
+==================================================
+
+Where possible, compute these values from user-specific records:
+- total balance
+- total profit
+- active bots count
+- win rate
+
+If the user has no instances or stats yet:
+- show zero or empty values
+- do not fabricate numbers
+
+==================================================
+14. KEEP IT PROGRESSIVE
+==================================================
+
+Implement this progressively and cleanly.
+
+Priority for this step:
+1. user-specific profile/account data
+2. user-specific owned bots
+3. user-specific dashboard values
+4. user-specific notifications
+5. user-specific recent activity
+6. VIP restrictions
+
+Do not overbuild unrelated systems yet.
+
+==================================================
+15. DO NOT BREAK EXISTING STYLE
+==================================================
+
+Keep the existing Tradeo interface and premium visual design.
+
+Only replace fake shared data with real per-user data.
+
+==================================================
+FINAL GOAL
+==================================================
+
+Tradeo must now behave like a real SaaS product:
+
+- every user has their own saved state
+- every user sees only their own data
+- new users start empty
+- VIP is assigned manually by admin
+- dashboard, My Bots, marketplace, notifications, and activity all reflect real user-specific database data

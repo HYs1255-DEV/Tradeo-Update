@@ -1,0 +1,72 @@
+import { Router } from "express";
+import { db, botRequestsTable, notificationsTable } from "@workspace/db";
+import { eq, desc } from "drizzle-orm";
+import { requireAuth } from "../middleware/auth";
+
+const botRequestsRouter = Router();
+
+function formatRow(r: typeof botRequestsTable.$inferSelect, user: any) {
+  return {
+    id: String(r.id),
+    userId: String(r.userId),
+    userName: user?.displayName ?? "Unknown",
+    userEmail: user?.email ?? "",
+    botName: r.botName,
+    requestDate: r.createdAt.toISOString().split("T")[0],
+    status: r.status,
+    requestType: r.requestType,
+    capitalAmount: r.capitalAmount ? parseFloat(String(r.capitalAmount)) : undefined,
+    adminNote: r.adminNote ?? undefined,
+    assignedDate: r.assignedDate ?? undefined,
+  };
+}
+
+botRequestsRouter.get("/", requireAuth, async (req, res) => {
+  try {
+    const user = (req as any).user;
+    const rows = await db
+      .select()
+      .from(botRequestsTable)
+      .where(eq(botRequestsTable.userId, user.id))
+      .orderBy(desc(botRequestsTable.createdAt));
+    res.json(rows.map(r => formatRow(r, user)));
+  } catch {
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+botRequestsRouter.post("/", requireAuth, async (req, res) => {
+  try {
+    const user = (req as any).user;
+    const { botName, requestType = "access", capitalAmount } = req.body;
+    if (!botName) return res.status(400).json({ error: "botName required" });
+
+    // Check for duplicate pending request
+    const existing = await db.select().from(botRequestsTable).where(eq(botRequestsTable.userId, user.id));
+    const dupPending = existing.find(r => r.botName === botName && r.requestType === requestType && r.status === "Pending");
+    if (dupPending) return res.status(409).json({ error: "A pending request already exists for this bot." });
+
+    const result = await db.insert(botRequestsTable).values({
+      userId: user.id,
+      botName,
+      requestType,
+      capitalAmount: capitalAmount ? String(capitalAmount) : null,
+      status: "Pending",
+    }).returning();
+
+    await db.insert(notificationsTable).values({
+      userId: user.id,
+      message: requestType === "instance"
+        ? `New instance request submitted for ${botName}${capitalAmount ? ` ($${parseFloat(capitalAmount).toLocaleString()} capital)` : ""}. Pending admin review.`
+        : `Bot access request submitted: ${botName} is under review by our team.`,
+      type: "info",
+      read: false,
+    });
+
+    res.json(formatRow(result[0], user));
+  } catch {
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+export default botRequestsRouter;
