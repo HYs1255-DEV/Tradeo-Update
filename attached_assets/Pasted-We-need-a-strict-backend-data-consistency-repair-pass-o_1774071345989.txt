@@ -1,0 +1,293 @@
+We need a strict backend/data consistency repair pass on Tradeo.
+
+Do NOT redesign the UI.
+Do NOT add new visual features.
+Do NOT add more fake data.
+Do NOT patch this partially.
+
+The app currently has serious state and persistence issues:
+- notifications disappear and reappear only after unrelated actions
+- approved bots appear late or randomly
+- fake dashboard stats still exist
+- admin still shows fake historical data
+- user bot actions are not persisted
+- withdraw requests can be submitted with no balance
+- delete account request is not persisted correctly
+- bot state resets after refresh
+- instance actions are behaving like frontend-only mock state
+- admin counters and histories are still polluted by old seed/mock data
+
+I want a full data integrity + persistence fix.
+
+==================================================
+A. REMOVE ALL REMAINING FAKE / SEEDED / HARDCODED DATA
+==================================================
+
+Completely remove all fake/sample rows and hardcoded fallback content from:
+- admin dashboard
+- admin users
+- admin withdrawals
+- admin bot requests
+- admin notifications center
+- admin activity log
+- dashboard percentage helper text
+- user notifications
+- bot histories
+- recent activity
+- sample user records like Alex Morgan, Test User, etc. unless explicitly marked as seed-only and hidden from production UI
+
+If no real data exists, show empty states only.
+
+Also remove fake stat text such as:
+- +12.5% from last month
+- +4.2% this week
+- “Across 3 active pairs”
+- any similar fabricated analytics text
+unless it is computed from real persisted data.
+
+==================================================
+B. MAKE ALL USER ACTIONS PERSIST TO DATABASE
+==================================================
+
+Every important action must write to the DB and survive refresh:
+
+1. Bot access approval
+- when admin approves a bot access request
+- user must immediately own the bot
+- marketplace must show correct owned/pending status
+- My Bots must show the bot
+- Dashboard active bot count must update
+- a real notification must be created
+
+2. Bot instance state
+- pause/resume must persist
+- delete instance must persist
+- add funds must persist
+- withdraw from bot instance must persist
+- instance details must persist
+- after refresh, the bot must remain in the correct state
+
+3. Delete account request
+- submitting delete request must create a real DB row
+- after refresh it must still exist
+- admin must see it immediately
+- user must see correct request status
+
+4. Notifications
+- notifications must be stored in DB
+- they must not disappear randomly
+- they must not depend on unrelated actions to reload
+- unread/read state must persist
+- notification badge count must stay consistent
+
+5. Withdraw requests
+- requests must persist
+- they must appear immediately in user history and admin review
+- statuses must persist correctly
+
+==================================================
+C. ENFORCE BUSINESS RULES SERVER-SIDE
+==================================================
+
+Move critical validation to the server/database-backed API layer.
+
+The frontend must not be trusted.
+
+Implement strict backend validation for:
+
+1. Withdrawals
+- user cannot request a withdrawal if available balance is insufficient
+- reject server-side with clear error message
+- no fake success
+
+2. Bot funding / add funds
+- user cannot add funds to an instance if they do not have enough available balance
+- server-side validation required
+- no local fake capital injection
+
+3. Bot ownership
+- user cannot manage or fund a bot they do not own
+- user cannot create an instance if access has not been granted
+- if marketplace request is pending, no ownership features must be enabled
+
+4. VIP-only bots
+- only VIP users can request VIP-only bots
+- enforce server-side
+- standard users must be blocked with a real error state
+
+==================================================
+D. FIX NOTIFICATION SYSTEM COMPLETELY
+==================================================
+
+Current notification behavior is broken.
+
+Requirements:
+- notifications page must always query real DB records for the logged-in user
+- no frontend-only notification arrays
+- no stale cache
+- no disappearing notifications
+- after creating a notification, all relevant user views must update
+- notification count badge must reflect unread notifications only
+- admin sent notifications must actually create notification rows for the right users
+
+Also fix admin notifications center:
+- remove old fake sent notifications
+- show only real notifications sent through the current system
+- if none exist, show empty state
+
+==================================================
+E. FIX ADMIN DATA TO USE ONLY REAL RECORDS
+==================================================
+
+Admin area must show only real data from current DB tables.
+
+Fix these pages:
+- admin dashboard
+- users
+- withdrawals
+- bot requests
+- deletion requests
+- notifications center
+- activity log
+- admin settings if they are wired to persistence
+
+Requirements:
+- no old fake rows
+- no seed/demo content in production view
+- all counters derived from real queries
+- all list pages show only current DB data
+- all quick summaries based on real persisted tables
+
+If old demo rows still exist in DB, remove them safely with migration/cleanup.
+
+==================================================
+F. FIX BOT REQUEST / APPROVAL / PAYMENT FLOW
+==================================================
+
+This flow must be deterministic.
+
+When user requests access to a bot:
+- create real bot request row
+- marketplace shows pending
+- admin sees pending request
+
+When admin approves:
+- update request status
+- create real ownership/access row
+- create user notification
+- update user dashboard / my bots / marketplace
+
+If there is a payment step:
+- it must also be persisted properly
+- no fake transition
+- statuses must be clear and real
+- activity log must reflect real events only
+
+==================================================
+G. FIX MY BOTS PERSISTENCE AND DATA MODEL
+==================================================
+
+My Bots currently behaves like part of it is frontend state.
+
+Fix the data model so that each owned bot and instance is fully DB-backed.
+
+Requirements:
+- owned strategies count = real count
+- total instances = real count
+- active capital = real sum from persisted instance capital
+- total P&L = real computed sum from persisted instance data
+- instance status (running/paused) must persist
+- deleting an instance must remove or soft-delete it in DB
+- view details must read persisted instance data
+
+Also fix the “active / paused” summary text to be computed correctly from real instances.
+
+==================================================
+H. FIX DASHBOARD TO SHOW ONLY REAL USER DATA
+==================================================
+
+Dashboard must not invent analytics.
+
+Use only real user-specific data:
+- total balance
+- active bots
+- total profit
+- win rate
+- account status
+- access level
+- active trading bots
+- recent activity
+
+If user has no balance / no bots / no activity:
+- show zero or empty state
+- do not show fabricated trend text
+
+==================================================
+I. AUDIT REFRESH / QUERY INVALIDATION
+==================================================
+
+There is clearly stale state or broken cache invalidation.
+
+Audit all relevant mutations and add proper refresh logic:
+- request bot
+- approve bot
+- reject bot
+- generate payment
+- mark payment received
+- create notification
+- submit withdrawal
+- approve/reject withdrawal
+- submit delete request
+- pause/resume/delete bot instance
+- add funds to instance
+
+After each mutation:
+- invalidate/refetch relevant queries
+- keep state consistent across user/admin pages
+- remove any fallback local arrays that override server state
+
+==================================================
+J. CLEAN UP DATABASE / SEED DATA
+==================================================
+
+Perform a safe cleanup of old demo/sample data polluting the system.
+
+Specifically remove legacy sample data such as:
+- Alex Morgan
+- test@example.com
+- old fake bot requests
+- old fake withdrawals
+- old fake notifications
+- old fake activity log rows
+
+Do NOT remove actual newly created accounts unless clearly demo/test and unused.
+If needed, create a cleanup script/migration to remove old seeded records safely.
+
+==================================================
+K. FINAL EXPECTED RESULT
+==================================================
+
+After this repair pass, the app must behave like a real product:
+- no fake UI data
+- no disappearing notifications
+- no random delayed bot appearance
+- no ability to withdraw with zero balance
+- no ability to add bot funds without balance
+- no state reset after refresh
+- no fake admin stats or histories
+- every important action persisted in DB
+- all pages driven from real database data only
+
+Before finishing, verify these end-to-end flows manually:
+
+1. New user signs up
+2. User sees zero/empty clean dashboard
+3. User requests a bot
+4. Admin sees request
+5. Admin approves request
+6. User receives persistent notification
+7. User sees owned bot in marketplace and My Bots
+8. Refresh page: state remains correct
+9. User attempts invalid withdrawal with zero balance: blocked
+10. User submits delete account request: persists and appears in admin
+11. Admin pages show only real records, no fake legacy rows

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, withdrawalRequestsTable, usersTable, notificationsTable, activityLogTable } from "@workspace/db";
+import { db, withdrawalRequestsTable, usersTable, notificationsTable, userProfilesTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 import crypto from "crypto";
@@ -12,7 +12,7 @@ function calcFee(amount: number, method: string): number {
   return parseFloat((amount * (FEE_RATES[method] ?? 0.001)).toFixed(4));
 }
 function generateWdId(): string {
-  return `WD-${Math.floor(Math.random() * 9000) + 1000}`;
+  return `WD-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
 }
 
 function formatRow(w: typeof withdrawalRequestsTable.$inferSelect, user: any) {
@@ -54,14 +54,30 @@ withdrawalsRouter.post("/", requireAuth, async (req, res) => {
   try {
     const user = (req as any).user;
     const { amount, method, wallet, notes } = req.body;
-    if (!amount || !method || !wallet) return res.status(400).json({ error: "Missing fields" });
-    const fee = calcFee(parseFloat(amount), method);
-    const finalAmount = parseFloat((parseFloat(amount) - fee).toFixed(4));
+    if (!amount || !method || !wallet) return res.status(400).json({ error: "Missing required fields" });
+
+    const parsedAmount = parseFloat(amount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) return res.status(400).json({ error: "Invalid amount" });
+
+    // Server-side balance validation
+    const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, user.id));
+    const profile = profiles[0];
+    const balance = profile ? parseFloat(String(profile.balance)) : 0;
+
+    if (parsedAmount > balance) {
+      return res.status(400).json({
+        error: `Insufficient balance. You have $${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })} available.`,
+      });
+    }
+
+    const fee = calcFee(parsedAmount, method);
+    const finalAmount = parseFloat((parsedAmount - fee).toFixed(4));
     const id = generateWdId();
+
     await db.insert(withdrawalRequestsTable).values({
       id,
       userId: user.id,
-      amount: String(amount),
+      amount: String(parsedAmount),
       networkFee: String(fee),
       finalAmount: String(finalAmount),
       method,
@@ -69,12 +85,14 @@ withdrawalsRouter.post("/", requireAuth, async (req, res) => {
       notes: notes ?? null,
       status: "Submitted",
     });
+
     await db.insert(notificationsTable).values({
       userId: user.id,
-      message: `Withdrawal ${id} of $${parseFloat(amount).toLocaleString()} in ${method} submitted. Processing may take 24–48h.`,
+      message: `Withdrawal ${id} of $${parsedAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })} in ${method} submitted. Processing may take 24–48h.`,
       type: "info",
       read: false,
     });
+
     const inserted = await db.select().from(withdrawalRequestsTable).where(eq(withdrawalRequestsTable.id, id));
     res.json(formatRow(inserted[0], user));
   } catch {

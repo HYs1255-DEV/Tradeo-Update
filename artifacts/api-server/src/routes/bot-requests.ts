@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, botRequestsTable, notificationsTable } from "@workspace/db";
+import { db, botRequestsTable, notificationsTable, botsTable, userProfilesTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 
@@ -40,6 +40,17 @@ botRequestsRouter.post("/", requireAuth, async (req, res) => {
     const user = (req as any).user;
     const { botName, requestType = "access", capitalAmount } = req.body;
     if (!botName) return res.status(400).json({ error: "botName required" });
+
+    // VIP-only bot enforcement
+    const bots = await db.select().from(botsTable).where(eq(botsTable.name, botName));
+    const bot = bots[0];
+    if (bot?.vipOnly) {
+      const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, user.id));
+      const profile = profiles[0];
+      if (profile?.accessLevel !== "VIP") {
+        return res.status(403).json({ error: "This bot is only available to VIP members. Upgrade your account to access it." });
+      }
+    }
 
     // Check for duplicate pending request
     const existing = await db.select().from(botRequestsTable).where(eq(botRequestsTable.userId, user.id));

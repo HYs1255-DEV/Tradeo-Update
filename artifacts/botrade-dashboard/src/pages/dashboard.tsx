@@ -134,10 +134,8 @@ export default function Dashboard() {
             <h3 className="text-2xl font-display font-bold tracking-tight value-glow-primary" style={{ color: "#FF7A00" }}>
               ${balanceCount.toLocaleString()}
             </h3>
-            <div className="mt-2.5 flex items-center text-xs font-medium text-success/80">
-              <ArrowUpRight size={13} className="mr-1" />
-              <span>+12.5%</span>
-              <span className="text-muted-foreground/40 ml-2">from last month</span>
+            <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
+              Available balance
             </div>
           </TiltCard>
         </motion.div>
@@ -152,7 +150,7 @@ export default function Dashboard() {
             </div>
             <h3 className="text-2xl font-display font-bold text-white tracking-tight">{botsCount}</h3>
             <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
-              Across 3 active pairs
+              {stats?.activeBots === 1 ? "1 bot running" : `${stats?.activeBots ?? 0} bots running`}
             </div>
           </TiltCard>
         </motion.div>
@@ -169,9 +167,8 @@ export default function Dashboard() {
             <h3 className="text-2xl font-display font-bold tracking-tight profit-glow" style={{ color: "#10B981" }}>
               +${profitCount.toLocaleString()}
             </h3>
-            <div className="mt-2.5 flex items-center text-xs font-medium text-success/60">
-              <ArrowUpRight size={13} className="mr-1" />
-              <span>+4.2% this week</span>
+            <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
+              Cumulative earnings
             </div>
           </TiltCard>
         </motion.div>

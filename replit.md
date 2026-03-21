@@ -60,10 +60,10 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - **Auth**: `src/context/auth-context.tsx` — real session-based auth via API; role from DB (`admin` or `user`)
 - **Routing**: wouter with route-based code splitting
 
-**User-facing pages** (login as `alex@tradeo.io`):
-- `/dashboard` — Portfolio stats, active bots, recent transactions
-- `/my-bots` — Manage active trading bots with performance charts
-- `/cash-out` — Submit crypto withdrawal requests (BTC, ETH, LTC)
+**User-facing pages** (register a new account or use an existing user):
+- `/dashboard` — Real portfolio stats from DB, active bots, recent transactions
+- `/my-bots` — Bot instance management: pause/resume, add funds, duplicate, withdraw — all DB-persisted
+- `/cash-out` — Submit crypto withdrawal requests (BTC, ETH, LTC) with server-side balance validation
 - `/withdrawal-history` — View all past withdrawals with admin notes and processed dates
 - `/bot-access-history` — Full history of bot access requests and their status
 - `/notifications` — User notification center (read/unread)
@@ -107,7 +107,7 @@ Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client insta
 - `src/schema/index.ts` — barrel re-export of all models
 - `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas
 - Auth tables: `users`, `sessions`, `password_reset_tokens`
-- Seed: `src/seed-auth.ts` — creates admin@tradeo.io (Admin1234!) and alex@tradeo.io (Alex1234!) if not present
+- Seed: `src/seed-auth.ts` — creates admin@tradeo.io (Admin1234!) if not present. No fake/test users in DB.
 - `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
 - Exports: `.` (pool, db, schema), `./schema` (schema only)
 

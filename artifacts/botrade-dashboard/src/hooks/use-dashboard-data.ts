@@ -210,3 +210,54 @@ export function useUpdateBotRequestStatus() {
 export function useAdminStats() {
   return useQuery({ queryKey: ["admin-stats"], queryFn: () => api<{ notificationsToday: number }>("/admin/stats") });
 }
+
+export function usePauseResumeInstance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: string }) => api(`/bot-instances/${id}/status`, { method: "PATCH" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bot-portfolio"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["trading-bots"] });
+    },
+  });
+}
+
+export function useAddFundsToInstance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, amount }: { id: string; amount: number }) => api(`/bot-instances/${id}/funds`, { method: "PATCH", body: JSON.stringify({ amount }) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bot-portfolio"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["trading-bots"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+export function useDeleteInstance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: string }) => api(`/bot-instances/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bot-portfolio"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["trading-bots"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+export function useDuplicateInstance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, amount }: { id: string; amount: number }) => api(`/bot-instances/${id}/duplicate`, { method: "POST", body: JSON.stringify({ amount }) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bot-portfolio"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["trading-bots"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
