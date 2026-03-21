@@ -2,7 +2,8 @@ import { motion } from "framer-motion";
 import { useAdminUsers, useAllWithdrawals, useAllBotRequests, useDeletionRequests, useAdminStats, useAdminBotInstances } from "@/hooks/use-dashboard-data";
 import { Card } from "@/components/ui/core";
 import { Link } from "wouter";
-import { Users, ArrowDownCircle, Bot, Trash2, ShieldAlert, Bell, Activity, Settings, TrendingUp, Clock, CheckCircle, XCircle, Layers } from "lucide-react";
+import { Users, ArrowDownCircle, Bot, Trash2, ShieldAlert, Bell, Activity, Settings, TrendingUp, Clock, CheckCircle, Layers, Wallet, Lock, BarChart2 } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
 
 const cv = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.07 } } };
 const iv = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } } };
@@ -41,6 +42,7 @@ export default function AdminDashboard() {
     { label: "Review Bot Requests", href: "/admin/bot-requests", icon: <Bot size={16} />, badge: pendingBotRequests },
     { label: "Manage Bot Instances", href: "/admin/bot-instances", icon: <Layers size={16} />, badge: activeInstanceCount },
     { label: "Deletion Requests", href: "/admin/deletions", icon: <Trash2 size={16} />, badge: pendingDeletions },
+    { label: "Finance Ledger", href: "/admin/finance", icon: <Wallet size={16} /> },
     { label: "Send Notification", href: "/admin/notifications-center", icon: <Bell size={16} /> },
     { label: "Manage Users", href: "/admin/users", icon: <Users size={16} /> },
     { label: "Activity Log", href: "/admin/activity-log", icon: <Activity size={16} /> },
@@ -140,6 +142,43 @@ export default function AdminDashboard() {
           </Card>
         </motion.div>
       </div>
+
+      {/* Platform Wallet Stats */}
+      {adminStats && (adminStats as any).platformTotalBalance !== undefined && (
+        <motion.div variants={iv}>
+          <Card className="p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                <Wallet size={15} className="text-primary" /> Platform Wallet Totals
+              </h2>
+              <Link href="/admin/finance"><span className="text-xs text-primary hover:underline cursor-pointer">View ledger →</span></Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-4 rounded-xl bg-primary/5 border border-primary/15">
+                <div className="flex items-center gap-2 mb-2">
+                  <Wallet size={13} className="text-primary" />
+                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Available (all users)</p>
+                </div>
+                <p className="text-xl font-display font-bold text-primary">{formatCurrency((adminStats as any).platformAvailableBalance ?? 0)}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-yellow-500/5 border border-yellow-500/15">
+                <div className="flex items-center gap-2 mb-2">
+                  <Lock size={13} className="text-yellow-500/70" />
+                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Locked (processing)</p>
+                </div>
+                <p className="text-xl font-display font-bold text-yellow-400">{formatCurrency((adminStats as any).platformLockedBalance ?? 0)}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+                <div className="flex items-center gap-2 mb-2">
+                  <BarChart2 size={13} className="text-muted-foreground/50" />
+                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Total on platform</p>
+                </div>
+                <p className="text-xl font-display font-bold text-white">{formatCurrency((adminStats as any).platformTotalBalance ?? 0)}</p>
+              </div>
+            </div>
+          </Card>
+        </motion.div>
+      )}
 
       <motion.div variants={iv}>
         <Card className="p-5">

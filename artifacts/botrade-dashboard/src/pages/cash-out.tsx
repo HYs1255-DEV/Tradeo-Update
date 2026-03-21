@@ -112,23 +112,30 @@ export default function CashOut() {
         <Card className="p-4" style={{ background: "linear-gradient(135deg, rgba(255,122,0,0.07) 0%, rgba(15,19,32,0.95) 100%)", borderColor: "rgba(255,122,0,0.2)" }}>
           <div className="flex items-center gap-2 mb-2">
             <Wallet size={14} className="text-primary" />
-            <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Available</p>
+            <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Withdrawable</p>
           </div>
-          <p className="text-xl font-display font-bold text-primary value-glow-primary">{formatCurrency(stats?.balance || 0)}</p>
+          <p className="text-xl font-display font-bold text-primary value-glow-primary">{formatCurrency(stats?.availableBalance ?? 0)}</p>
+          {(stats?.lockedBalance ?? 0) > 0 && (
+            <p className="text-[10px] text-yellow-500/60 mt-1 flex items-center gap-1 font-mono">
+              <Lock size={9} />{formatCurrency(stats?.lockedBalance ?? 0)} locked
+            </p>
+          )}
         </Card>
         <Card className="p-4">
           <div className="flex items-center gap-2 mb-2">
             <Clock size={14} className="text-yellow-400" />
-            <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Pending</p>
+            <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">In Processing</p>
           </div>
           <p className="text-xl font-display font-bold text-white">{formatCurrency(pendingTotal)}</p>
+          <p className="text-[10px] text-muted-foreground/40 mt-1">Pending review</p>
         </Card>
         <Card className="p-4">
           <div className="flex items-center gap-2 mb-2">
             <CheckCircle2 size={14} className="text-green-400" />
-            <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Withdrawn</p>
+            <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Total Sent</p>
           </div>
           <p className="text-xl font-display font-bold text-white">{formatCurrency(totalWithdrawn)}</p>
+          <p className="text-[10px] text-muted-foreground/40 mt-1">All time</p>
         </Card>
         <Card className="p-4">
           <div className="flex items-center gap-2 mb-2">
@@ -328,11 +335,26 @@ export default function CashOut() {
           <Card className="p-6" style={{ background: "linear-gradient(135deg, rgba(255,122,0,0.06) 0%, rgba(15,19,32,0.95) 100%)", borderColor: "rgba(255,122,0,0.18)" }}>
             <div className="flex items-center gap-3 mb-2 text-muted-foreground">
               <Wallet size={16} className="text-primary" />
-              <span className="font-semibold text-xs uppercase tracking-widest text-muted-foreground/50">Available Balance</span>
+              <span className="font-semibold text-xs uppercase tracking-widest text-muted-foreground/50">Withdrawable Balance</span>
             </div>
             <p className="text-3xl font-display font-bold text-primary tracking-tight value-glow-primary">
-              {formatCurrency(stats?.balance || 0)}
+              {formatCurrency(stats?.availableBalance ?? 0)}
             </p>
+            {(stats?.lockedBalance ?? 0) > 0 && (
+              <div className="mt-3 pt-3 border-t border-white/[0.04]">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-muted-foreground/45 flex items-center gap-1.5">
+                    <Lock size={10} className="text-yellow-500/60" />
+                    Locked in processing
+                  </span>
+                  <span className="text-yellow-400/70 font-mono font-semibold">{formatCurrency(stats?.lockedBalance ?? 0)}</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] mt-1.5">
+                  <span className="text-muted-foreground/45">Total wallet</span>
+                  <span className="text-white/60 font-mono font-semibold">{formatCurrency((stats?.availableBalance ?? 0) + (stats?.lockedBalance ?? 0))}</span>
+                </div>
+              </div>
+            )}
           </Card>
 
           <Card className="p-6">

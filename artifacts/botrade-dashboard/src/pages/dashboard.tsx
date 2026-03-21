@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { BarChart, Bar, ResponsiveContainer, Tooltip, Cell, LinearGradient, defs } from "recharts";
+import { BarChart, Bar, ResponsiveContainer, Tooltip } from "recharts";
 import { 
   useDashboardStats, 
   useTradingBots, 
@@ -10,7 +10,7 @@ import { Card, Badge } from "@/components/ui/core";
 import { TiltCard } from "@/components/ui/tilt-card";
 import { useCountUp } from "@/hooks/use-count-up";
 import { formatCurrency, cn } from "@/lib/utils";
-import { Wallet, Activity, TrendingUp, Percent, ArrowUpRight, ArrowDownRight, ShieldCheck, CheckCircle2, Signal } from "lucide-react";
+import { Wallet, Activity, TrendingUp, Percent, ArrowUpRight, ArrowDownRight, ShieldCheck, CheckCircle2, Signal, Lock, BarChart2 } from "lucide-react";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -74,10 +74,10 @@ export default function Dashboard() {
   const { data: transactions, isLoading: txLoading } = useTransactions();
   const { data: profile } = useUserProfile();
 
-  const balanceCount = useCountUp(stats?.balance || 0, 1600, 200);
-  const profitCount  = useCountUp(stats?.totalProfit || 0, 1400, 350);
-  const winRateCount = useCountUp(stats?.winRate || 0, 1200, 500);
-  const botsCount    = useCountUp(stats?.activeBots || 0, 900, 150);
+  const availableCount  = useCountUp(stats?.availableBalance ?? 0, 1600, 200);
+  const profitCount     = useCountUp(stats?.totalRealizedProfit ?? 0, 1400, 350);
+  const winRateCount    = useCountUp(stats?.winRate ?? 0, 1200, 500);
+  const botsCount       = useCountUp(stats?.activeBots ?? 0, 900, 150);
 
   if (statsLoading || botsLoading || txLoading) {
     return (
@@ -93,6 +93,10 @@ export default function Dashboard() {
       </div>
     );
   }
+
+  const lockedBalance = stats?.lockedBalance ?? 0;
+  const totalBalance = stats?.totalBalance ?? 0;
+  const allocatedCapital = stats?.totalAllocatedCapital ?? 0;
 
   return (
     <motion.div
@@ -122,24 +126,32 @@ export default function Dashboard() {
       {/* Hero Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tilt-perspective">
 
+        {/* Withdrawable Balance */}
         <motion.div variants={itemVariants}>
           <TiltCard className="p-6 hero-card-balance" intensity={5}>
             <div className="flex items-center justify-between mb-5">
-              <p className="text-[10px] font-semibold text-muted-foreground/55 uppercase tracking-widest">Total Balance</p>
+              <p className="text-[10px] font-semibold text-muted-foreground/55 uppercase tracking-widest">Withdrawable</p>
               <div className="w-9 h-9 rounded-xl bg-primary/12 border border-primary/18 flex items-center justify-center text-primary"
                 style={{ boxShadow: "0 0 18px rgba(255,122,0,0.15)" }}>
                 <Wallet size={15} />
               </div>
             </div>
             <h3 className="text-2xl font-display font-bold tracking-tight value-glow-primary" style={{ color: "#FF7A00" }}>
-              ${balanceCount.toLocaleString()}
+              ${availableCount.toLocaleString()}
             </h3>
-            <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
-              Available balance
+            <div className="mt-2.5 flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground/45 tracking-wide">Available to withdraw</span>
+              {lockedBalance > 0 && (
+                <span className="flex items-center gap-1 text-[10px] text-yellow-500/60 font-mono">
+                  <Lock size={9} />
+                  ${lockedBalance.toLocaleString()} locked
+                </span>
+              )}
             </div>
           </TiltCard>
         </motion.div>
 
+        {/* Active Bots */}
         <motion.div variants={itemVariants}>
           <TiltCard className="p-6" intensity={5}>
             <div className="flex items-center justify-between mb-5">
@@ -150,29 +162,31 @@ export default function Dashboard() {
             </div>
             <h3 className="text-2xl font-display font-bold text-white tracking-tight">{botsCount}</h3>
             <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
-              {stats?.activeBots === 1 ? "1 bot running" : `${stats?.activeBots ?? 0} bots running`}
+              {allocatedCapital > 0 ? `${formatCurrency(allocatedCapital)} allocated` : "No capital deployed"}
             </div>
           </TiltCard>
         </motion.div>
 
+        {/* Realized Profit */}
         <motion.div variants={itemVariants}>
           <TiltCard className="p-6 hero-card-profit" intensity={5}>
             <div className="flex items-center justify-between mb-5">
-              <p className="text-[10px] font-semibold text-muted-foreground/55 uppercase tracking-widest">Total Profit</p>
+              <p className="text-[10px] font-semibold text-muted-foreground/55 uppercase tracking-widest">Realized P&L</p>
               <div className="w-9 h-9 rounded-xl bg-success/10 border border-success/18 flex items-center justify-center text-success"
                 style={{ boxShadow: "0 0 18px rgba(16,185,129,0.14)" }}>
                 <TrendingUp size={15} />
               </div>
             </div>
-            <h3 className="text-2xl font-display font-bold tracking-tight profit-glow" style={{ color: "#10B981" }}>
-              +${profitCount.toLocaleString()}
+            <h3 className={cn("text-2xl font-display font-bold tracking-tight", profitCount >= 0 ? "profit-glow" : "text-destructive")} style={{ color: profitCount >= 0 ? "#10B981" : undefined }}>
+              {profitCount >= 0 ? "+" : ""}{formatCurrency(Math.abs(profitCount))}
             </h3>
             <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
-              Cumulative earnings
+              Closed trades, all time
             </div>
           </TiltCard>
         </motion.div>
 
+        {/* Win Rate */}
         <motion.div variants={itemVariants}>
           <TiltCard className="p-6" intensity={5}>
             <div className="flex items-center justify-between mb-5">
@@ -183,11 +197,61 @@ export default function Dashboard() {
             </div>
             <h3 className="text-2xl font-display font-bold text-white tracking-tight">{winRateCount}%</h3>
             <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
-              Last 30 days average
+              Active instances average
             </div>
           </TiltCard>
         </motion.div>
       </div>
+
+      {/* Balance Breakdown Bar */}
+      {(lockedBalance > 0 || allocatedCapital > 0) && (
+        <motion.div variants={itemVariants}>
+          <Card className="p-0 overflow-hidden">
+            <div className="flex flex-col md:flex-row md:items-stretch divide-y md:divide-y-0 md:divide-x divide-white/[0.04]">
+              <div className="flex items-center gap-4 p-4 md:px-6 flex-1">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/18 flex items-center justify-center">
+                  <Wallet size={14} className="text-primary" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-widest">Withdrawable</p>
+                  <p className="text-sm font-bold text-primary value-glow-primary">{formatCurrency(stats?.availableBalance ?? 0)}</p>
+                </div>
+              </div>
+              {lockedBalance > 0 && (
+                <div className="flex items-center gap-4 p-4 md:px-6 flex-1">
+                  <div className="w-8 h-8 rounded-lg bg-yellow-500/10 border border-yellow-500/18 flex items-center justify-center">
+                    <Lock size={14} className="text-yellow-500/70" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-widest">In Processing</p>
+                    <p className="text-sm font-bold text-yellow-400/80">{formatCurrency(lockedBalance)}</p>
+                  </div>
+                </div>
+              )}
+              {allocatedCapital > 0 && (
+                <div className="flex items-center gap-4 p-4 md:px-6 flex-1">
+                  <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/18 flex items-center justify-center">
+                    <BarChart2 size={14} className="text-blue-400/70" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-widest">In Strategies</p>
+                    <p className="text-sm font-bold text-blue-300/80">{formatCurrency(allocatedCapital)}</p>
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center gap-4 p-4 md:px-6 flex-1">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.07] flex items-center justify-center">
+                  <BarChart2 size={14} className="text-muted-foreground/50" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-widest">Total Balance</p>
+                  <p className="text-sm font-bold text-white">{formatCurrency(totalBalance)}</p>
+                </div>
+              </div>
+            </div>
+          </Card>
+        </motion.div>
+      )}
 
       {/* Account Status Bar */}
       <motion.div variants={itemVariants}>
@@ -226,50 +290,57 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="sep-animated mb-5" />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 tilt-perspective">
-          {bots?.map((bot, i) => (
-            <motion.div
-              key={bot.id}
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.08, duration: 0.52, ease: [0.23, 1, 0.32, 1] }}
-            >
-              <TiltCard className="p-6 flex flex-col" intensity={4}>
-                <div className="flex justify-between items-start mb-5">
-                  <div>
-                    <h3 className="text-base font-bold text-white tracking-tight group-hover:text-primary transition-colors duration-300">{bot.name}</h3>
-                    <p className="text-[10px] text-muted-foreground/50 font-medium mt-0.5 tracking-widest uppercase">{bot.pair}</p>
+        {(!bots || bots.length === 0) ? (
+          <Card className="p-10 text-center">
+            <Activity size={28} className="text-muted-foreground/20 mx-auto mb-3" />
+            <p className="text-sm text-muted-foreground/50">No active bots yet. Visit the Marketplace to get started.</p>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 tilt-perspective">
+            {bots.map((bot, i) => (
+              <motion.div
+                key={bot.id}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.08, duration: 0.52, ease: [0.23, 1, 0.32, 1] }}
+              >
+                <TiltCard className="p-6 flex flex-col" intensity={4}>
+                  <div className="flex justify-between items-start mb-5">
+                    <div>
+                      <h3 className="text-base font-bold text-white tracking-tight group-hover:text-primary transition-colors duration-300">{bot.name}</h3>
+                      <p className="text-[10px] text-muted-foreground/50 font-medium mt-0.5 tracking-widest uppercase">{bot.pair}</p>
+                    </div>
+                    <Badge variant={bot.status === "Active" ? "active" : "paused"}>
+                      <Activity size={10} className="mr-1.5" />
+                      {bot.status}
+                    </Badge>
                   </div>
-                  <Badge variant={bot.status === "Active" ? "active" : "paused"}>
-                    <Activity size={10} className="mr-1.5" />
-                    {bot.status}
-                  </Badge>
-                </div>
 
-                <div className="h-20 w-full mb-5 opacity-75 hover:opacity-100 transition-opacity duration-500">
-                  <GradientBar
-                    data={bot.chartData}
-                    activeColor={bot.status === "Active" ? "#FF7A00" : "#374151"}
-                  />
-                </div>
+                  <div className="h-20 w-full mb-5 opacity-75 hover:opacity-100 transition-opacity duration-500">
+                    <GradientBar
+                      data={bot.chartData}
+                      activeColor={bot.status === "Active" ? "#FF7A00" : "#374151"}
+                    />
+                  </div>
 
-                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/[0.04]">
-                  <div>
-                    <p className="text-[9px] text-muted-foreground/40 uppercase tracking-widest mb-1.5 font-semibold">Profit</p>
-                    <p className={cn("text-sm font-bold flex items-center", bot.status === "Active" ? "profit-glow text-success" : "text-muted-foreground")}>
-                      <ArrowUpRight size={13} className="mr-0.5" />
-                      {formatCurrency(bot.profit)}
-                    </p>
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/[0.04]">
+                    <div>
+                      <p className="text-[9px] text-muted-foreground/40 uppercase tracking-widest mb-1.5 font-semibold">Realized P&L</p>
+                      <p className={cn("text-sm font-bold flex items-center", bot.profit >= 0 && bot.status === "Active" ? "profit-glow text-success" : bot.profit < 0 ? "text-destructive" : "text-muted-foreground")}>
+                        {bot.profit >= 0 ? <ArrowUpRight size={13} className="mr-0.5" /> : <ArrowDownRight size={13} className="mr-0.5" />}
+                        {formatCurrency(Math.abs(bot.profit))}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] text-muted-foreground/40 uppercase tracking-widest mb-1.5 font-semibold">Win Rate</p>
+                      <p className="text-sm font-bold text-white">{bot.winRate}%</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[9px] text-muted-foreground/40 uppercase tracking-widest mb-1.5 font-semibold">Win Rate</p>
-                    <p className="text-sm font-bold text-white">{bot.winRate}%</p>
-                  </div>
-                </div>
-              </TiltCard>
-            </motion.div>
-          ))}
-        </div>
+                </TiltCard>
+              </motion.div>
+            ))}
+          </div>
+        )}
       </motion.section>
 
       {/* Recent Activity */}
@@ -324,6 +395,11 @@ export default function Dashboard() {
                     </td>
                   </motion.tr>
                 ))}
+                {(!transactions || transactions.length === 0) && (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground/35 text-sm">No trading activity yet</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

@@ -33,3 +33,4 @@ export * from "./transactions";
 export * from "./admin-notifications";
 export * from "./user-bot-access";
 export * from "./bot-instance-events";
+export * from "./wallet-transactions";

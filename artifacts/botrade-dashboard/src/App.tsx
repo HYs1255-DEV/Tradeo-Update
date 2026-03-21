@@ -27,6 +27,7 @@ import AdminNotificationsCenter from "@/pages/admin-notifications-center";
 import AdminActivityLog from "@/pages/admin-activity";
 import AdminSettingsPage from "@/pages/admin-settings-page";
 import AdminBotInstances from "@/pages/admin-bot-instances";
+import AdminFinance from "@/pages/admin-finance";
 
 // staleTime: 0 means data is always considered stale and will refetch when components
 // mount. Cached data is still served immediately while refetch is in-flight (no flash),
@@ -76,6 +77,7 @@ function Router() {
       <Route path="/admin/activity-log"><ProtectedRoute component={AdminActivityLog} adminOnly /></Route>
       <Route path="/admin/settings"><ProtectedRoute component={AdminSettingsPage} adminOnly /></Route>
       <Route path="/admin/bot-instances"><ProtectedRoute component={AdminBotInstances} adminOnly /></Route>
+      <Route path="/admin/finance"><ProtectedRoute component={AdminFinance} adminOnly /></Route>
       <Route component={NotFound} />
     </Switch>
   );

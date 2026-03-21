@@ -4,10 +4,11 @@ import {
   botRequestsTable, deletionRequestsTable, paymentRequestsTable,
   notificationsTable, activityLogTable, adminNotificationsTable,
   botInstancesTable, botsTable, sessionsTable,
-  userBotAccessTable, botInstanceEventsTable,
+  userBotAccessTable, botInstanceEventsTable, walletTransactionsTable,
 } from "@workspace/db";
-import { eq, desc, asc, and, sql } from "drizzle-orm";
+import { eq, desc, asc, and, sql, sum } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
+import { creditAvailable, debitAvailable, unlockFunds, consumeLocked, getWallet } from "../lib/wallet";
 import crypto from "crypto";
 
 const adminRouter = Router();
@@ -70,17 +71,26 @@ adminRouter.get("/stats", async (_req, res) => {
 
     const allInstances = await db.select().from(botInstancesTable);
     const totalCapital = allInstances.reduce((s, i) => s + parseFloat(String(i.investedAmount)), 0);
+    const totalRealizedPnl = allInstances.reduce((s, i) => s + parseFloat(String(i.realizedPnl)), 0);
     const totalPnl = allInstances.reduce((s, i) => s + parseFloat(String(i.profit)), 0);
     const activeInstances = allInstances.filter(i => i.status === "Active").length;
     const pausedInstances = allInstances.filter(i => i.status === "Paused").length;
+
+    const allProfiles = await db.select().from(userProfilesTable);
+    const platformAvailable = allProfiles.reduce((s, p) => s + parseFloat(String(p.balance)), 0);
+    const platformLocked = allProfiles.reduce((s, p) => s + parseFloat(String(p.lockedBalance)), 0);
 
     res.json({
       notificationsToday: notifRows.length,
       totalCapital: parseFloat(totalCapital.toFixed(2)),
       totalPnl: parseFloat(totalPnl.toFixed(2)),
+      totalRealizedPnl: parseFloat(totalRealizedPnl.toFixed(2)),
       activeInstances,
       pausedInstances,
       totalInstances: allInstances.length,
+      platformAvailableBalance: parseFloat(platformAvailable.toFixed(2)),
+      platformLockedBalance: parseFloat(platformLocked.toFixed(2)),
+      platformTotalBalance: parseFloat((platformAvailable + platformLocked).toFixed(2)),
     });
   } catch {
     res.status(500).json({ error: "Server error" });
@@ -106,6 +116,8 @@ adminRouter.get("/users", async (_req, res) => {
 
     res.json(users.map(u => {
       const p = profileMap[u.id];
+      const available = p ? parseFloat(String(p.balance)) : 0;
+      const locked = p ? parseFloat(String(p.lockedBalance)) : 0;
       return {
         id: String(u.id),
         name: u.displayName,
@@ -114,7 +126,10 @@ adminRouter.get("/users", async (_req, res) => {
         accessLevel: p?.accessLevel ?? "Standard",
         activeBots: activeBotsMap[u.id] ?? 0,
         joinDate: u.createdAt.toISOString().split("T")[0],
-        balance: p ? `$${parseFloat(String(p.balance)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "$0.00",
+        balance: `$${available.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        availableBalance: available,
+        lockedBalance: locked,
+        totalBalance: available + locked,
       };
     }));
   } catch {
@@ -126,22 +141,73 @@ adminRouter.patch("/users/:id", async (req, res) => {
   try {
     const admin = (req as any).user;
     const userId = parseInt(req.params.id);
-    const { status, accessLevel, balance } = req.body;
-    const updates: Record<string, any> = { updatedAt: new Date() };
-    if (status !== undefined) updates.status = status;
-    if (accessLevel !== undefined) updates.accessLevel = accessLevel;
-    if (balance !== undefined) updates.balance = String(balance);
-    await db.update(userProfilesTable).set(updates).where(eq(userProfilesTable.userId, userId));
+    const { status, accessLevel, creditAmount, debitAmount, creditNote, debitNote } = req.body;
+
+    const profileUpdates: Record<string, any> = { updatedAt: new Date() };
+    if (status !== undefined) profileUpdates.status = status;
+    if (accessLevel !== undefined) profileUpdates.accessLevel = accessLevel;
+
+    if (Object.keys(profileUpdates).length > 1) {
+      await db.update(userProfilesTable).set(profileUpdates).where(eq(userProfilesTable.userId, userId));
+    }
+
     const targetUsers = await db.select().from(usersTable).where(eq(usersTable.id, userId));
     const target = targetUsers[0];
-    if (target) {
-      const changes = [];
-      if (status) changes.push(`status→${status}`);
-      if (accessLevel) changes.push(`accessLevel→${accessLevel}`);
+    const changes: string[] = [];
+
+    if (creditAmount && parseFloat(creditAmount) > 0) {
+      const amt = parseFloat(creditAmount);
+      await creditAvailable({
+        userId,
+        amount: amt,
+        type: "admin_credit",
+        refType: "admin_action",
+        refId: String(admin.id),
+        description: creditNote ?? `Admin credit of $${amt.toFixed(2)} by ${admin.email}`,
+        adminId: admin.id,
+      });
+      changes.push(`credited +$${amt.toFixed(2)}`);
+      if (target) {
+        await db.insert(notificationsTable).values({
+          userId,
+          message: `$${amt.toFixed(2)} has been credited to your account by admin.${creditNote ? ` Note: ${creditNote}` : ""}`,
+          type: "success",
+          read: false,
+        });
+      }
+    }
+
+    if (debitAmount && parseFloat(debitAmount) > 0) {
+      const amt = parseFloat(debitAmount);
+      await debitAvailable({
+        userId,
+        amount: amt,
+        type: "admin_debit",
+        refType: "admin_action",
+        refId: String(admin.id),
+        description: debitNote ?? `Admin debit of $${amt.toFixed(2)} by ${admin.email}`,
+        adminId: admin.id,
+      });
+      changes.push(`debited -$${amt.toFixed(2)}`);
+      if (target) {
+        await db.insert(notificationsTable).values({
+          userId,
+          message: `$${amt.toFixed(2)} has been debited from your account by admin.${debitNote ? ` Note: ${debitNote}` : ""}`,
+          type: "info",
+          read: false,
+        });
+      }
+    }
+
+    if (status) changes.push(`status→${status}`);
+    if (accessLevel) changes.push(`accessLevel→${accessLevel}`);
+
+    if (target && changes.length > 0) {
       await logActivity(admin.id, admin.email, "User Updated", target.displayName, String(userId), "Success", changes.join(", "));
     }
     res.json({ success: true });
-  } catch {
+  } catch (err: any) {
+    if (err.message?.includes("Insufficient")) return res.status(400).json({ error: err.message });
     res.status(500).json({ error: "Server error" });
   }
 });
@@ -174,31 +240,58 @@ adminRouter.patch("/withdrawals/:id", async (req, res) => {
     const admin = (req as any).user;
     const { id } = req.params;
     const { status, adminNote, txHash, rejectionReason } = req.body;
+
+    const existing = await db.select().from(withdrawalRequestsTable).where(eq(withdrawalRequestsTable.id, id));
+    if (!existing[0]) return res.status(404).json({ error: "Withdrawal not found" });
+
+    const wd = existing[0];
     const processedDate = ["Approved", "Sent", "Rejected"].includes(status) ? new Date().toISOString().split("T")[0] : null;
+
     await db.update(withdrawalRequestsTable).set({
       status, adminNote: adminNote ?? null,
       txHash: txHash ?? null, rejectionReason: rejectionReason ?? null,
       processedDate: processedDate ?? undefined, updatedAt: new Date(),
     }).where(eq(withdrawalRequestsTable.id, id));
 
-    const rows = await db.select().from(withdrawalRequestsTable).where(eq(withdrawalRequestsTable.id, id));
-    if (rows[0]) {
-      const wd = rows[0];
-      const users = await db.select().from(usersTable).where(eq(usersTable.id, wd.userId));
-      const u = users[0];
-      if (u) {
-        const amt = `$${parseFloat(String(wd.amount)).toLocaleString()}`;
-        const msg = status === "Sent"
-          ? `Withdrawal ${id} of ${amt} in ${wd.method} sent to your wallet.`
-          : status === "Rejected"
-          ? `Withdrawal ${id} of ${amt} rejected. ${rejectionReason ?? adminNote ?? ""}`
-          : `Withdrawal ${id} status updated to ${status}.`;
-        await notifyUser(u.id, msg, status === "Rejected" ? "error" : "success");
-        await logActivity(admin.id, admin.email, `Withdrawal ${status}`, u.displayName, String(u.id), status, `${id} — ${amt} ${wd.method}`);
-      }
+    const parsedAmount = parseFloat(String(wd.amount));
+
+    if (status === "Sent" || status === "Approved") {
+      await consumeLocked({
+        userId: wd.userId,
+        amount: parsedAmount,
+        type: "withdrawal_approved",
+        refType: "withdrawal_request",
+        refId: id,
+        description: `Withdrawal ${id} finalized — $${parsedAmount.toFixed(2)} sent via ${wd.method}`,
+        adminId: admin.id,
+      });
+    } else if (status === "Rejected") {
+      await unlockFunds({
+        userId: wd.userId,
+        amount: parsedAmount,
+        type: "withdrawal_rejected",
+        refType: "withdrawal_request",
+        refId: id,
+        description: `Withdrawal ${id} rejected — $${parsedAmount.toFixed(2)} returned to available balance`,
+        adminId: admin.id,
+      });
+    }
+
+    const users = await db.select().from(usersTable).where(eq(usersTable.id, wd.userId));
+    const u = users[0];
+    if (u) {
+      const amt = `$${parsedAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+      const msg = status === "Sent"
+        ? `Withdrawal ${id} of ${amt} in ${wd.method} sent to your wallet.`
+        : status === "Rejected"
+        ? `Withdrawal ${id} of ${amt} rejected. Funds returned to your available balance. ${rejectionReason ?? adminNote ?? ""}`
+        : `Withdrawal ${id} status updated to ${status}.`;
+      await notifyUser(u.id, msg, status === "Rejected" ? "error" : "success");
+      await logActivity(admin.id, admin.email, `Withdrawal ${status}`, u.displayName, String(u.id), status, `${id} — ${amt} ${wd.method}`);
     }
     res.json({ success: true });
-  } catch {
+  } catch (err: any) {
+    console.error("Withdrawal patch error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
@@ -677,6 +770,44 @@ adminRouter.post("/notifications", async (req, res) => {
 
     await logActivity(admin.id, admin.email, "Notification Sent", recipientName ?? "All Users", recipientScope, "Delivered", title);
     res.json({ success: true });
+  } catch {
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// ── Finance Ledger ────────────────────────────────────────────────────────────
+adminRouter.get("/finance/transactions", async (req, res) => {
+  try {
+    const { userId } = req.query;
+    const rows = await db
+      .select()
+      .from(walletTransactionsTable)
+      .orderBy(desc(walletTransactionsTable.createdAt))
+      .limit(200);
+
+    const allUsers = await db.select().from(usersTable);
+    const userMap: Record<number, typeof usersTable.$inferSelect> = {};
+    for (const u of allUsers) userMap[u.id] = u;
+
+    const filtered = userId ? rows.filter(r => r.userId === parseInt(String(userId))) : rows;
+
+    res.json(filtered.map(r => ({
+      id: r.id,
+      userId: r.userId,
+      userName: userMap[r.userId]?.displayName ?? "Unknown",
+      userEmail: userMap[r.userId]?.email ?? "",
+      type: r.type,
+      direction: r.direction,
+      amount: parseFloat(String(r.amount)),
+      balanceBeforeAvailable: parseFloat(String(r.balanceBeforeAvailable)),
+      balanceAfterAvailable: parseFloat(String(r.balanceAfterAvailable)),
+      balanceBeforeLocked: parseFloat(String(r.balanceBeforeLocked)),
+      balanceAfterLocked: parseFloat(String(r.balanceAfterLocked)),
+      referenceType: r.referenceType,
+      referenceId: r.referenceId,
+      description: r.description,
+      createdAt: r.createdAt.toISOString(),
+    })));
   } catch {
     res.status(500).json({ error: "Server error" });
   }

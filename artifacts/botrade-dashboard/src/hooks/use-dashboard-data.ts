@@ -38,14 +38,63 @@ function invalidateAdminData(queryClient: ReturnType<typeof useQueryClient>) {
 export function useDashboardStats() {
   return useQuery({
     queryKey: ["dashboard-stats"],
-    queryFn: () => api<{ balance: number; activeBots: number; totalProfit: number; winRate: number }>("/user/stats"),
+    queryFn: () => api<{
+      balance: number;
+      availableBalance: number;
+      lockedBalance: number;
+      totalBalance: number;
+      activeBots: number;
+      totalAllocatedCapital: number;
+      totalRealizedProfit: number;
+      totalUnrealizedProfit: number;
+      totalProfit: number;
+      winRate: number;
+    }>("/user/stats"),
   });
 }
 
 export function useUserProfile() {
   return useQuery({
     queryKey: ["user-profile"],
-    queryFn: () => api<{ id: number; email: string; displayName: string; role: string; balance: number; accessLevel: string; status: string }>("/user/profile"),
+    queryFn: () => api<{
+      id: number;
+      email: string;
+      displayName: string;
+      role: string;
+      balance: number;
+      availableBalance: number;
+      lockedBalance: number;
+      totalBalance: number;
+      accessLevel: string;
+      status: string;
+    }>("/user/profile"),
+  });
+}
+
+export function useWalletTransactions() {
+  return useQuery({
+    queryKey: ["wallet-transactions"],
+    queryFn: () => api<Array<{
+      id: number;
+      type: string;
+      direction: string;
+      amount: number;
+      balanceBeforeAvailable: number;
+      balanceAfterAvailable: number;
+      balanceBeforeLocked: number;
+      balanceAfterLocked: number;
+      referenceType: string | null;
+      referenceId: string | null;
+      description: string;
+      createdAt: string;
+    }>>("/user/wallet/transactions"),
+  });
+}
+
+export function useAdminFinanceTransactions(userId?: string) {
+  return useQuery({
+    queryKey: ["admin-finance-transactions", userId],
+    queryFn: () => api<any[]>(`/admin/finance/transactions${userId ? `?userId=${userId}` : ""}`),
   });
 }
 
@@ -192,7 +241,7 @@ export function useAdminUsers() {
 export function useUpdateAdminUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; status?: string; accessLevel?: string; balance?: number }) => api(`/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    mutationFn: ({ id, ...data }: { id: string; status?: string; accessLevel?: string; creditAmount?: number; debitAmount?: number; creditNote?: string; debitNote?: string }) => api(`/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-users"] });
       queryClient.invalidateQueries({ queryKey: ["activity-log"] });

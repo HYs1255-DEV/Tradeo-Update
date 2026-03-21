@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { db, withdrawalRequestsTable, usersTable, notificationsTable, userProfilesTable } from "@workspace/db";
+import { db, withdrawalRequestsTable, notificationsTable, activityLogTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
+import { lockFunds, getWallet } from "../lib/wallet";
 import crypto from "crypto";
 
 const withdrawalsRouter = Router();
@@ -59,14 +60,11 @@ withdrawalsRouter.post("/", requireAuth, async (req, res) => {
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) return res.status(400).json({ error: "Invalid amount" });
 
-    // Server-side balance validation
-    const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, user.id));
-    const profile = profiles[0];
-    const balance = profile ? parseFloat(String(profile.balance)) : 0;
+    const currentWallet = await getWallet(user.id);
 
-    if (parsedAmount > balance) {
+    if (parsedAmount > currentWallet.available) {
       return res.status(400).json({
-        error: `Insufficient balance. You have $${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })} available.`,
+        error: `Insufficient available balance. You have $${currentWallet.available.toFixed(2)} available (locked funds cannot be withdrawn).`,
       });
     }
 
@@ -86,16 +84,26 @@ withdrawalsRouter.post("/", requireAuth, async (req, res) => {
       status: "Submitted",
     });
 
+    await lockFunds({
+      userId: user.id,
+      amount: parsedAmount,
+      type: "withdrawal_requested",
+      refType: "withdrawal_request",
+      refId: id,
+      description: `Withdrawal request ${id} — $${parsedAmount.toFixed(2)} ${method} pending review`,
+    });
+
     await db.insert(notificationsTable).values({
       userId: user.id,
-      message: `Withdrawal ${id} of $${parsedAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })} in ${method} submitted. Processing may take 24–48h.`,
+      message: `Withdrawal ${id} of $${parsedAmount.toFixed(2)} in ${method} submitted. Funds locked pending review.`,
       type: "info",
       read: false,
     });
 
-    const inserted = await db.select().from(withdrawalRequestsTable).where(eq(withdrawalRequestsTable.id, id));
-    res.json(formatRow(inserted[0], user));
-  } catch {
+    const [inserted] = await db.select().from(withdrawalRequestsTable).where(eq(withdrawalRequestsTable.id, id));
+    res.json(formatRow(inserted, user));
+  } catch (err: any) {
+    if (err.message?.includes("Insufficient")) return res.status(400).json({ error: err.message });
     res.status(500).json({ error: "Server error" });
   }
 });

@@ -80,6 +80,7 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - `/admin/activity-log` — Full audit trail of admin actions
 - `/admin/bot-instances` — Admin view of all bot instances across all users with status/capital/P&L controls, edit modal with delta adjustments
 - `/admin/settings` — Platform settings, security config, notification preferences
+- `/admin/finance` — Finance ledger: full audit trail of all platform wallet transactions, filterable by user/direction/type with running balance snapshots
 
 **Key files**:
 - `src/lib/fake-data.ts` — TypeScript type definitions only (no longer used as data source)

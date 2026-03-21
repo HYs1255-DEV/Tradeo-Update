@@ -1,22 +1,27 @@
 import { Router } from "express";
-import { db, usersTable, userProfilesTable, botInstancesTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, usersTable, userProfilesTable, botInstancesTable, walletTransactionsTable } from "@workspace/db";
+import { eq, desc, and } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
+import { getWallet } from "../lib/wallet";
 
 const userRouter = Router();
 
 userRouter.get("/profile", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
-    const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, userId));
-    const profile = profiles[0];
+    const [profile] = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, userId));
     const user = (req as any).user;
+    const available = profile ? parseFloat(String(profile.balance)) : 0;
+    const locked = profile ? parseFloat(String(profile.lockedBalance)) : 0;
     res.json({
       id: userId,
       email: user.email,
       displayName: user.displayName,
       role: user.role,
-      balance: profile ? parseFloat(String(profile.balance)) : 0,
+      balance: available,
+      availableBalance: available,
+      lockedBalance: locked,
+      totalBalance: available + locked,
       accessLevel: profile?.accessLevel ?? "Standard",
       status: profile?.status ?? "Active",
     });
@@ -28,9 +33,8 @@ userRouter.get("/profile", requireAuth, async (req, res) => {
 userRouter.patch("/profile", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
-    const { balance, accessLevel, status } = req.body;
+    const { accessLevel, status } = req.body;
     const updates: Record<string, any> = { updatedAt: new Date() };
-    if (balance !== undefined) updates.balance = String(balance);
     if (accessLevel !== undefined) updates.accessLevel = accessLevel;
     if (status !== undefined) updates.status = status;
     await db.update(userProfilesTable).set(updates).where(eq(userProfilesTable.userId, userId));
@@ -43,24 +47,40 @@ userRouter.patch("/profile", requireAuth, async (req, res) => {
 userRouter.get("/stats", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
-    const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, userId));
-    const profile = profiles[0];
-    const balance = profile ? parseFloat(String(profile.balance)) : 0;
+    const wallet = await getWallet(userId);
 
     const instances = await db.select().from(botInstancesTable).where(eq(botInstancesTable.userId, userId));
-    const activeBots = instances.filter(i => i.status === "Active").length;
-    const totalProfit = instances.reduce((sum, i) => sum + parseFloat(String(i.profit)), 0);
-    const avgWinRate = instances.length > 0
-      ? Math.round(instances.reduce((sum, i) => sum + i.winRate, 0) / instances.length)
+    const activeInstances = instances.filter(i => i.status === "Active");
+    const activeBots = activeInstances.length;
+
+    const totalAllocatedCapital = instances
+      .filter(i => i.status !== "Closed")
+      .reduce((s, i) => s + parseFloat(String(i.investedAmount)), 0);
+
+    const totalRealizedProfit = instances.reduce((s, i) => s + parseFloat(String(i.realizedPnl)), 0);
+    const totalUnrealizedProfit = instances.reduce((s, i) => s + parseFloat(String(i.unrealizedPnl)), 0);
+
+    const avgWinRate = activeInstances.length > 0
+      ? Math.round(activeInstances.reduce((s, i) => s + i.winRate, 0) / activeInstances.length)
       : 0;
 
-    res.json({ balance, activeBots, totalProfit: parseFloat(totalProfit.toFixed(2)), winRate: avgWinRate });
+    res.json({
+      balance: wallet.available,
+      availableBalance: wallet.available,
+      lockedBalance: wallet.locked,
+      totalBalance: wallet.total,
+      activeBots,
+      totalAllocatedCapital: parseFloat(totalAllocatedCapital.toFixed(2)),
+      totalRealizedProfit: parseFloat(totalRealizedProfit.toFixed(2)),
+      totalUnrealizedProfit: parseFloat(totalUnrealizedProfit.toFixed(2)),
+      totalProfit: parseFloat((totalRealizedProfit + totalUnrealizedProfit).toFixed(2)),
+      winRate: avgWinRate,
+    });
   } catch {
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// Deterministic chart data from instance profit/invested ratios
 function generateChartData(groupId: string, totalInvested: number, totalProfit: number): { day: string; value: number }[] {
   const days = ["M", "T", "W", "T", "F", "S", "S"];
   const seed = groupId.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0) % 3;
@@ -76,7 +96,6 @@ function generateChartData(groupId: string, totalInvested: number, totalProfit: 
   }));
 }
 
-// Dashboard bot cards (simplified per-bot group view)
 userRouter.get("/bots", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
@@ -90,7 +109,7 @@ userRouter.get("/bots", requireAuth, async (req, res) => {
 
     const result = Object.entries(groups).map(([groupId, insts]) => {
       const first = insts[0];
-      const totalProfit = insts.reduce((s, i) => s + parseFloat(String(i.profit)), 0);
+      const totalProfit = insts.reduce((s, i) => s + parseFloat(String(i.realizedPnl)), 0);
       const totalInvested = insts.reduce((s, i) => s + parseFloat(String(i.investedAmount)), 0);
       const avgWinRate = Math.round(insts.reduce((s, i) => s + i.winRate, 0) / insts.length);
       const anyActive = insts.some(i => i.status === "Active");
@@ -109,6 +128,35 @@ userRouter.get("/bots", requireAuth, async (req, res) => {
     });
 
     res.json(result);
+  } catch {
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+userRouter.get("/wallet/transactions", requireAuth, async (req, res) => {
+  try {
+    const userId = (req as any).user.id;
+    const rows = await db
+      .select()
+      .from(walletTransactionsTable)
+      .where(eq(walletTransactionsTable.userId, userId))
+      .orderBy(desc(walletTransactionsTable.createdAt))
+      .limit(100);
+
+    res.json(rows.map(r => ({
+      id: r.id,
+      type: r.type,
+      direction: r.direction,
+      amount: parseFloat(String(r.amount)),
+      balanceBeforeAvailable: parseFloat(String(r.balanceBeforeAvailable)),
+      balanceAfterAvailable: parseFloat(String(r.balanceAfterAvailable)),
+      balanceBeforeLocked: parseFloat(String(r.balanceBeforeLocked)),
+      balanceAfterLocked: parseFloat(String(r.balanceAfterLocked)),
+      referenceType: r.referenceType,
+      referenceId: r.referenceId,
+      description: r.description,
+      createdAt: r.createdAt.toISOString(),
+    })));
   } catch {
     res.status(500).json({ error: "Server error" });
   }

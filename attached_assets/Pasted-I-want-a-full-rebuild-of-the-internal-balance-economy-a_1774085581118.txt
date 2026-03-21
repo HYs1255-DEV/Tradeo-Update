@@ -1,0 +1,492 @@
+I want a full rebuild of the internal balance economy and a full UI/UX redesign of all menus so the platform feels premium, coherent, and truly functional.
+
+This is now a top priority.
+
+The balance system must become the financial core of the entire platform.
+Everything must depend on real per-user financial data, fully persistent, fully isolated per account, and fully manageable by admin.
+
+No fake visual-only stats.
+No fake numbers.
+No frontend-only balances.
+No mixing between users.
+
+==================================================
+1. GLOBAL OBJECTIVE
+==================================================
+
+Build a complete internal wallet / balance economy for each user and redesign all menus around that logic.
+
+The site must feel:
+- premium
+- private
+- financial
+- coherent
+- professional
+- persistent
+- admin-controlled
+- real
+
+The most important thing:
+the economy and balance system must be real, per-user, persistent, auditable, and fully connected to:
+- bot purchases
+- bot access
+- instance creation
+- capital allocation
+- withdrawals
+- notifications
+- dashboard stats
+- admin controls
+
+==================================================
+2. CORE BALANCE SYSTEM
+==================================================
+
+Create a true wallet system for each user.
+
+Each user must have:
+- available_balance
+- locked_balance
+- total_balance
+
+Rules:
+- total_balance = available_balance + locked_balance
+- available_balance can be used for purchases, allocations, and withdrawals
+- locked_balance is reserved for active bot capital or pending operations
+- no user can spend more than available_balance
+- no user can withdraw more than available_balance
+- no bot action should create fake money
+
+==================================================
+3. DATABASE STRUCTURE
+==================================================
+
+Implement or refactor around these tables:
+
+- user_wallets
+- wallet_transactions
+- bot_access_requests
+- payment_requests
+- user_bot_access
+- bot_instances
+- bot_instance_events
+- withdrawal_requests
+- notifications
+- admin_actions
+
+Add a dedicated wallet transaction ledger.
+
+wallet_transactions should include:
+- id
+- user_id
+- type
+- direction (credit/debit/lock/unlock)
+- amount
+- balance_before_available
+- balance_after_available
+- balance_before_locked
+- balance_after_locked
+- reference_type
+- reference_id
+- description
+- created_by_admin_id nullable
+- created_at
+
+Transaction types should include:
+- admin_credit
+- admin_debit
+- deposit_confirmed
+- access_payment_locked
+- access_payment_confirmed
+- access_payment_rejected
+- instance_allocation_locked
+- instance_allocation_released
+- bot_profit_credit
+- bot_loss_debit
+- withdrawal_requested
+- withdrawal_approved
+- withdrawal_rejected
+- withdrawal_cancelled
+- capital_returned
+- refund_credit
+
+This ledger must become the source of truth.
+
+==================================================
+4. USER ECONOMY RULES
+==================================================
+
+A. Bot access request:
+- user requests bot access
+- admin approves request for payment stage
+- payment request is generated
+- user sees payment instructions
+- user does NOT receive the bot yet
+- only after admin confirms payment:
+  - create user_bot_access record
+  - bot appears as owned
+  - user gets notification
+  - activity is logged
+
+B. New instance request:
+- only possible for already owned bot strategies
+- user requests new instance from marketplace
+- user enters capital amount
+- user confirms using current password
+- if balance insufficient -> block action
+- if valid:
+  - amount moves from available_balance to locked_balance or directly into instance allocation logic
+  - create instance in pending_activation or active state depending on your implementation
+  - create wallet transaction
+  - create bot instance event
+  - create notification
+  - create admin log
+
+C. Add capital to existing instance:
+- user can only add capital if available_balance is sufficient
+- create real financial transaction
+- update instance capital persistently
+- must remain after refresh
+
+D. Withdrawals:
+- only from available_balance
+- cannot withdraw locked capital
+- request creates pending withdrawal request
+- amount is locked until admin decision
+- if approved:
+  - withdrawal is finalized
+  - locked amount is removed permanently
+- if rejected:
+  - locked amount returns to available_balance
+
+==================================================
+5. DASHBOARD REBUILD
+==================================================
+
+Redesign the dashboard around real financial logic.
+
+User dashboard must show:
+- Total Balance
+- Available Balance
+- Locked Balance
+- Active Bot Instances
+- Total Allocated Capital
+- Total Realized Profit
+- Win Rate based on real owned active instances
+- Access Level
+- Pending Withdrawals
+- Recent Financial Activity
+- Recent Bot Activity
+
+Remove fake labels like:
+- +12.5% from last month
+- +4.2% this week
+unless these are derived from real stored data.
+
+Text should be clearer:
+- “Available balance”
+- “Locked in strategies”
+- “Allocated capital”
+- “Withdrawable now”
+- “Realized profit”
+- “Pending review”
+- “VIP access”
+- etc.
+
+==================================================
+6. MY BOTS REBUILD
+==================================================
+
+I want My Bots to become much more premium, readable, and useful.
+
+Each strategy card must show:
+- strategy name
+- pair
+- risk
+- number of instances
+- active instances count
+- paused instances count
+- total allocated capital
+- total strategy pnl
+- average strategy win rate
+- real status
+
+No confusing fake widgets.
+No unclear numbers.
+
+Each strategy detail modal/page must show:
+- total allocated capital
+- realized pnl
+- unrealized pnl if supported
+- active instances
+- paused instances
+- closed instances
+- recent bot activity
+- capital movement history
+- per-instance breakdown
+
+Each instance must show:
+- instance number
+- status
+- capital allocated
+- current value
+- pnl
+- win rate
+- started date
+- last execution date
+- pause/resume controls if allowed
+- add capital if balance sufficient
+- request close if needed
+
+All these states must persist after refresh.
+
+==================================================
+7. MARKETPLACE REBUILD
+==================================================
+
+Redesign marketplace so it is cleaner, more premium, and financially coherent.
+
+Each marketplace bot card must show:
+- strategy name
+- pair
+- category
+- risk badge
+- short description
+- minimum deposit
+- monthly price
+- avg return reference
+- win rate reference
+- access state
+
+States:
+- not owned -> Request Access
+- pending approval -> Pending Approval
+- awaiting payment -> Awaiting Payment
+- owned -> Owned
+- owned with existing instances -> show total instance count
+- owned -> button “Request New Instance”
+
+If owned, show a mini owned summary:
+- X instances total
+- Y active
+- Z paused
+
+Request New Instance flow:
+- opens real modal
+- enter capital amount
+- show available balance
+- show locked balance
+- show result after allocation
+- require current password
+- confirm
+- save everything persistently
+
+==================================================
+8. CASH OUT REBUILD
+==================================================
+
+Redesign cash out to look like a serious internal finance module.
+
+Show:
+- available balance
+- locked balance
+- withdrawable amount
+- pending withdrawals total
+- recent withdrawals
+- withdrawal rules
+- network selector
+- fees if applicable
+- final received estimate
+
+Before submit:
+- require current password
+- validate sufficient available balance
+- create withdrawal request
+- lock funds immediately
+- create transaction log
+- create notification
+- show persistent pending state
+
+==================================================
+9. ADMIN SYSTEM REBUILD
+==================================================
+
+The admin side must become truly operational.
+
+Admin Dashboard should show real numbers only:
+- total users
+- funded users
+- total available balance across platform
+- total locked balance across platform
+- total platform balance
+- total active strategies
+- total active instances
+- pending access requests
+- pending payment requests
+- pending withdrawals
+- recent admin actions
+
+Admin Users page:
+For each user show:
+- email
+- role
+- status
+- available balance
+- locked balance
+- total balance
+- owned strategies
+- active instances
+- pending withdrawals
+- total withdrawals
+- last activity
+
+Actions:
+- credit balance
+- debit balance
+- lock balance
+- unlock balance
+- upgrade VIP
+- suspend
+- delete account
+- send notification
+
+Admin Finance page:
+Create a new admin finance module if needed.
+It must include:
+- all wallet transactions
+- filters by user / type / date
+- manual balance adjustments
+- manual lock/unlock
+- payment confirmations
+- withdrawal decisions
+- audit logs
+
+Admin Bot Requests:
+Separate clearly:
+- access requests
+- payment pending
+- payment confirmed
+- access granted
+- instance requests
+- instance allocation state
+
+Admin Withdrawals:
+Must show only real withdrawals from database.
+
+Admin Notifications:
+Must send real persistent notifications only.
+
+Admin Activity Log:
+Must show only real admin actions from database.
+
+==================================================
+10. NOTIFICATIONS
+==================================================
+
+Fix notification persistence completely.
+
+Requirements:
+- notifications must always persist after refresh
+- no disappearing/reappearing randomly
+- no fake seeded notices
+- no stale old notices unless they truly exist in DB
+- notification count must be real
+- mark as read must persist
+- financial events and bot events must create notifications consistently
+
+Examples:
+- access request approved
+- payment instructions sent
+- payment confirmed
+- bot access granted
+- instance created
+- withdrawal requested
+- withdrawal approved
+- withdrawal rejected
+- account deletion accepted/rejected
+- admin manual credit/debit
+
+==================================================
+11. ACCOUNT DELETION
+==================================================
+
+Make account deletion truly functional.
+
+If deletion request is approved:
+- mark old account session as deleted/banned/inactive
+- block login on that account
+- show admin note on login attempt
+- preserve audit trail
+- allow re-registration later with same email as a fresh new account if intended by your logic
+
+If deletion request is pending:
+- user must continue seeing the pending deletion state after refresh
+- they must not be able to submit duplicates
+
+==================================================
+12. UI / VISUAL DIRECTION
+==================================================
+
+Redesign all menus to be more premium and coherent.
+
+Visual goals:
+- hyper clean
+- private terminal / premium fund dashboard style
+- smoother spacing
+- better glass panels
+- clearer typography hierarchy
+- better metric grouping
+- stronger contrast on financial values
+- proper empty states
+- cleaner tables
+- better detail modals
+- more logical navigation
+
+Important:
+Do not just make it flashy.
+Make it understandable.
+Balance and economy should feel serious and trustworthy.
+
+==================================================
+13. CLEANUP / REMOVE REMAINING FAKE DATA
+==================================================
+
+Remove all remaining fake seeded values from:
+- admin dashboard
+- users
+- withdrawals
+- bot requests
+- notifications
+- activity log
+- marketplace states
+- dashboard stats
+- my bots
+- histories
+
+Only real database-driven data should remain.
+
+==================================================
+14. NON-NEGOTIABLE RULES
+==================================================
+
+- no fake frontend-only balances
+- no receiving bot access before payment confirmation
+- no capital allocation without sufficient balance
+- no withdrawals without sufficient available balance
+- no cross-user data contamination
+- all financial operations must create transaction ledger entries
+- everything must persist after refresh
+- all admin actions must be auditable
+- all menus must reflect the same source of truth
+
+==================================================
+15. DELIVERABLE
+==================================================
+
+After implementation, provide:
+1. summary of wallet/balance architecture
+2. summary of financial transaction logic
+3. summary of how bot purchases and instance allocations now work
+4. summary of admin finance controls
+5. list of database schema changes
+6. list of files changed
+7. list of anything still mocked or not yet fully implemented
