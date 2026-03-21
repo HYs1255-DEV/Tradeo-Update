@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useAdminUsers, useAllWithdrawals, useAllBotRequests, useDeletionRequests } from "@/hooks/use-dashboard-data";
+import { useAdminUsers, useAllWithdrawals, useAllBotRequests, useDeletionRequests, useAdminStats } from "@/hooks/use-dashboard-data";
 import { Card } from "@/components/ui/core";
 import { Link } from "wouter";
 import { Users, ArrowDownCircle, Bot, Trash2, ShieldAlert, Bell, Activity, Settings, TrendingUp, Clock, CheckCircle, XCircle } from "lucide-react";
@@ -12,6 +12,7 @@ export default function AdminDashboard() {
   const { data: withdrawals } = useAllWithdrawals();
   const { data: botRequests } = useAllBotRequests();
   const { data: deletions } = useDeletionRequests();
+  const { data: adminStats } = useAdminStats();
 
   const totalUsers = users?.length || 0;
   const activeUsers = users?.filter(u => u.status === "Active" || u.status === "VIP").length || 0;
@@ -28,7 +29,7 @@ export default function AdminDashboard() {
     { label: "Pending Withdrawals", value: pendingWithdrawals, icon: <Clock size={18} />, color: "text-yellow-400", bg: "bg-yellow-500/10" },
     { label: "Pending Bot Requests", value: pendingBotRequests, icon: <ArrowDownCircle size={18} />, color: "text-orange-400", bg: "bg-orange-500/10" },
     { label: "Deletion Requests", value: pendingDeletions, icon: <Trash2 size={18} />, color: "text-red-400", bg: "bg-red-500/10" },
-    { label: "Notifications Today", value: 2, icon: <Bell size={18} />, color: "text-purple-400", bg: "bg-purple-500/10" },
+    { label: "Notifications Today", value: adminStats?.notificationsToday ?? 0, icon: <Bell size={18} />, color: "text-purple-400", bg: "bg-purple-500/10" },
     { label: "System Status", value: "Online", icon: <Activity size={18} />, color: "text-green-400", bg: "bg-green-500/10" },
   ];
 

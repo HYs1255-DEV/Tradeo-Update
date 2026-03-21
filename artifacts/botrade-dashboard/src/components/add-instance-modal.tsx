@@ -14,7 +14,7 @@ import {
   AlertTriangle,
   Loader2,
 } from "lucide-react";
-import { MOCK_USER_STATS } from "@/lib/fake-data";
+import { useDashboardStats } from "@/hooks/use-dashboard-data";
 
 export type AddInstanceConfig = {
   botName: string;
@@ -83,7 +83,8 @@ export function AddInstanceModal({
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
-  const availableBalance = MOCK_USER_STATS.balance;
+  const { data: stats } = useDashboardStats();
+  const availableBalance = stats?.balance ?? 0;
   const parsed = parseFloat(amount);
   const minDeposit = config.minDeposit ?? 100;
   const amountValid = !isNaN(parsed) && parsed >= minDeposit && parsed <= availableBalance;

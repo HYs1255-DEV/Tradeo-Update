@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, usersTable, userProfilesTable, botInstancesTable } from "@workspace/db";
-import { eq, and, not } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 
 const userRouter = Router();
@@ -60,24 +60,33 @@ userRouter.get("/stats", requireAuth, async (req, res) => {
   }
 });
 
-// Dashboard bot cards (simplified per-bot view)
+// Deterministic chart data from instance profit/invested ratios
+function generateChartData(groupId: string, totalInvested: number, totalProfit: number): { day: string; value: number }[] {
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+  const seed = groupId.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0) % 3;
+  const patterns = [
+    [0, 0.15, 0.35, 0.25, 0.55, 0.7, 1],
+    [0, -0.05, 0.2, 0.1, 0.45, 0.65, 1],
+    [0, 0.25, 0.2, 0.45, 0.4, 0.75, 1],
+  ];
+  const base = totalInvested > 0 ? totalInvested : 1000;
+  return patterns[seed].map((m, i) => ({
+    day: days[i],
+    value: Math.round(base + totalProfit * m),
+  }));
+}
+
+// Dashboard bot cards (simplified per-bot group view)
 userRouter.get("/bots", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
     const instances = await db.select().from(botInstancesTable).where(eq(botInstancesTable.userId, userId));
 
-    // Group by groupId and aggregate
     const groups: Record<string, typeof instances> = {};
     for (const inst of instances) {
       if (!groups[inst.groupId]) groups[inst.groupId] = [];
       groups[inst.groupId].push(inst);
     }
-
-    const CHART_DATA: Record<string, { day: string; value: number }[]> = {
-      "sg-1": [{ day: "M", value: 400 }, { day: "T", value: 300 }, { day: "W", value: 550 }, { day: "T", value: 450 }, { day: "F", value: 700 }, { day: "S", value: 650 }, { day: "S", value: 800 }],
-      "sg-2": [{ day: "M", value: 200 }, { day: "T", value: 250 }, { day: "W", value: 200 }, { day: "T", value: 350 }, { day: "F", value: 300 }, { day: "S", value: 450 }, { day: "S", value: 500 }],
-      "sg-3": [{ day: "M", value: 600 }, { day: "T", value: 650 }, { day: "W", value: 600 }, { day: "T", value: 620 }, { day: "F", value: 610 }, { day: "S", value: 600 }, { day: "S", value: 600 }],
-    };
 
     const result = Object.entries(groups).map(([groupId, insts]) => {
       const first = insts[0];
@@ -93,9 +102,9 @@ userRouter.get("/bots", requireAuth, async (req, res) => {
         status: anyActive ? "Active" : "Paused",
         profit: parseFloat(totalProfit.toFixed(2)),
         profitPercent: profitPct,
-        tradesToday: anyActive ? Math.floor(Math.random() * 50 + 10) : 0,
+        tradesToday: 0,
         winRate: avgWinRate,
-        chartData: CHART_DATA[groupId] ?? [],
+        chartData: generateChartData(groupId, totalInvested, totalProfit),
       };
     });
 

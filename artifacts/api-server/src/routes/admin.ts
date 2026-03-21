@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, usersTable, userProfilesTable, withdrawalRequestsTable, botRequestsTable, deletionRequestsTable, paymentRequestsTable, notificationsTable, activityLogTable, adminNotificationsTable } from "@workspace/db";
-import { eq, desc, asc } from "drizzle-orm";
+import { db, usersTable, userProfilesTable, withdrawalRequestsTable, botRequestsTable, deletionRequestsTable, paymentRequestsTable, notificationsTable, activityLogTable, adminNotificationsTable, botInstancesTable, botsTable } from "@workspace/db";
+import { eq, desc, asc, and, sql } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
 import crypto from "crypto";
 
@@ -23,13 +23,35 @@ async function notifyUser(userId: number, message: string, type: string) {
   await db.insert(notificationsTable).values({ userId, message, type, read: false });
 }
 
+// ── Stats ──────────────────────────────────────────────────────────────────────
+adminRouter.get("/stats", async (_req, res) => {
+  try {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const notifRows = await db.select().from(adminNotificationsTable)
+      .where(sql`${adminNotificationsTable.createdAt} >= ${todayStart}`);
+    res.json({ notificationsToday: notifRows.length });
+  } catch {
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
 // ── Users ─────────────────────────────────────────────────────────────────────
-adminRouter.get("/users", async (req, res) => {
+adminRouter.get("/users", async (_req, res) => {
   try {
     const users = await db.select().from(usersTable).orderBy(asc(usersTable.createdAt));
     const profiles = await db.select().from(userProfilesTable);
+    const allInstances = await db.select().from(botInstancesTable);
+
     const profileMap: Record<number, typeof userProfilesTable.$inferSelect> = {};
     for (const p of profiles) profileMap[p.userId] = p;
+
+    const activeBotsMap: Record<number, number> = {};
+    for (const inst of allInstances) {
+      if (inst.status === "Active") {
+        activeBotsMap[inst.userId] = (activeBotsMap[inst.userId] ?? 0) + 1;
+      }
+    }
 
     res.json(users.map(u => {
       const p = profileMap[u.id];
@@ -39,7 +61,7 @@ adminRouter.get("/users", async (req, res) => {
         email: u.email,
         status: p?.status ?? "Active",
         accessLevel: p?.accessLevel ?? "Standard",
-        activeBots: 0,
+        activeBots: activeBotsMap[u.id] ?? 0,
         joinDate: u.createdAt.toISOString().split("T")[0],
         balance: p ? `$${parseFloat(String(p.balance)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "$0.00",
       };
@@ -77,9 +99,6 @@ adminRouter.patch("/users/:id", async (req, res) => {
 adminRouter.get("/withdrawals", async (_req, res) => {
   try {
     const rows = await db.select().from(withdrawalRequestsTable).orderBy(desc(withdrawalRequestsTable.createdAt));
-    const userIds = [...new Set(rows.map(r => r.userId))];
-    const users = userIds.length > 0 ? await db.select().from(usersTable).where(eq(usersTable.id, userIds[0])) : [];
-    // Fetch all users for the withdrawal list
     const allUsers = await db.select().from(usersTable);
     const userMap: Record<number, typeof usersTable.$inferSelect> = {};
     for (const u of allUsers) userMap[u.id] = u;
@@ -162,6 +181,7 @@ adminRouter.patch("/bot-requests/:id", async (req, res) => {
     const id = parseInt(req.params.id);
     const { status, adminNote } = req.body;
     const assignedDate = status === "Approved" ? new Date().toISOString().split("T")[0] : null;
+
     await db.update(botRequestsTable).set({
       status, adminNote: adminNote ?? null,
       assignedDate: assignedDate ?? undefined, updatedAt: new Date(),
@@ -173,15 +193,61 @@ adminRouter.patch("/bot-requests/:id", async (req, res) => {
       const users = await db.select().from(usersTable).where(eq(usersTable.id, br.userId));
       const u = users[0];
       if (u) {
+        // ── On approval: create a real bot_instance record ────────────────────
+        if (status === "Approved") {
+          const bots = await db.select().from(botsTable).where(eq(botsTable.name, br.botName));
+          const bot = bots[0];
+
+          if (bot) {
+            // Check if there's already an instance group for this user + bot
+            const existingInstances = await db.select().from(botInstancesTable)
+              .where(and(eq(botInstancesTable.userId, u.id), eq(botInstancesTable.botName, br.botName)));
+
+            let groupId: string;
+            let instanceNumber: number;
+
+            if (existingInstances.length > 0) {
+              groupId = existingInstances[0].groupId;
+              instanceNumber = Math.max(...existingInstances.map(i => i.instanceNumber)) + 1;
+            } else {
+              groupId = `u${u.id}-b${bot.id}`;
+              instanceNumber = 1;
+            }
+
+            const capitalAmount = br.capitalAmount ? parseFloat(String(br.capitalAmount)) : 0;
+            const today = new Date().toISOString().split("T")[0];
+
+            await db.insert(botInstancesTable).values({
+              userId: u.id,
+              groupId,
+              instanceNumber,
+              botName: bot.name,
+              pair: bot.pair,
+              strategyType: bot.strategy,
+              riskLevel: bot.risk,
+              description: bot.description,
+              investedAmount: String(capitalAmount),
+              currentValue: String(capitalAmount),
+              profit: "0",
+              profitPct: "0",
+              winRate: bot.winRate,
+              status: "Active",
+              entryDate: today,
+              lastActivity: today,
+            });
+          }
+        }
+
         const msg = status === "Approved"
-          ? `Bot access approved: ${br.botName} is now active.${adminNote ? " " + adminNote : ""}`
+          ? `Bot access approved: ${br.botName} is now active on your account.${adminNote ? " " + adminNote : ""}`
           : `Bot access rejected: ${br.botName}.${adminNote ? " " + adminNote : ""}`;
         await notifyUser(u.id, msg, status === "Approved" ? "success" : "error");
         await logActivity(admin.id, admin.email, `Bot Request ${status}`, u.displayName, String(u.id), status, `${br.botName} (${br.requestType})`);
       }
     }
     res.json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("Bot request patch error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });

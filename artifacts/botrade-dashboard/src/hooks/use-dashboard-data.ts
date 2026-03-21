@@ -206,3 +206,7 @@ export function useUpdateBotRequestStatus() {
     },
   });
 }
+
+export function useAdminStats() {
+  return useQuery({ queryKey: ["admin-stats"], queryFn: () => api<{ notificationsToday: number }>("/admin/stats") });
+}

@@ -1,0 +1,228 @@
+Tradeo currently has a serious data consistency problem.
+
+The app is mixing fake mock data with real database data, which is breaking the product logic.
+
+I want a full cleanup and refactor so the app uses ONLY real database-backed data everywhere.
+
+IMPORTANT:
+- Do NOT redesign the UI
+- Do NOT change the premium visual style
+- Focus only on data integrity, real flows, and removing mock/fake data
+- No fake fallback data should remain anywhere in the user app or admin app
+
+==================================================
+1. REMOVE ALL MOCK / FAKE DATA
+==================================================
+
+Find and remove all remaining hardcoded/mock/fake data from:
+
+- dashboard
+- my bots
+- marketplace
+- notifications
+- recent activity
+- withdrawal history
+- bot access history
+- admin dashboard
+- admin requests pages
+- admin notifications center
+- admin activity log
+
+There must be no mixed fake + real rendering anymore.
+
+If data does not exist in the database, show a proper empty state instead of fake placeholders.
+
+==================================================
+2. USE ONLY REAL DATABASE DATA
+==================================================
+
+All screens must now be powered only by real database queries.
+
+Every user-facing value must come from the authenticated user's real records.
+
+Every admin-facing value must come from real database records.
+
+No hardcoded sample users such as Alex Morgan, Leo Lewood, etc. should appear unless they are truly stored in the database.
+
+==================================================
+3. FIX BOT APPROVAL FLOW
+==================================================
+
+Current issue:
+When an admin approves a bot request, the user does not actually receive the bot correctly.
+
+Fix the full flow so that:
+
+- when a bot request is approved in admin
+- the correct database records are created or updated
+- the approved bot becomes visible to the correct user
+- the user sees it in My Bots
+- the user sees the correct ownership state in marketplace
+- dashboard active bot count updates correctly
+- bot access history updates correctly
+- a real notification is created for that user
+
+Make sure approval creates the real ownership/access relation required by the app.
+
+==================================================
+4. FIX USER-SPECIFIC DATA CONSISTENCY
+==================================================
+
+Each account must only see its own data.
+
+That includes:
+- owned bots
+- bot access requests
+- notifications
+- dashboard stats
+- activity
+- withdrawals
+- histories
+
+No shared global state.
+No cross-account data leakage.
+
+==================================================
+5. FIX NOTIFICATIONS
+==================================================
+
+Notifications are currently unstable:
+- they appear/disappear incorrectly
+- they only come back after extra actions
+
+Fix notification fetching and state handling so that:
+- notifications are loaded from the database reliably
+- they persist correctly
+- they do not randomly disappear
+- they update immediately after relevant actions
+- unread count stays in sync
+- no fake notifications remain
+
+==================================================
+6. FIX HISTORIES
+==================================================
+
+All histories must become real and stable:
+
+- withdrawal history
+- bot access history
+- recent activity
+- admin activity log
+
+Requirements:
+- show only real records from database
+- ordered correctly
+- no duplicate fake rows
+- no mixed mock history
+- update correctly after actions
+
+==================================================
+7. FIX ADMIN PANELS
+==================================================
+
+The admin side must also use only real data.
+
+Admin must see only real:
+- users
+- bot requests
+- withdrawals
+- deletion requests
+- notifications
+- activity log
+- platform stats
+
+Remove all fake admin sample rows and mock counters.
+
+If there is no data, show empty state or zero state.
+
+==================================================
+8. REMOVE ALL FAKE COUNTERS / STATS
+==================================================
+
+Remove all hardcoded counters such as:
+- active bots
+- pending requests
+- total users
+- notifications today
+- withdrawal counts
+- platform summary values
+
+Recompute them from real database data only.
+
+==================================================
+9. FIX FRONTEND STATE / REFRESH
+==================================================
+
+Audit the frontend state management.
+
+Current symptoms suggest stale local state, broken cache, or fallback mock state.
+
+Fix:
+- refetch after mutations
+- refresh dependent screens after approval/rejection/actions
+- remove stale mock arrays
+- keep frontend state consistent with database state
+
+Make sure key actions immediately reflect in the UI:
+- bot approval
+- bot rejection
+- notification creation
+- withdrawal actions
+- deletion requests
+- access level changes
+
+==================================================
+10. EMPTY STATE INSTEAD OF FAKE DATA
+==================================================
+
+If a user has:
+- no bots
+- no notifications
+- no activity
+- no withdrawals
+
+show a proper clean empty state.
+
+Never inject fake example rows to make the UI feel populated.
+
+==================================================
+11. VERIFY ALL IMPORTANT FLOWS
+==================================================
+
+After cleanup, verify these flows end-to-end:
+
+USER SIDE:
+- create account
+- login
+- request bot access
+- see pending request
+- receive approval
+- see owned bot
+- receive notification
+- see correct dashboard updates
+- see correct histories
+
+ADMIN SIDE:
+- review bot request
+- approve bot request
+- reject bot request
+- review withdrawals
+- review deletion requests
+- send notification
+- see real activity log
+
+==================================================
+12. FINAL GOAL
+==================================================
+
+Tradeo must stop behaving like a fake/demo hybrid.
+
+It must now behave like a real SaaS product with:
+- only real database-driven data
+- no mixed mock data
+- stable user-specific state
+- stable admin state
+- working approval flows
+- working notifications
+- working histories
+- proper empty states instead of fake content
