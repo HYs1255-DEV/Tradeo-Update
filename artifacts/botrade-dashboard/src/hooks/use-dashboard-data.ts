@@ -341,7 +341,44 @@ export function useActivityLog() {
 export function useAdminStats() {
   return useQuery({
     queryKey: ["admin-stats"],
-    queryFn: () => api<{ notificationsToday: number }>("/admin/stats"),
+    queryFn: () => api<{
+      notificationsToday: number;
+      totalCapital: number;
+      totalPnl: number;
+      activeInstances: number;
+      pausedInstances: number;
+      totalInstances: number;
+    }>("/admin/stats"),
+  });
+}
+
+export function useAdminBotInstances() {
+  return useQuery({
+    queryKey: ["admin-bot-instances"],
+    queryFn: () => api<any[]>("/admin/bot-instances"),
+  });
+}
+
+export function useUpdateAdminBotInstance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...data }: { id: string; status?: string; adminNote?: string; capitalAdjustment?: number; pnlAdjustment?: number }) =>
+      api(`/admin/bot-instances/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-bot-instances"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["bot-portfolio"] });
+    },
+  });
+}
+
+export function useInstanceEvents(instanceId: string | null) {
+  return useQuery({
+    queryKey: ["instance-events", instanceId],
+    queryFn: () => api<any[]>(`/bot-instances/${instanceId}/events`),
+    enabled: !!instanceId,
   });
 }
 

@@ -78,6 +78,7 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - `/admin/deletions` — Review account deletion requests
 - `/admin/notifications-center` — Send notifications to all users or individual accounts
 - `/admin/activity-log` — Full audit trail of admin actions
+- `/admin/bot-instances` — Admin view of all bot instances across all users with status/capital/P&L controls, edit modal with delta adjustments
 - `/admin/settings` — Platform settings, security config, notification preferences
 
 **Key files**:

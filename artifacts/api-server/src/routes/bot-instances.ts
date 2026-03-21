@@ -1,27 +1,120 @@
 import { Router } from "express";
-import { db, botInstancesTable, userProfilesTable, notificationsTable } from "@workspace/db";
+import { db, botInstancesTable, userProfilesTable, notificationsTable, botInstanceEventsTable, botsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
+import { simulateInstance, buildChartData } from "../lib/bot-simulation";
 
 const botInstancesRouter = Router();
 
-function generateChartData(instanceId: number, investedAmount: number, currentValue: number) {
-  const patterns = [
-    [0, 0.2, 0.45, 0.3, 0.6, 0.75, 1],
-    [0, -0.1, 0.15, 0.1, 0.4, 0.6, 1],
-    [0, 0.3, 0.25, 0.5, 0.45, 0.7, 1],
-  ];
-  const seed = instanceId % patterns.length;
-  const diff = currentValue - investedAmount;
-  const days = ["M", "T", "W", "T", "F", "S", "S"];
-  return patterns[seed].map((m, i) => ({
-    t: days[i],
-    v: Math.round(investedAmount + diff * m),
-  }));
+async function logEvent(instanceId: number, userId: number, eventType: string, description: string, metadata?: object) {
+  await db.insert(botInstanceEventsTable).values({
+    instanceId,
+    userId,
+    eventType,
+    description,
+    metadata: metadata ? JSON.stringify(metadata) : null,
+  });
 }
 
-function formatGroup(instances: (typeof botInstancesTable.$inferSelect)[]) {
+async function runSimulationIfActive(inst: typeof botInstancesTable.$inferSelect) {
+  if (inst.status !== "Active") return null;
+  const capital = parseFloat(String(inst.investedAmount));
+  if (capital <= 0) return null;
+
+  // Fetch bot strategy for reference win rate
+  let botWinRate = inst.winRate;
+  if (inst.botStrategyId) {
+    const bots = await db.select({ winRate: botsTable.winRate }).from(botsTable).where(eq(botsTable.id, inst.botStrategyId));
+    if (bots[0]) botWinRate = bots[0].winRate;
+  }
+
+  const simResult = simulateInstance({
+    instanceId: inst.id,
+    capital,
+    riskLevel: inst.riskLevel,
+    startedAt: inst.startedAt ?? inst.createdAt,
+    lastExecutionAt: inst.lastExecutionAt,
+    currentRealizedPnl: parseFloat(String(inst.realizedPnl)),
+    currentTotalTrades: inst.totalTrades,
+    currentWinRate: inst.winRate,
+    botWinRateRef: botWinRate,
+  });
+
+  const newRealizedPnl = simResult.realizedPnl;
+  const newTotalPnl = newRealizedPnl + simResult.unrealizedPnl;
+  const newCurrentValue = capital + newTotalPnl;
+  const newProfitPct = capital > 0 ? parseFloat(((newRealizedPnl / capital) * 100).toFixed(2)) : 0;
+
+  const updates: Partial<typeof botInstancesTable.$inferSelect> = {
+    realizedPnl: String(newRealizedPnl) as any,
+    unrealizedPnl: String(simResult.unrealizedPnl) as any,
+    profit: String(newRealizedPnl) as any,
+    profitPct: String(newProfitPct) as any,
+    currentValue: String(Math.max(0, newCurrentValue)) as any,
+    totalTrades: simResult.totalTrades,
+    openPositions: simResult.openPositions,
+    closedPositions: simResult.closedPositions,
+    winRate: simResult.winRate,
+    lastExecutionAt: simResult.lastExecutionAt,
+    lastActivity: new Date().toISOString().split("T")[0],
+    updatedAt: new Date(),
+  };
+
+  if (simResult.bestTrade !== null) updates.bestTrade = String(simResult.bestTrade) as any;
+  if (simResult.worstTrade !== null) updates.worstTrade = String(simResult.worstTrade) as any;
+
+  await db.update(botInstancesTable).set(updates).where(eq(botInstancesTable.id, inst.id));
+  return { ...inst, ...updates, realizedPnl: String(newRealizedPnl) };
+}
+
+function formatInstance(inst: typeof botInstancesTable.$inferSelect) {
+  const capital = parseFloat(String(inst.investedAmount));
+  const realizedPnl = parseFloat(String(inst.realizedPnl));
+  const unrealizedPnl = parseFloat(String(inst.unrealizedPnl));
+  const currentValue = parseFloat(String(inst.currentValue));
+  const profit = parseFloat(String(inst.profit));
+  const profitPct = parseFloat(String(inst.profitPct));
+
+  return {
+    instanceId: String(inst.id),
+    instanceNumber: inst.instanceNumber,
+    status: inst.status,
+    capital,
+    lockedCapital: parseFloat(String(inst.lockedCapital)),
+    currentValue: Math.max(0, currentValue),
+    realizedPnl,
+    unrealizedPnl,
+    totalPnl: realizedPnl + unrealizedPnl,
+    profit,
+    profitPercent: profitPct,
+    winRate: inst.winRate,
+    totalTrades: inst.totalTrades,
+    openPositions: inst.openPositions,
+    closedPositions: inst.closedPositions,
+    bestTrade: inst.bestTrade ? parseFloat(String(inst.bestTrade)) : null,
+    worstTrade: inst.worstTrade ? parseFloat(String(inst.worstTrade)) : null,
+    entryDate: inst.entryDate,
+    lastActivity: inst.lastActivity ?? "—",
+    startedAt: inst.startedAt?.toISOString() ?? null,
+    lastExecutionAt: inst.lastExecutionAt?.toISOString() ?? null,
+    adminNote: inst.adminNote ?? null,
+    // Backwards-compatible aliases
+    investedAmount: capital,
+    chartData: buildChartData(inst.id, inst.startedAt ?? inst.createdAt, capital, realizedPnl, inst.riskLevel),
+  };
+}
+
+function formatGroup(instances: typeof botInstancesTable.$inferSelect[]) {
   const first = instances[0];
+  const formatted = instances.sort((a, b) => a.instanceNumber - b.instanceNumber).map(formatInstance);
+
+  const totalCapital = formatted.reduce((s, i) => s + i.capital, 0);
+  const totalRealizedPnl = formatted.reduce((s, i) => s + i.realizedPnl, 0);
+  const totalUnrealizedPnl = formatted.reduce((s, i) => s + i.unrealizedPnl, 0);
+  const activeCount = formatted.filter(i => i.status === "Active").length;
+  const pausedCount = formatted.filter(i => i.status === "Paused").length;
+  const avgWinRate = formatted.length > 0 ? Math.round(formatted.reduce((s, i) => s + i.winRate, 0) / formatted.length) : 0;
+
   return {
     id: first.groupId,
     name: first.botName,
@@ -29,25 +122,17 @@ function formatGroup(instances: (typeof botInstancesTable.$inferSelect)[]) {
     strategyType: first.strategyType,
     riskLevel: first.riskLevel,
     description: first.description ?? "",
-    instances: instances
-      .sort((a, b) => a.instanceNumber - b.instanceNumber)
-      .map(inst => ({
-        instanceId: String(inst.id),
-        instanceNumber: inst.instanceNumber,
-        investedAmount: parseFloat(String(inst.investedAmount)),
-        currentValue: parseFloat(String(inst.currentValue)),
-        profit: parseFloat(String(inst.profit)),
-        profitPercent: parseFloat(String(inst.profitPct)),
-        winRate: inst.winRate,
-        status: inst.status,
-        entryDate: inst.entryDate,
-        lastActivity: inst.lastActivity ?? "—",
-        chartData: generateChartData(
-          inst.id,
-          parseFloat(String(inst.investedAmount)),
-          parseFloat(String(inst.currentValue))
-        ),
-      })),
+    botStrategyId: first.botStrategyId,
+    // Aggregate stats
+    totalInstances: formatted.length,
+    activeCount,
+    pausedCount,
+    totalCapital,
+    totalRealizedPnl,
+    totalUnrealizedPnl,
+    totalPnl: totalRealizedPnl + totalUnrealizedPnl,
+    avgWinRate,
+    instances: formatted,
   };
 }
 
@@ -57,13 +142,50 @@ botInstancesRouter.get("/", requireAuth, async (req, res) => {
     const userId = (req as any).user.id;
     const instances = await db.select().from(botInstancesTable).where(eq(botInstancesTable.userId, userId));
 
-    const groupMap: Record<string, typeof instances> = {};
+    // Run simulation for each active instance
     for (const inst of instances) {
+      if (inst.status === "Active") {
+        await runSimulationIfActive(inst);
+      }
+    }
+
+    // Re-fetch updated instances
+    const updated = await db.select().from(botInstancesTable).where(eq(botInstancesTable.userId, userId));
+
+    const groupMap: Record<string, typeof updated> = {};
+    for (const inst of updated) {
       if (!groupMap[inst.groupId]) groupMap[inst.groupId] = [];
       groupMap[inst.groupId].push(inst);
     }
 
     res.json(Object.values(groupMap).map(insts => formatGroup(insts)));
+  } catch (err) {
+    console.error("bot-instances GET error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /bot-instances/:id/events — activity timeline for one instance
+botInstancesRouter.get("/:id/events", requireAuth, async (req, res) => {
+  try {
+    const userId = (req as any).user.id;
+    const instId = parseInt(req.params.id);
+
+    // Verify ownership
+    const rows = await db.select().from(botInstancesTable).where(and(eq(botInstancesTable.id, instId), eq(botInstancesTable.userId, userId)));
+    if (!rows[0]) return res.status(404).json({ error: "Instance not found" });
+
+    const events = await db.select().from(botInstanceEventsTable)
+      .where(eq(botInstanceEventsTable.instanceId, instId));
+
+    res.json(events.map(e => ({
+      id: String(e.id),
+      eventType: e.eventType,
+      description: e.description,
+      metadata: e.metadata ? JSON.parse(e.metadata) : null,
+      createdAt: e.createdAt.toISOString(),
+      date: e.createdAt.toISOString().split("T")[0],
+    })).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   } catch {
     res.status(500).json({ error: "Server error" });
   }
@@ -80,11 +202,33 @@ botInstancesRouter.patch("/:id/status", requireAuth, async (req, res) => {
     if (!rows[0]) return res.status(404).json({ error: "Instance not found" });
 
     const current = rows[0];
+    if (current.status === "Locked" || current.status === "Closed") {
+      return res.status(400).json({ error: `Cannot toggle a ${current.status} instance` });
+    }
+
     const newStatus = current.status === "Active" ? "Paused" : "Active";
     const today = new Date().toISOString().split("T")[0];
+    const now = new Date();
 
-    await db.update(botInstancesTable).set({ status: newStatus, lastActivity: today, updatedAt: new Date() })
-      .where(eq(botInstancesTable.id, instId));
+    const statusUpdate: any = {
+      status: newStatus,
+      lastActivity: today,
+      updatedAt: now,
+    };
+    if (newStatus === "Paused") statusUpdate.pausedAt = now;
+    if (newStatus === "Active") {
+      statusUpdate.pausedAt = null;
+      if (!current.startedAt) statusUpdate.startedAt = now;
+    }
+
+    await db.update(botInstancesTable).set(statusUpdate).where(eq(botInstancesTable.id, instId));
+
+    await logEvent(instId, userId,
+      newStatus === "Paused" ? "paused" : "resumed",
+      newStatus === "Paused"
+        ? `Instance #${current.instanceNumber} paused by user.`
+        : `Instance #${current.instanceNumber} resumed by user.`
+    );
 
     res.json({ success: true, status: newStatus });
   } catch {
@@ -92,7 +236,7 @@ botInstancesRouter.patch("/:id/status", requireAuth, async (req, res) => {
   }
 });
 
-// PATCH /bot-instances/:id/funds — add funds (deducts from user balance)
+// PATCH /bot-instances/:id/funds — add funds
 botInstancesRouter.patch("/:id/funds", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
@@ -105,10 +249,11 @@ botInstancesRouter.patch("/:id/funds", requireAuth, async (req, res) => {
       .where(and(eq(botInstancesTable.id, instId), eq(botInstancesTable.userId, userId)));
     if (!rows[0]) return res.status(404).json({ error: "Instance not found" });
 
+    if (rows[0].status === "Closed") return res.status(400).json({ error: "Cannot add funds to a closed instance" });
+
     const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, userId));
     const profile = profiles[0];
     const balance = profile ? parseFloat(String(profile.balance)) : 0;
-
     if (balance < amount) {
       return res.status(400).json({ error: `Insufficient balance. Available: $${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}` });
     }
@@ -116,8 +261,8 @@ botInstancesRouter.patch("/:id/funds", requireAuth, async (req, res) => {
     const inst = rows[0];
     const newInvested = parseFloat(String(inst.investedAmount)) + amount;
     const newValue = parseFloat(String(inst.currentValue)) + amount;
-    const newProfit = parseFloat(String(inst.profit));
-    const newProfitPct = newInvested > 0 ? parseFloat(((newProfit / newInvested) * 100).toFixed(2)) : 0;
+    const realizedPnl = parseFloat(String(inst.realizedPnl));
+    const newProfitPct = newInvested > 0 ? parseFloat(((realizedPnl / newInvested) * 100).toFixed(2)) : 0;
     const today = new Date().toISOString().split("T")[0];
 
     await db.update(botInstancesTable).set({
@@ -139,13 +284,15 @@ botInstancesRouter.patch("/:id/funds", requireAuth, async (req, res) => {
       read: false,
     });
 
+    await logEvent(instId, userId, "funds_added", `$${amount.toLocaleString()} added to capital. New total: $${newInvested.toLocaleString()}.`, { amount, newInvested });
+
     res.json({ success: true, newInvested, newValue, newBalance });
   } catch {
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// DELETE /bot-instances/:id — withdraw and close instance (returns value to user balance)
+// DELETE /bot-instances/:id — close instance, return capital to balance
 botInstancesRouter.delete("/:id", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
@@ -158,7 +305,6 @@ botInstancesRouter.delete("/:id", requireAuth, async (req, res) => {
     const inst = rows[0];
     const returnValue = parseFloat(String(inst.currentValue));
 
-    // Return value to user balance
     const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, userId));
     const profile = profiles[0];
     const balance = profile ? parseFloat(String(profile.balance)) : 0;
@@ -167,7 +313,14 @@ botInstancesRouter.delete("/:id", requireAuth, async (req, res) => {
     await db.update(userProfilesTable).set({ balance: String(newBalance), updatedAt: new Date() })
       .where(eq(userProfilesTable.userId, userId));
 
-    await db.delete(botInstancesTable).where(eq(botInstancesTable.id, instId));
+    await db.update(botInstancesTable).set({
+      status: "Closed",
+      closedAt: new Date(),
+      lastActivity: new Date().toISOString().split("T")[0],
+      updatedAt: new Date(),
+    }).where(eq(botInstancesTable.id, instId));
+
+    await logEvent(instId, userId, "closed", `Instance #${inst.instanceNumber} closed. $${returnValue.toLocaleString()} returned to balance.`, { returnValue, newBalance });
 
     await db.insert(notificationsTable).values({
       userId,
@@ -182,7 +335,7 @@ botInstancesRouter.delete("/:id", requireAuth, async (req, res) => {
   }
 });
 
-// POST /bot-instances/:id/duplicate — create a new instance in the same group
+// POST /bot-instances/:id/duplicate — new instance in same group
 botInstancesRouter.post("/:id/duplicate", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
@@ -198,40 +351,50 @@ botInstancesRouter.post("/:id/duplicate", requireAuth, async (req, res) => {
     const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, userId));
     const profile = profiles[0];
     const balance = profile ? parseFloat(String(profile.balance)) : 0;
-
     if (balance < amount) {
       return res.status(400).json({ error: `Insufficient balance. Available: $${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}` });
     }
 
     const src = rows[0];
-    // Find max instance number in this group
     const groupInstances = await db.select().from(botInstancesTable)
       .where(and(eq(botInstancesTable.userId, userId), eq(botInstancesTable.groupId, src.groupId)));
     const nextNumber = Math.max(...groupInstances.map(i => i.instanceNumber)) + 1;
     const today = new Date().toISOString().split("T")[0];
+    const now = new Date();
 
     const inserted = await db.insert(botInstancesTable).values({
       userId,
       groupId: src.groupId,
       instanceNumber: nextNumber,
       botName: src.botName,
+      botStrategyId: src.botStrategyId,
       pair: src.pair,
       strategyType: src.strategyType,
       riskLevel: src.riskLevel,
       description: src.description,
       investedAmount: String(amount),
+      lockedCapital: "0",
       currentValue: String(amount),
       profit: "0",
       profitPct: "0",
+      realizedPnl: "0",
+      unrealizedPnl: "0",
       winRate: src.winRate,
+      totalTrades: 0,
+      openPositions: 0,
+      closedPositions: 0,
       status: "Active",
       entryDate: today,
       lastActivity: today,
+      startedAt: now,
+      lastExecutionAt: now,
     }).returning();
 
     const newBalance = parseFloat((balance - amount).toFixed(2));
     await db.update(userProfilesTable).set({ balance: String(newBalance), updatedAt: new Date() })
       .where(eq(userProfilesTable.userId, userId));
+
+    await logEvent(inserted[0].id, userId, "created", `New instance #${nextNumber} created for ${src.botName} with $${amount.toLocaleString()} capital.`, { amount, instanceNumber: nextNumber });
 
     await db.insert(notificationsTable).values({
       userId,

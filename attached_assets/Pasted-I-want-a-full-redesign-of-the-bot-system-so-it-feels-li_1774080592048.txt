@@ -1,0 +1,346 @@
+I want a full redesign of the bot system so it feels like a real managed trading platform, with much more detail, much better realism, and full admin control.
+
+Important rule:
+Do NOT make it fake-looking or inconsistent. Build it as a credible managed strategy / paper-trading style system with clear internal logic, persistent database states, and realistic admin controls.
+
+==================================================
+1. CORE PRODUCT DIRECTION
+==================================================
+
+I want the bot system to feel like each bot is truly alive and operating, with rich data, realistic states, and deep visibility.
+
+But the system must remain logically correct:
+- no fake instant numbers disconnected from database
+- no random stats that reset after refresh
+- no misleading ownership/access behavior
+- all data must persist correctly
+- all user data must remain isolated by account
+
+I want a more advanced bot architecture:
+- Bot = strategy
+- Instance = one capital deployment under that strategy
+- A user can own access to a bot strategy
+- A user can create multiple instances of a bot strategy
+- Each instance has its own status, capital, P&L, and history
+
+==================================================
+2. DATABASE / DOMAIN MODEL
+==================================================
+
+Refactor the system around these entities if not already done:
+
+- users
+- bot_strategies
+- user_bot_access
+- bot_access_requests
+- payment_requests
+- bot_instances
+- bot_instance_events
+- bot_instance_daily_stats
+- bot_trades
+- wallet_balances
+- withdrawal_requests
+- notifications
+- admin_actions
+
+Bot strategy:
+- id
+- name
+- pair
+- category
+- risk_level
+- description
+- avg_return
+- win_rate_reference
+- min_deposit
+- monthly_price
+- vip_only
+- active
+- created_at
+
+User bot access:
+- user_id
+- bot_strategy_id
+- access_status
+- approved_at
+- approved_by
+- payment_confirmed_at
+- last_payment_request_id
+
+Bot instance:
+- id
+- user_id
+- bot_strategy_id
+- instance_number
+- status (draft, pending_activation, active, paused, locked, closing, closed, archived)
+- allocated_capital
+- locked_capital
+- available_capital
+- realized_pnl
+- unrealized_pnl
+- total_pnl
+- win_rate
+- total_trades
+- open_positions
+- closed_positions
+- best_trade
+- worst_trade
+- started_at
+- paused_at
+- closed_at
+- last_execution_at
+- created_at
+- updated_at
+
+Bot trade:
+- instance_id
+- side
+- entry_price
+- exit_price
+- quantity
+- pnl
+- fee
+- status
+- opened_at
+- closed_at
+
+Bot instance events:
+- create instance
+- add capital
+- remove capital
+- pause
+- resume
+- lock
+- unlock
+- close
+- admin adjustment
+- trade opened
+- trade closed
+- payout transferred
+- error / incident
+
+==================================================
+3. BOT ACCESS / INSTANCE LOGIC
+==================================================
+
+Bot strategy ownership and bot instances must be separated.
+
+Flow:
+A. Access request
+- user requests access to strategy
+- admin reviews
+- if approved -> waiting payment
+- payment instructions sent
+- payment confirmed by admin
+- only then access is granted
+
+B. Instance creation
+- only possible if strategy access is already granted
+- creating an instance must NOT happen from My Bots directly anymore if that causes confusion
+- instance creation should happen from marketplace or from a unified allocation flow
+- user chooses capital amount
+- user must confirm with current password before finalizing
+- balance must be sufficient
+- if balance is insufficient, block the action
+- on success:
+  - reduce available wallet balance
+  - create instance
+  - log event
+  - create user notification
+  - create admin activity log
+
+C. Instance lifecycle
+Admin and/or user (depending on permissions) can:
+- pause instance
+- resume instance
+- request close
+- close instance
+- add capital
+- reduce capital if rules allow
+- lock instance
+- unlock instance
+
+==================================================
+4. REALISTIC BOT DISPLAY
+==================================================
+
+I want every bot instance and strategy to feel much more detailed.
+
+For each bot strategy in marketplace:
+- name
+- pair
+- category
+- risk badge
+- short description
+- average return
+- reference win rate
+- minimum deposit
+- monthly subscription
+- access state (not owned / pending / owned / vip only)
+- instance summary if already owned:
+  - total instances
+  - active count
+  - paused count
+
+For each strategy in My Bots:
+- strategy card with:
+  - total instances
+  - active instances
+  - paused instances
+  - total allocated capital
+  - total P&L
+  - average win rate across instances
+  - overall status
+
+For each instance detail view:
+- instance id / number
+- status
+- created date
+- activation date
+- last execution date
+- capital allocated
+- locked capital
+- free capital
+- realized pnl
+- unrealized pnl
+- total pnl
+- win rate
+- total trades
+- open positions
+- closed positions
+- best trade
+- worst trade
+- small performance chart
+- recent activity timeline
+- recent trades list
+- admin notes if allowed
+- event history
+
+==================================================
+5. BOT ENGINE / REALISTIC SIMULATION
+==================================================
+
+I want a deeper simulated managed-trading engine.
+
+Do not make random fake numbers disconnected from logic.
+Implement a lightweight internal simulation model so each active instance can evolve coherently.
+
+For active instances:
+- generate trade cycles over time
+- update last_execution_at
+- update unrealized and realized pnl coherently
+- update total trades
+- update win rate
+- update recent activity
+- update instance daily stats
+
+Need realistic constraints:
+- low risk bots trade less aggressively
+- high risk bots have larger pnl swings
+- paused bots do not progress
+- closed bots do not progress
+- no progress if capital = 0
+- pnl should scale with allocated capital and bot profile
+- make progression believable, not absurd
+
+Important:
+If you do not implement a scheduler yet, at least structure the logic so it can be triggered safely and persistently later.
+
+==================================================
+6. ADMIN CONTROL SYSTEM
+==================================================
+
+I want a truly powerful admin control panel for bots.
+
+Admin must be able to:
+- review access requests
+- approve / reject access
+- generate payment instructions
+- confirm payment
+- grant bot strategy access only after payment confirmed
+- create notification to user
+- view all instances by user
+- pause / resume any instance
+- lock / unlock any instance
+- force-close any instance
+- manually adjust capital
+- manually adjust pnl
+- manually log an incident
+- add internal note
+- see all events and audit trail
+- filter by user / bot / status / payment / vip
+
+Also add:
+- instance management view in admin
+- per-user portfolio view
+- per-bot strategy summary
+- total platform capital by bot
+- total platform P&L
+- total active instances
+- total paused instances
+
+==================================================
+7. DASHBOARD IMPROVEMENTS
+==================================================
+
+Remove vague fake labels.
+
+Dashboard should show only meaningful derived stats:
+- Total Balance = available wallet balance
+- Active Bots = active instances count
+- Total Profit = cumulative realized pnl
+- Win Rate = weighted average from actual user instances
+- Access Level = real user role (standard / vip / admin)
+- Active Trading Bots section = only real user-owned strategies with active instances
+- Recent Activity = only real activity events from database
+
+No fake “+12% from last month” or “+4.2% this week” unless this is calculated from real stored data.
+
+==================================================
+8. UI / UX REQUIREMENTS
+==================================================
+
+I want it to be more premium and more believable, but still simple and readable.
+
+Requirements:
+- cleaner hierarchy
+- better spacing
+- more legible cards
+- strategy-level summary + instance-level detail
+- good empty states
+- clear status badges
+- no clutter
+- keep the private premium dark UI style
+- smoother modal interactions
+- stronger logic between marketplace and my bots
+
+The current issue:
+Marketplace and My Bots still don’t feel fully coherent.
+I want them to feel like two parts of the same system:
+- Marketplace = get access / request new instance
+- My Bots = manage owned strategies and active instances
+
+==================================================
+9. NON-NEGOTIABLE RULES
+==================================================
+
+- No fake frontend-only states
+- No granting bot before payment confirmation
+- No instance creation if user has insufficient balance
+- No mixing user data between accounts
+- Everything must persist after refresh
+- All admin actions must be logged
+- Deleted / banned / inactive users must remain isolated
+- VIP-only bots must stay restricted properly
+
+==================================================
+10. DELIVERABLE
+==================================================
+
+After implementation, provide:
+1. summary of new bot architecture
+2. summary of access / payment / ownership logic
+3. summary of instance lifecycle
+4. list of changed files
+5. list of database schema changes
+6. list of remaining limitations if any

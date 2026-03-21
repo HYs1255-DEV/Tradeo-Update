@@ -13,6 +13,7 @@ export const botsTable = pgTable("bots", {
   description: text("description").notNull().default(""),
   category: text("category").notNull().default("General"),
   vipOnly: boolean("vip_only").notNull().default(false),
+  active: boolean("active").notNull().default(true),
 });
 
 export type Bot = typeof botsTable.$inferSelect;

@@ -31,3 +31,5 @@ export * from "./deletion-requests";
 export * from "./payment-requests";
 export * from "./transactions";
 export * from "./admin-notifications";
+export * from "./user-bot-access";
+export * from "./bot-instance-events";

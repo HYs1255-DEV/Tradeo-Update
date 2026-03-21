@@ -1,8 +1,8 @@
 import { motion } from "framer-motion";
-import { useAdminUsers, useAllWithdrawals, useAllBotRequests, useDeletionRequests, useAdminStats } from "@/hooks/use-dashboard-data";
+import { useAdminUsers, useAllWithdrawals, useAllBotRequests, useDeletionRequests, useAdminStats, useAdminBotInstances } from "@/hooks/use-dashboard-data";
 import { Card } from "@/components/ui/core";
 import { Link } from "wouter";
-import { Users, ArrowDownCircle, Bot, Trash2, ShieldAlert, Bell, Activity, Settings, TrendingUp, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Users, ArrowDownCircle, Bot, Trash2, ShieldAlert, Bell, Activity, Settings, TrendingUp, Clock, CheckCircle, XCircle, Layers } from "lucide-react";
 
 const cv = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.07 } } };
 const iv = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } } };
@@ -13,6 +13,7 @@ export default function AdminDashboard() {
   const { data: botRequests } = useAllBotRequests();
   const { data: deletions } = useDeletionRequests();
   const { data: adminStats } = useAdminStats();
+  const { data: botInstances } = useAdminBotInstances();
 
   const totalUsers = users?.length || 0;
   const activeUsers = users?.filter(u => u.status === "Active" || u.status === "VIP").length || 0;
@@ -22,10 +23,12 @@ export default function AdminDashboard() {
   const pendingDeletions = deletions?.filter(d => d.status === "Pending").length || 0;
   const totalWithdrawalAmount = withdrawals?.filter(w => w.status === "Pending").reduce((sum, w) => sum + w.amount, 0) || 0;
 
+  const activeInstanceCount = adminStats?.activeInstances ?? botInstances?.filter((i: any) => i.status === "Active").length ?? 0;
+
   const statCards = [
     { label: "Total Users", value: totalUsers, icon: <Users size={18} />, color: "text-blue-400", bg: "bg-blue-500/10" },
     { label: "Active Users", value: activeUsers, icon: <TrendingUp size={18} />, color: "text-green-400", bg: "bg-green-500/10" },
-    { label: "Active Bots", value: activeBots, icon: <Bot size={18} />, color: "text-primary", bg: "bg-primary/10" },
+    { label: "Active Instances", value: activeInstanceCount, icon: <Layers size={18} />, color: "text-primary", bg: "bg-primary/10" },
     { label: "Pending Withdrawals", value: pendingWithdrawals, icon: <Clock size={18} />, color: "text-yellow-400", bg: "bg-yellow-500/10" },
     { label: "Pending Bot Requests", value: pendingBotRequests, icon: <ArrowDownCircle size={18} />, color: "text-orange-400", bg: "bg-orange-500/10" },
     { label: "Deletion Requests", value: pendingDeletions, icon: <Trash2 size={18} />, color: "text-red-400", bg: "bg-red-500/10" },
@@ -36,6 +39,7 @@ export default function AdminDashboard() {
   const quickActions = [
     { label: "Review Withdrawals", href: "/admin/withdrawals", icon: <ArrowDownCircle size={16} />, badge: pendingWithdrawals },
     { label: "Review Bot Requests", href: "/admin/bot-requests", icon: <Bot size={16} />, badge: pendingBotRequests },
+    { label: "Manage Bot Instances", href: "/admin/bot-instances", icon: <Layers size={16} />, badge: activeInstanceCount },
     { label: "Deletion Requests", href: "/admin/deletions", icon: <Trash2 size={16} />, badge: pendingDeletions },
     { label: "Send Notification", href: "/admin/notifications-center", icon: <Bell size={16} /> },
     { label: "Manage Users", href: "/admin/users", icon: <Users size={16} /> },
