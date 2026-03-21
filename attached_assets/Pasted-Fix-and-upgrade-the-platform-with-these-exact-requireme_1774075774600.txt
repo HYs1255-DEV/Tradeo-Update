@@ -1,0 +1,165 @@
+Fix and upgrade the platform with these exact requirements. Do not do a partial patch. I want the logic, database flow, persistence, and UI states fully corrected.
+
+==================================================
+1. FIX BOT ACCESS / PAYMENT LOGIC
+==================================================
+
+Current bug:
+Users receive the bot too early. Right now, as soon as the admin approves the bot request, the bot appears in My Bots / Dashboard, even before payment is confirmed. This is wrong.
+
+I want the bot access flow to be strictly separated into these states:
+
+- pending_review
+- approved_waiting_payment
+- payment_submitted
+- payment_confirmed
+- rejected
+- cancelled
+
+Rules:
+- When the user first requests a bot, status = pending_review
+- If admin approves the request, status becomes approved_waiting_payment
+- At this stage, the user should ONLY receive payment instructions / pending payment notification
+- The bot must NOT appear yet in:
+  - My Bots
+  - Dashboard
+  - Active Trading Bots
+  - owned bot counters
+  - active bot counters
+  - marketplace owned access state
+- Only when payment is marked as confirmed by admin should the status become payment_confirmed
+- Only then should the bot be actually granted to the user and appear in My Bots / Dashboard / counters
+
+Important:
+The UI and backend must both enforce this. No frontend-only fake state.
+
+Also:
+- update Bot Access History to clearly show payment-related statuses
+- update admin bot request panel to reflect the new state machine properly
+- update notifications so users are notified when:
+  - request is approved and waiting for payment
+  - payment instructions are generated
+  - payment is confirmed
+  - request is rejected
+
+==================================================
+2. FIX ACCOUNT DELETION SO IT REALLY WORKS
+==================================================
+
+Current bug:
+Deletion request does not fully persist / does not really disable the account.
+
+I want a real deletion / ban-like workflow.
+
+User side:
+- user submits deletion request
+- request is saved in database
+- if a pending deletion request exists, the user cannot submit another one
+- after refresh, the pending state must still be shown
+- the “request deletion” button must stay disabled while pending
+- the pending message must persist from database state, not local component state
+
+Admin side:
+- admin can approve deletion
+- admin can reject deletion
+- admin must provide an admin note when approving or rejecting
+
+When admin approves deletion:
+- deactivate the account immediately
+- invalidate current session / force logout
+- store the admin note
+- mark the account as deleted/banned/closed in database
+- remove access to the account
+- user must no longer be able to login to that old account
+
+At login:
+- if user tries to login to a deleted/banned/closed account, deny login
+- show a clear message like:
+  “This account has been closed by administration.”
+- also display the admin note below the message
+
+Re-register with same email:
+- I want to allow creating a new account with the same email after deletion
+- this must create a completely new account/session with fresh empty data
+- it must NOT restore the deleted account
+- it must NOT reconnect old user data
+- the deleted account should remain archived in database for history, but inaccessible
+
+==================================================
+3. ADD 3 NEW BOTS TO MARKETPLACE
+==================================================
+
+Add 3 new bots to the marketplace with full support across the whole platform:
+- marketplace card
+- request access flow
+- admin request review
+- payment flow
+- history
+- notifications
+- access granting only after payment confirmation
+- owned counters
+- My Bots integration
+
+Add these 3 bots:
+1. VoltaEdge
+   - Pair: SOL/USDT
+   - Type: Momentum breakout
+   - Avg return: +6.9%
+   - Win rate: 67%
+   - Min deposit: $1,500
+   - Risk: Medium
+
+2. TitanFlow
+   - Pair: BTC/USDT
+   - Type: Multi-timeframe trend engine
+   - Avg return: +8.7%
+   - Win rate: 71%
+   - Min deposit: $2,500
+   - Risk: Medium
+
+3. NovaGrid X
+   - Pair: ETH/USDT
+   - Type: Adaptive smart grid
+   - Avg return: +5.4%
+   - Win rate: 64%
+   - Min deposit: $1,000
+   - Risk: Low
+
+Make them visually polished and fully integrated like the other bots, not hardcoded placeholders.
+
+==================================================
+4. PERSISTENCE / DATABASE / SYNC REQUIREMENTS
+==================================================
+
+Make sure all of this is database-driven and persists after refresh.
+
+Must persist correctly:
+- bot request statuses
+- pending payment states
+- confirmed payment states
+- deletion request status
+- deleted account status
+- admin notes
+- user notifications
+- bot ownership only after payment confirmation
+
+Fix any stale UI cache / hydration / role-sync issues if needed.
+
+==================================================
+5. CLEAN UI / NO FAKE STATES
+==================================================
+
+Remove any fake “instant access” UI behavior.
+Do not simulate ownership before payment confirmation.
+Do not show deletion request as resettable after refresh.
+Do not use fake local state for critical account logic.
+
+==================================================
+6. DELIVERABLE
+==================================================
+
+After implementing, also provide:
+- a short summary of the new bot payment state machine
+- a short summary of the new account deletion flow
+- a list of changed files
+- any database migrations / schema changes required

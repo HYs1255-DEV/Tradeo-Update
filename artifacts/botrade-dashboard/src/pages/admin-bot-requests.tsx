@@ -56,10 +56,20 @@ export default function AdminBotRequests() {
 
   const paymentRequestIds = new Set((payments || []).map(p => p.botRequestId));
 
-  const handleApprove = (id: string, status: "Approved" | "Rejected") => {
+  const handleApprove = (id: string, status: "AwaitingPayment" | "Rejected") => {
+    const label = status === "AwaitingPayment" ? "Approved — Awaiting Payment" : "Rejected";
     updateStatus.mutate({ id, status, adminNote: adminNote[id] }, {
       onSuccess: () => {
-        toast({ title: `Request ${status}`, description: `Request has been ${status.toLowerCase()}.` });
+        toast({ title: label, description: status === "AwaitingPayment" ? "User will be notified to await payment instructions." : "Request has been rejected." });
+        setNoteOpen(null);
+      }
+    });
+  };
+
+  const handleConfirmPayment = (id: string) => {
+    updateStatus.mutate({ id, status: "Approved", adminNote: adminNote[id] }, {
+      onSuccess: () => {
+        toast({ title: "Payment Confirmed — Bot Activated", description: "Bot access has been granted to the user." });
         setNoteOpen(null);
       }
     });
@@ -93,8 +103,8 @@ export default function AdminBotRequests() {
   };
 
   const pendingCount = (requests || []).filter(r => r.status === "Pending").length;
+  const awaitingPaymentCount = (requests || []).filter(r => r.status === "AwaitingPayment").length;
   const approvedCount = (requests || []).filter(r => r.status === "Approved").length;
-  const awaitingPaymentCount = (payments || []).filter(p => p.status === "AwaitingPayment").length;
 
   return (
     <motion.div variants={cv} initial="hidden" animate="show" className="space-y-8 pb-12 max-w-7xl mx-auto">
@@ -141,8 +151,10 @@ export default function AdminBotRequests() {
         {tab === "requests" && (
           <>
             <div className="flex gap-2 flex-wrap">
-              {["All", "Pending", "Approved", "Rejected"].map(s => (
-                <button key={s} onClick={() => setFilterStatus(s)} className={cn("px-3 py-2 rounded-lg text-xs font-medium transition-all", filterStatus === s ? "bg-primary text-white" : "bg-white/5 text-muted-foreground hover:text-white")}>{s}</button>
+              {["All", "Pending", "AwaitingPayment", "Approved", "Rejected"].map(s => (
+                <button key={s} onClick={() => setFilterStatus(s)} className={cn("px-3 py-2 rounded-lg text-xs font-medium transition-all", filterStatus === s ? "bg-primary text-white" : "bg-white/5 text-muted-foreground hover:text-white")}>
+                  {s === "AwaitingPayment" ? "Awaiting Payment" : s}
+                </button>
               ))}
             </div>
             <div className="flex gap-2">
@@ -178,7 +190,8 @@ export default function AdminBotRequests() {
                   ) : filteredRequests.map(r => {
                     const isInstance = r.requestType === "instance";
                     const hasPayment = paymentRequestIds.has(r.id);
-                    const canGeneratePayment = r.status === "Approved" && !isInstance && !hasPayment;
+                    const canGeneratePayment = r.status === "AwaitingPayment" && !isInstance && !hasPayment;
+                    const canConfirmPayment = r.status === "AwaitingPayment" && !isInstance;
 
                     return (
                       <>
@@ -206,9 +219,16 @@ export default function AdminBotRequests() {
                           </td>
                           <td className="px-5 py-4 text-muted-foreground text-xs">{r.requestDate}</td>
                           <td className="px-5 py-4">
-                            <Badge variant={r.status === "Approved" ? "success" : r.status === "Rejected" ? "destructive" : "pending"}>{r.status}</Badge>
-                            {hasPayment && (
-                              <span className="ml-1.5 text-[10px] text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded-full">Payment sent</span>
+                            <Badge variant={
+                              r.status === "Approved" ? "success" :
+                              r.status === "Rejected" ? "destructive" :
+                              r.status === "AwaitingPayment" ? "pending" : "pending"
+                            }>
+                              {r.status === "AwaitingPayment" ? "Awaiting Payment" :
+                               r.status === "Approved" ? "Payment Confirmed" : r.status}
+                            </Badge>
+                            {hasPayment && r.status === "AwaitingPayment" && (
+                              <span className="ml-1.5 text-[10px] text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded-full">Payment req. sent</span>
                             )}
                           </td>
                           <td className="px-5 py-4 text-muted-foreground text-xs">
@@ -220,10 +240,10 @@ export default function AdminBotRequests() {
                           </td>
                           <td className="px-5 py-4 text-muted-foreground text-xs max-w-[160px] italic">{r.adminNote || "—"}</td>
                           <td className="px-5 py-4">
-                            <div className="flex items-center justify-end gap-1">
+                            <div className="flex items-center justify-end gap-1 flex-wrap">
                               {r.status === "Pending" && (
                                 <>
-                                  <button onClick={() => handleApprove(r.id, "Approved")} className="p-1.5 rounded-lg bg-green-500/10 hover:bg-green-500/20 text-green-400 transition-colors" title="Approve"><Check size={14} /></button>
+                                  <button onClick={() => handleApprove(r.id, "AwaitingPayment")} className="p-1.5 rounded-lg bg-green-500/10 hover:bg-green-500/20 text-green-400 transition-colors" title="Approve — Awaiting Payment"><Check size={14} /></button>
                                   <button onClick={() => handleApprove(r.id, "Rejected")} className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors" title="Reject"><X size={14} /></button>
                                   <button onClick={() => setNoteOpen(noteOpen === r.id ? null : r.id)} className="p-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 transition-colors" title="Add note"><Info size={14} /></button>
                                 </>
@@ -236,8 +256,22 @@ export default function AdminBotRequests() {
                                   disabled={generatePayment.isPending}
                                 >
                                   <CreditCard size={11} />
-                                  Generate Payment
+                                  Send Payment
                                 </button>
+                              )}
+                              {canConfirmPayment && (
+                                <button
+                                  onClick={() => handleConfirmPayment(r.id)}
+                                  disabled={updateStatus.isPending}
+                                  className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-green-500/10 hover:bg-green-500/20 text-green-400 text-xs font-medium transition-colors border border-green-500/20 disabled:opacity-50"
+                                  title="Confirm Payment — Grant Bot Access"
+                                >
+                                  <CheckCircle2 size={11} />
+                                  Confirm Payment
+                                </button>
+                              )}
+                              {r.status === "AwaitingPayment" && (
+                                <button onClick={() => handleApprove(r.id, "Rejected")} className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors" title="Reject"><X size={14} /></button>
                               )}
                             </div>
                           </td>
@@ -247,8 +281,8 @@ export default function AdminBotRequests() {
                           <tr key={`note-${r.id}`}>
                             <td colSpan={8} className="px-5 pb-3">
                               <div className="flex gap-2">
-                                <input value={adminNote[r.id] || ""} onChange={e => setAdminNote(prev => ({ ...prev, [r.id]: e.target.value }))} placeholder="Add admin note..." className="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50" />
-                                <button onClick={() => handleApprove(r.id, "Approved")} className="px-3 py-2 bg-green-500/20 text-green-400 rounded-lg text-xs font-medium hover:bg-green-500/30">Approve</button>
+                                <input value={adminNote[r.id] || ""} onChange={e => setAdminNote(prev => ({ ...prev, [r.id]: e.target.value }))} placeholder="Add admin note (optional)..." className="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50" />
+                                <button onClick={() => handleApprove(r.id, "AwaitingPayment")} className="px-3 py-2 bg-green-500/20 text-green-400 rounded-lg text-xs font-medium hover:bg-green-500/30">Approve</button>
                                 <button onClick={() => handleApprove(r.id, "Rejected")} className="px-3 py-2 bg-red-500/20 text-red-400 rounded-lg text-xs font-medium hover:bg-red-500/30">Reject</button>
                               </div>
                             </td>

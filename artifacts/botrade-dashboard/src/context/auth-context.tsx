@@ -2,6 +2,13 @@ import { createContext, useContext, useState, ReactNode, useEffect } from "react
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 
+export class AccountClosedError extends Error {
+  constructor(public readonly closedNote: string) {
+    super("This account has been closed by administration.");
+    this.name = "AccountClosedError";
+  }
+}
+
 export type AuthUser = {
   id: number;
   name: string;
@@ -65,7 +72,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Unable to reach the server. Please check your connection.");
     }
     const data = await safeJson(res);
-    if (!res.ok) throw new Error(data?.error || "Invalid email or password");
+    if (!res.ok) {
+      if (data?.error === "ACCOUNT_CLOSED") throw new AccountClosedError(data.closedNote ?? "");
+      throw new Error(data?.error || "Invalid email or password");
+    }
     if (!data?.id) throw new Error("Invalid email or password");
 
     // Clear all cached data from any previous session before setting new user

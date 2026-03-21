@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, usersTable, userProfilesTable, withdrawalRequestsTable, botRequestsTable, deletionRequestsTable, paymentRequestsTable, notificationsTable, activityLogTable, adminNotificationsTable, botInstancesTable, botsTable } from "@workspace/db";
+import { db, usersTable, userProfilesTable, withdrawalRequestsTable, botRequestsTable, deletionRequestsTable, paymentRequestsTable, notificationsTable, activityLogTable, adminNotificationsTable, botInstancesTable, botsTable, sessionsTable } from "@workspace/db";
 import { eq, desc, asc, and, sql } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
 import crypto from "crypto";
@@ -193,19 +193,24 @@ adminRouter.patch("/bot-requests/:id", async (req, res) => {
       const users = await db.select().from(usersTable).where(eq(usersTable.id, br.userId));
       const u = users[0];
       if (u) {
-        // ── On approval: create a real bot_instance record ────────────────────
+        // ── AwaitingPayment: request approved, awaiting payment — NO bot created yet ──
+        if (status === "AwaitingPayment") {
+          const msg = `Your bot request for ${br.botName} has been approved. Payment instructions will be sent shortly.${adminNote ? " " + adminNote : ""}`;
+          await notifyUser(u.id, msg, "info");
+          await logActivity(admin.id, admin.email, "Bot Request Approved — Awaiting Payment", u.displayName, String(u.id), "AwaitingPayment", `${br.botName} (${br.requestType})`);
+        }
+
+        // ── Approved = payment confirmed: create bot_instance NOW ─────────────
         if (status === "Approved") {
           const bots = await db.select().from(botsTable).where(eq(botsTable.name, br.botName));
           const bot = bots[0];
 
           if (bot) {
-            // Check if there's already an instance group for this user + bot
             const existingInstances = await db.select().from(botInstancesTable)
               .where(and(eq(botInstancesTable.userId, u.id), eq(botInstancesTable.botName, br.botName)));
 
             let groupId: string;
             let instanceNumber: number;
-
             if (existingInstances.length > 0) {
               groupId = existingInstances[0].groupId;
               instanceNumber = Math.max(...existingInstances.map(i => i.instanceNumber)) + 1;
@@ -218,31 +223,25 @@ adminRouter.patch("/bot-requests/:id", async (req, res) => {
             const today = new Date().toISOString().split("T")[0];
 
             await db.insert(botInstancesTable).values({
-              userId: u.id,
-              groupId,
-              instanceNumber,
-              botName: bot.name,
-              pair: bot.pair,
-              strategyType: bot.strategy,
-              riskLevel: bot.risk,
+              userId: u.id, groupId, instanceNumber,
+              botName: bot.name, pair: bot.pair,
+              strategyType: bot.strategy, riskLevel: bot.risk,
               description: bot.description,
-              investedAmount: String(capitalAmount),
-              currentValue: String(capitalAmount),
-              profit: "0",
-              profitPct: "0",
-              winRate: bot.winRate,
-              status: "Active",
-              entryDate: today,
-              lastActivity: today,
+              investedAmount: String(capitalAmount), currentValue: String(capitalAmount),
+              profit: "0", profitPct: "0", winRate: bot.winRate,
+              status: "Active", entryDate: today, lastActivity: today,
             });
           }
+
+          await notifyUser(u.id, `Payment confirmed! ${br.botName} is now active on your account.${adminNote ? " " + adminNote : ""}`, "success");
+          await logActivity(admin.id, admin.email, "Bot Request Payment Confirmed", u.displayName, String(u.id), "Approved", `${br.botName} (${br.requestType})`);
         }
 
-        const msg = status === "Approved"
-          ? `Bot access approved: ${br.botName} is now active on your account.${adminNote ? " " + adminNote : ""}`
-          : `Bot access rejected: ${br.botName}.${adminNote ? " " + adminNote : ""}`;
-        await notifyUser(u.id, msg, status === "Approved" ? "success" : "error");
-        await logActivity(admin.id, admin.email, `Bot Request ${status}`, u.displayName, String(u.id), status, `${br.botName} (${br.requestType})`);
+        // ── Rejected ──────────────────────────────────────────────────────────
+        if (status === "Rejected") {
+          await notifyUser(u.id, `Your bot access request for ${br.botName} has been rejected.${adminNote ? " " + adminNote : ""}`, "error");
+          await logActivity(admin.id, admin.email, "Bot Request Rejected", u.displayName, String(u.id), "Rejected", `${br.botName} (${br.requestType})`);
+        }
       }
     }
     res.json({ success: true });
@@ -286,15 +285,29 @@ adminRouter.patch("/deletion-requests/:id", async (req, res) => {
       const users = await db.select().from(usersTable).where(eq(usersTable.id, dr.userId));
       const u = users[0];
       if (u) {
-        const msg = status === "Approved"
-          ? "Your account deletion request has been approved. Your account will be permanently removed."
-          : `Your account deletion request has been rejected.${adminNote ? ` ${adminNote}` : " Your account remains active."}`;
-        await notifyUser(u.id, msg, status === "Approved" ? "warning" : "info");
-        await logActivity(admin.id, admin.email, `Deletion ${status}`, u.displayName, String(u.id), status, adminNote ?? "");
+        if (status === "Approved") {
+          // Archive the email so the same email can be re-registered later
+          const archivedEmail = `${u.email}__CLOSED__${Date.now()}`;
+          await db.update(usersTable).set({
+            status: "closed",
+            closedNote: adminNote ?? null,
+            email: archivedEmail,
+            updatedAt: new Date(),
+          }).where(eq(usersTable.id, dr.userId));
+
+          // Force logout: delete all active sessions
+          await db.delete(sessionsTable).where(eq(sessionsTable.userId, dr.userId));
+
+          await logActivity(admin.id, admin.email, "Account Deleted", u.displayName, String(u.id), "Closed", adminNote ?? "");
+        } else {
+          await notifyUser(u.id, `Your account deletion request has been rejected.${adminNote ? ` ${adminNote}` : " Your account remains active."}`, "info");
+          await logActivity(admin.id, admin.email, "Deletion Rejected", u.displayName, String(u.id), "Rejected", adminNote ?? "");
+        }
       }
     }
     res.json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("Deletion patch error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
@@ -359,15 +372,54 @@ adminRouter.patch("/payment-requests/:id", async (req, res) => {
       const users = await db.select().from(usersTable).where(eq(usersTable.id, pr.userId));
       const u = users[0];
       if (u) {
+        // ── Payment received: also update linked bot_request + create bot_instance ──
+        if (status === "PaymentReceived" && pr.botRequestId) {
+          const brId = parseInt(pr.botRequestId);
+          if (!isNaN(brId)) {
+            const brRows = await db.select().from(botRequestsTable).where(eq(botRequestsTable.id, brId));
+            const br = brRows[0];
+            if (br && br.status !== "Approved") {
+              await db.update(botRequestsTable).set({ status: "Approved", assignedDate: new Date().toISOString().split("T")[0], updatedAt: new Date() }).where(eq(botRequestsTable.id, brId));
+              const bots = await db.select().from(botsTable).where(eq(botsTable.name, pr.botName));
+              const bot = bots[0];
+              if (bot) {
+                const existingInstances = await db.select().from(botInstancesTable)
+                  .where(and(eq(botInstancesTable.userId, u.id), eq(botInstancesTable.botName, pr.botName)));
+                let groupId: string;
+                let instanceNumber: number;
+                if (existingInstances.length > 0) {
+                  groupId = existingInstances[0].groupId;
+                  instanceNumber = Math.max(...existingInstances.map(i => i.instanceNumber)) + 1;
+                } else {
+                  groupId = `u${u.id}-b${bot.id}`;
+                  instanceNumber = 1;
+                }
+                const capitalAmount = br.capitalAmount ? parseFloat(String(br.capitalAmount)) : 0;
+                const today = new Date().toISOString().split("T")[0];
+                await db.insert(botInstancesTable).values({
+                  userId: u.id, groupId, instanceNumber,
+                  botName: bot.name, pair: bot.pair,
+                  strategyType: bot.strategy, riskLevel: bot.risk,
+                  description: bot.description,
+                  investedAmount: String(capitalAmount), currentValue: String(capitalAmount),
+                  profit: "0", profitPct: "0", winRate: bot.winRate,
+                  status: "Active", entryDate: today, lastActivity: today,
+                });
+              }
+            }
+          }
+        }
+
         const msg = status === "PaymentReceived"
-          ? `Payment received for ${pr.botName}. Your bot will be activated shortly.`
+          ? `Payment confirmed for ${pr.botName}! Your bot is now active on your account.`
           : `Payment request for ${pr.botName} has been ${status === "Cancelled" ? "cancelled" : "updated"}.`;
         await notifyUser(u.id, msg, status === "PaymentReceived" ? "success" : "info");
         await logActivity(admin.id, admin.email, `Payment ${status}`, u.displayName, String(u.id), status, pr.botName);
       }
     }
     res.json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("Payment patch error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });

@@ -5,8 +5,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, Button, Input, Label } from "@/components/ui/core";
-import { useAuth } from "@/context/auth-context";
-import { Lock, Shield } from "lucide-react";
+import { useAuth, AccountClosedError } from "@/context/auth-context";
+import { Lock, Shield, Ban } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -20,6 +20,7 @@ export default function Login() {
   const [, setLocation] = useLocation();
   const [isPending, setIsPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [closedAccount, setClosedAccount] = useState<{ note: string } | null>(null);
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -28,11 +29,16 @@ export default function Login() {
   const onSubmit = async (data: LoginForm) => {
     setIsPending(true);
     setErrorMsg("");
+    setClosedAccount(null);
     try {
       await login(data.email, data.password);
       setLocation("/dashboard");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Invalid credentials. Access denied.");
+      if (error instanceof AccountClosedError) {
+        setClosedAccount({ note: error.closedNote });
+      } else {
+        setErrorMsg(error instanceof Error ? error.message : "Invalid credentials. Access denied.");
+      }
     } finally {
       setIsPending(false);
     }
@@ -123,6 +129,31 @@ export default function Login() {
                 {errors.password && <p className="text-destructive/80 text-xs mt-1.5 tracking-wide">{errors.password.message}</p>}
               </div>
 
+              {closedAccount && (
+                <motion.div
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="p-4 bg-red-500/[0.07] border border-red-500/25 rounded-xl space-y-2"
+                  style={{ boxShadow: "0 0 20px rgba(239,68,68,0.08)" }}
+                >
+                  <div className="flex items-center gap-2 text-red-400 font-semibold text-sm">
+                    <Ban size={14} className="shrink-0" />
+                    This account has been closed by administration.
+                  </div>
+                  {closedAccount.note && (
+                    <p className="text-xs text-muted-foreground pl-5 italic border-l border-red-500/20">
+                      {closedAccount.note}
+                    </p>
+                  )}
+                  <p className="text-xs text-muted-foreground pl-5">
+                    You may{" "}
+                    <Link href="/register" className="text-primary/80 hover:text-primary underline">
+                      register a new account
+                    </Link>{" "}
+                    with the same email address.
+                  </p>
+                </motion.div>
+              )}
               {errorMsg && (
                 <motion.div
                   initial={{ opacity: 0, x: -8 }}

@@ -4,7 +4,7 @@ import { Card, Button, Input, Label } from "@/components/ui/core";
 import { useAuth } from "@/context/auth-context";
 import { Shield, User, Key, AlertTriangle, Lock, Trash2, X, CheckCircle2, AlertCircle, ChevronRight, ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useSubmitDeletionRequest } from "@/hooks/use-dashboard-data";
+import { useSubmitDeletionRequest, useUserDeletionRequests } from "@/hooks/use-dashboard-data";
 import { cn } from "@/lib/utils";
 
 const containerVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.1 } } };
@@ -280,8 +280,10 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
 export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { data: userDeletionRequests } = useUserDeletionRequests();
+  const pendingDeletion = (userDeletionRequests || []).find(r => r.status === "Pending");
+
   const [showDeletionModal, setShowDeletionModal] = useState(false);
-  const [deletionSubmitted, setDeletionSubmitted] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -343,7 +345,6 @@ export default function Settings() {
 
   const handleDeletionSuccess = () => {
     setShowDeletionModal(false);
-    setDeletionSubmitted(true);
     toast({ title: "Deletion Request Submitted", description: "Our team will review your request within 48 hours." });
   };
 
@@ -458,7 +459,7 @@ export default function Settings() {
             <h2 className="text-lg font-bold text-white">Danger Zone</h2>
           </div>
           <div className="p-6">
-            {deletionSubmitted ? (
+            {pendingDeletion ? (
               <div className="flex items-start gap-4 p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
                 <div className="w-10 h-10 bg-yellow-500/15 rounded-full flex items-center justify-center shrink-0">
                   <Trash2 size={18} className="text-yellow-400" />
@@ -466,6 +467,7 @@ export default function Settings() {
                 <div>
                   <p className="font-semibold text-white mb-1">Deletion Request Pending Review</p>
                   <p className="text-sm text-muted-foreground">Our team is reviewing your request. You'll receive a notification within 48 hours. Your account remains fully active in the meantime.</p>
+                  <p className="text-xs text-muted-foreground mt-1">Submitted: {pendingDeletion.requestDate}</p>
                   <div className="flex gap-2 mt-3 flex-wrap">
                     {["Under review by admin", "48h response time", "Account still active"].map(t => (
                       <span key={t} className="text-xs text-muted-foreground bg-white/5 border border-white/8 px-2.5 py-1 rounded-full flex items-center gap-1">

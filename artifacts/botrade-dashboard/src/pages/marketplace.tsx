@@ -23,6 +23,9 @@ const BOT_META: Record<string, { popular?: boolean; recommended?: boolean; vipOn
   "Night Owl": { vipOnly: true },
   "Quantum Pulse": { vipOnly: true },
   "Apex Trend": {},
+  "VoltaEdge": { popular: true },
+  "TitanFlow": { recommended: true },
+  "NovaGrid X": {},
 };
 
 // ─── Payment Instructions Modal ──────────────────────────────────────────────
@@ -477,6 +480,9 @@ export default function Marketplace() {
   const pendingAccessBots = new Set(
     (accessRequests || []).filter(r => r.status === "Pending" && (r.requestType === "access" || !r.requestType)).map(r => r.botName)
   );
+  const awaitingPaymentFromRequests = new Set(
+    (accessRequests || []).filter(r => r.status === "AwaitingPayment" && (r.requestType === "access" || !r.requestType)).map(r => r.botName)
+  );
   const awaitingPaymentBots = new Map<string, PaymentRequest>(
     (paymentRequests || []).filter(p => p.status === "AwaitingPayment").map(p => [p.botName, p])
   );
@@ -544,7 +550,7 @@ export default function Marketplace() {
           const meta = BOT_META[bot.name] || {};
           const owned = portfolioNames.has(bot.name);
           const pending = !owned && pendingAccessBots.has(bot.name);
-          const awaitingPayment = !owned && awaitingPaymentBots.has(bot.name);
+          const awaitingPayment = !owned && (awaitingPaymentBots.has(bot.name) || awaitingPaymentFromRequests.has(bot.name));
           const ownedGroup = portfolio?.find(g => g.name === bot.name);
           const instanceCount = ownedGroup?.instances.length || 0;
           const activeInstances = ownedGroup?.instances.filter(i => i.status === "Active").length || 0;

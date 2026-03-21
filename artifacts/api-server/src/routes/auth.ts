@@ -97,6 +97,13 @@ authRouter.post("/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid email or password" });
     }
 
+    if (user.status === "closed") {
+      return res.status(403).json({
+        error: "ACCOUNT_CLOSED",
+        closedNote: user.closedNote ?? "",
+      });
+    }
+
     const sessionToken = generateToken();
     const expiresAt = new Date(Date.now() + SESSION_MS);
     await db.insert(sessionsTable).values({ userId: user.id, sessionToken, expiresAt });

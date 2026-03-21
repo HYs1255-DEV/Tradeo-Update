@@ -357,7 +357,7 @@ export function useAllBotRequests() {
 export function useUpdateBotRequestStatus() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status, adminNote }: { id: string; status: "Approved" | "Rejected"; adminNote?: string }) =>
+    mutationFn: ({ id, status, adminNote }: { id: string; status: "Approved" | "AwaitingPayment" | "Rejected"; adminNote?: string }) =>
       api(`/admin/bot-requests/${id}`, { method: "PATCH", body: JSON.stringify({ status, adminNote }) }),
     onSuccess: () => {
       invalidateAdminData(queryClient);

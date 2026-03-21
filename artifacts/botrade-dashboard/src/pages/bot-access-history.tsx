@@ -16,13 +16,21 @@ const BOT_COLORS: Record<string, string> = {
   "Night Owl": "text-purple-400",
   "Quantum Pulse": "text-cyan-400",
   "Apex Trend": "text-yellow-400",
+  "VoltaEdge": "text-violet-400",
+  "TitanFlow": "text-amber-400",
+  "NovaGrid X": "text-teal-400",
 };
 
 function DetailPanel({ request, onClose }: { request: BotAccessRequest; onClose: () => void }) {
+  const isAwaitingPayment = request.status === "AwaitingPayment";
+  const isApproved = request.status === "Approved";
+  const isRejected = request.status === "Rejected";
+
   const timeline = [
     { step: "Submitted", done: true, date: request.requestDate },
     { step: "Under Review", done: request.status !== "Pending", date: request.status !== "Pending" ? request.requestDate : null },
-    { step: "Decision", done: request.status === "Approved" || request.status === "Rejected", date: request.assignedDate || null },
+    { step: "Awaiting Payment", done: isAwaitingPayment || isApproved, date: isAwaitingPayment || isApproved ? request.assignedDate || request.requestDate : null },
+    { step: "Payment Confirmed", done: isApproved || isRejected, date: request.assignedDate || null },
   ];
 
   return (
@@ -51,7 +59,7 @@ function DetailPanel({ request, onClose }: { request: BotAccessRequest; onClose:
 
         <div className="space-y-2.5 text-sm">
           {[
-            { label: "Status", value: <Badge variant={request.status === "Approved" ? "success" : request.status === "Rejected" ? "destructive" : "pending"}>{request.status}</Badge> },
+            { label: "Status", value: <Badge variant={isApproved ? "success" : isRejected ? "destructive" : "pending"}>{isApproved ? "Payment Confirmed" : isAwaitingPayment ? "Awaiting Payment" : request.status}</Badge> },
             { label: "Request Date", value: <span className="text-white">{request.requestDate}</span> },
             { label: "Assigned Date", value: <span className="text-white">{request.assignedDate || "—"}</span> },
           ].map(r => (
@@ -131,6 +139,7 @@ export default function BotAccessHistory() {
   const stats = {
     total: requests?.length || 0,
     approved: requests?.filter(r => r.status === "Approved").length || 0,
+    awaitingPayment: requests?.filter(r => r.status === "AwaitingPayment").length || 0,
     pending: requests?.filter(r => r.status === "Pending").length || 0,
     rejected: requests?.filter(r => r.status === "Rejected").length || 0,
   };
@@ -154,9 +163,9 @@ export default function BotAccessHistory() {
       <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { label: "Total Requests", value: stats.total },
-          { label: "Approved", value: stats.approved, color: "text-green-400" },
-          { label: "Pending", value: stats.pending, color: "text-yellow-400" },
-          { label: "Rejected", value: stats.rejected, color: "text-red-400" },
+          { label: "Active / Granted", value: stats.approved, color: "text-green-400" },
+          { label: "Awaiting Payment", value: stats.awaitingPayment, color: "text-primary" },
+          { label: "Pending Review", value: stats.pending, color: "text-yellow-400" },
         ].map(s => (
           <Card key={s.label} className="p-4">
             <p className="text-xs text-muted-foreground mb-1">{s.label}</p>
@@ -181,7 +190,7 @@ export default function BotAccessHistory() {
                 />
               </div>
               <div className="flex gap-2">
-                {["All", "Approved", "Pending", "Rejected"].map(s => (
+                {["All", "Approved", "AwaitingPayment", "Pending", "Rejected"].map(s => (
                   <button
                     key={s}
                     onClick={() => setStatusFilter(s)}
@@ -192,7 +201,7 @@ export default function BotAccessHistory() {
                         : "text-muted-foreground border-white/8 hover:text-white"
                     )}
                   >
-                    {s}
+                    {s === "AwaitingPayment" ? "Awaiting Payment" : s}
                   </button>
                 ))}
               </div>
@@ -239,7 +248,8 @@ export default function BotAccessHistory() {
                         <td className="px-5 py-4 text-muted-foreground whitespace-nowrap">{r.requestDate}</td>
                         <td className="px-5 py-4">
                           <Badge variant={r.status === "Approved" ? "success" : r.status === "Rejected" ? "destructive" : "pending"}>
-                            {r.status}
+                            {r.status === "AwaitingPayment" ? "Awaiting Payment" :
+                             r.status === "Approved" ? "Payment Confirmed" : r.status}
                           </Badge>
                         </td>
                         <td className="px-5 py-4 text-muted-foreground whitespace-nowrap text-xs">{r.assignedDate || "—"}</td>
