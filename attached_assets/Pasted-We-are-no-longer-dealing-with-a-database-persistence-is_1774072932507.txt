@@ -1,0 +1,251 @@
+We are no longer dealing with a database persistence issue first.
+The database appears mostly correct now.
+
+The remaining problem is mainly FRONTEND STATE / SESSION / CACHE / QUERY INVALIDATION sync.
+
+Do not redesign the app.
+Do not add new features.
+Do not touch visuals unless needed for correctness.
+Focus only on fixing stale UI, session contamination, and post-mutation refresh consistency.
+
+==================================================
+MAIN ISSUE
+==================================================
+
+Data often becomes correct only after a full reconnect or another unrelated action.
+
+Examples observed:
+- after admin approves/rejects a bot request, user UI does not update immediately
+- notifications disappear, then reappear later after another action
+- temporary wrong role/access badge appears after logout/login transitions
+- dashboard sometimes shows stale counts until full reconnect
+- owned bots / active bots / marketplace status can lag behind real DB state
+- admin/user UI can briefly display wrong context after switching accounts
+- bot access history and marketplace can show stale state until another refresh path is triggered
+
+This strongly suggests:
+- stale frontend cache
+- bad query invalidation
+- global store/session state not cleared on logout
+- current user / current role not being refetched properly
+- pages using cached local state instead of server truth
+
+==================================================
+A. FIX SESSION / AUTH STATE RESET
+==================================================
+
+On logout:
+- fully clear all user-scoped cached state
+- clear current user profile
+- clear role/access state
+- clear notification state
+- clear dashboard state
+- clear bot ownership state
+- clear admin state
+- clear any Zustand/Context/Redux/local store slices tied to auth
+
+On login:
+- force fresh fetch of authenticated user profile/session
+- force fresh fetch of current role/access level
+- do not reuse previous account cached values
+- ensure switching from admin to normal user never leaves admin role in UI
+- ensure switching between accounts fully rehydrates from the server
+
+Specifically fix the bug where the user dashboard can temporarily show “Admin” or admin-related UI after reconnecting as a normal user.
+
+==================================================
+B. FIX QUERY INVALIDATION AFTER MUTATIONS
+==================================================
+
+After every important mutation, invalidate/refetch all affected queries immediately.
+
+For these actions:
+1. approve bot request
+2. reject bot request
+3. request bot access
+4. request new instance
+5. submit withdrawal
+6. approve/reject withdrawal
+7. submit deletion request
+8. send notification
+9. pause/resume/delete bot instance
+10. add funds / withdraw from bot instance
+11. login
+12. logout
+
+Make sure these views refresh correctly:
+- dashboard
+- my bots
+- marketplace
+- notifications
+- bot access history
+- withdrawal history
+- admin dashboard
+- admin users
+- admin bot requests
+- admin withdrawals
+- admin notifications center
+- admin activity log
+- current user header/sidebar profile
+
+==================================================
+C. SINGLE SOURCE OF TRUTH
+==================================================
+
+Audit the frontend and remove any remaining derived state that overrides server truth.
+
+If any page currently does something like:
+- read local array first
+- fallback to cached mock list
+- memoize old results without proper dependencies
+- keep stale mutation result in component state
+- calculate status from old local values
+
+remove that behavior.
+
+All page state must come from server-backed queries or explicitly updated local cache synchronized with the query client.
+
+Do not keep separate duplicate truth sources for:
+- owned bots
+- active bots
+- instance counts
+- notifications
+- role/access
+- pending requests
+- dashboard stats
+
+==================================================
+D. FIX NOTIFICATIONS PAGE SPECIFICALLY
+==================================================
+
+This page is still broken.
+
+Requirements:
+- notifications page must always fetch real notifications for the current logged-in user
+- notifications must not vanish after page transitions
+- notifications must not require another unrelated action to reappear
+- unread count and list must come from the same source
+- after a new notification is created, user page should update immediately or on next focused load
+- on route enter, refetch notifications if data may be stale
+- after login, refetch notifications for the newly logged-in account
+- after logout, clear previous account notifications
+
+==================================================
+E. FIX MARKETPLACE / MY BOTS / DASHBOARD CONSISTENCY
+==================================================
+
+After bot approval/rejection/request actions:
+- Marketplace owned state must update immediately
+- Marketplace pending state must update immediately
+- My Bots must update immediately
+- Dashboard active bot count must update immediately
+- Bot Access History must update immediately
+
+No delayed appearance after random future action.
+No need for full reconnect.
+
+Also ensure “active bots” and “owned strategies” are derived from the correct real data:
+- owned strategies = approved/owned strategies for current user
+- active bots = active/running bot instances for current user
+- paused bots must not be counted as active
+- counts must be recomputed from real server data
+
+==================================================
+F. FIX ROLE / ACCESS RENDERING
+==================================================
+
+User role/access badge is temporarily wrong sometimes.
+
+Requirements:
+- access badge must always reflect the current authenticated account
+- no admin badge leakage into normal user view
+- no previous user role leakage after account switching
+- sidebar/profile area must refresh from current session data
+- guard admin routes correctly
+- user routes must not render admin-derived UI fragments after switching sessions
+
+==================================================
+G. FIX BOT ACCESS HISTORY VIEW
+==================================================
+
+This page looks persisted but may be stale after actions.
+
+Requirements:
+- after approval/rejection/request, update immediately
+- counts must recompute correctly
+- no stale pending/approved counts after action
+- no dependency on unrelated page navigation to refresh
+
+==================================================
+H. CLEAN MUTATION FLOW
+==================================================
+
+For every mutation:
+- await server response
+- update cache correctly
+- invalidate dependent queries
+- avoid race conditions
+- avoid optimistic UI unless fully correct
+- if optimistic updates exist and are buggy, remove them for now and prefer server truth
+
+Prefer correctness over fancy speed.
+
+==================================================
+I. DEBUG LOGGING
+==================================================
+
+Temporarily add debug logs around:
+- login
+- logout
+- current user fetch
+- role fetch
+- notifications fetch
+- marketplace fetch
+- my bots fetch
+- dashboard fetch
+- bot request approve/reject
+
+I want to know:
+- when each query runs
+- when cache invalidates
+- which account ID is used
+- which role is used
+- whether stale data is being reused
+
+Then fix the underlying issue and remove noisy logs after validation.
+
+==================================================
+J. ACCEPTANCE TESTS
+==================================================
+
+Verify these exact flows:
+
+1. Login as admin
+2. Approve or reject a bot request
+3. Logout admin
+4. Login as normal user
+5. Immediately see correct role/access (not admin)
+6. Immediately see correct marketplace state
+7. Immediately see correct My Bots state
+8. Immediately see correct Bot Access History state
+9. Immediately see correct notifications
+10. Refresh page: state stays correct
+
+And also:
+
+1. Request a bot as user
+2. See pending in marketplace/history immediately
+3. Admin approves
+4. Return to user without weird stale role
+5. Approved bot appears immediately
+6. Notification appears immediately
+7. No need for unrelated action to trigger refresh
+
+==================================================
+K. IMPORTANT
+==================================================
+
+Do not blame the database unless proven.
+This is primarily a frontend synchronization / cache invalidation / auth-session state isolation issue.
+
+Fix the data flow properly.

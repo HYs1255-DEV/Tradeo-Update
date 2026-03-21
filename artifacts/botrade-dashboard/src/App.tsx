@@ -27,7 +27,18 @@ import AdminNotificationsCenter from "@/pages/admin-notifications-center";
 import AdminActivityLog from "@/pages/admin-activity";
 import AdminSettingsPage from "@/pages/admin-settings-page";
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 1000 * 60 * 5 } } });
+// staleTime: 0 means data is always considered stale and will refetch when components
+// mount. Cached data is still served immediately while refetch is in-flight (no flash),
+// but we never serve 5-minute-old data from a different user's session.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 0,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 function ProtectedRoute({ component: Component, adminOnly = false }: { component: React.ComponentType; adminOnly?: boolean }) {
   const { isAuthenticated, isLoading, user } = useAuth();

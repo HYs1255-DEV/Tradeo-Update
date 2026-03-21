@@ -14,83 +14,195 @@ async function api<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+// Invalidate all user-facing data that may have changed after a bot action
+function invalidateUserData(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ["bot-portfolio"] });
+  queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+  queryClient.invalidateQueries({ queryKey: ["trading-bots"] });
+  queryClient.invalidateQueries({ queryKey: ["user-profile"] });
+  queryClient.invalidateQueries({ queryKey: ["notifications"] });
+  queryClient.invalidateQueries({ queryKey: ["available-bots"] });
+  queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] });
+}
+
+// Invalidate all admin-side views
+function invalidateAdminData(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ["all-bot-requests"] });
+  queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+  queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+  queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+}
+
+// ─── User queries ──────────────────────────────────────────────────────────────
+
 export function useDashboardStats() {
-  return useQuery({ queryKey: ["dashboard-stats"], queryFn: () => api<{ balance: number; activeBots: number; totalProfit: number; winRate: number }>("/user/stats") });
+  return useQuery({
+    queryKey: ["dashboard-stats"],
+    queryFn: () => api<{ balance: number; activeBots: number; totalProfit: number; winRate: number }>("/user/stats"),
+  });
 }
+
 export function useUserProfile() {
-  return useQuery({ queryKey: ["user-profile"], queryFn: () => api<{ id: number; email: string; displayName: string; role: string; balance: number; accessLevel: string; status: string }>("/user/profile") });
+  return useQuery({
+    queryKey: ["user-profile"],
+    queryFn: () => api<{ id: number; email: string; displayName: string; role: string; balance: number; accessLevel: string; status: string }>("/user/profile"),
+  });
 }
+
 export function useTradingBots() {
-  return useQuery({ queryKey: ["trading-bots"], queryFn: () => api<Array<{ id: string; name: string; pair: string; status: string; profit: number; profitPercent: number; tradesToday: number; winRate: number; chartData: { day: string; value: number }[] }>>("/user/bots") });
+  return useQuery({
+    queryKey: ["trading-bots"],
+    queryFn: () => api<Array<{ id: string; name: string; pair: string; status: string; profit: number; profitPercent: number; tradesToday: number; winRate: number; chartData: { day: string; value: number }[] }>>("/user/bots"),
+  });
 }
+
 export function useTransactions() {
-  return useQuery({ queryKey: ["transactions"], queryFn: () => api<Array<{ id: string; date: string; bot: string; pair: string; type: string; amount: string; pnl: string }>>("/transactions") });
+  return useQuery({
+    queryKey: ["transactions"],
+    queryFn: () => api<Array<{ id: string; date: string; bot: string; pair: string; type: string; amount: string; pnl: string }>>("/transactions"),
+  });
 }
+
 export function useNotifications() {
-  return useQuery({ queryKey: ["notifications"], queryFn: () => api<Array<{ id: string; message: string; date: string; type: string; read: boolean }>>("/notifications") });
+  return useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => api<Array<{ id: string; message: string; date: string; type: string; read: boolean }>>("/notifications"),
+    // Notifications must always be fresh — never serve stale reads
+    staleTime: 0,
+    refetchOnMount: true,
+  });
 }
+
 export function useMarkAllRead() {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: () => api("/notifications/read-all", { method: "PATCH" }), onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["notifications"] }); } });
+  return useMutation({
+    mutationFn: () => api("/notifications/read-all", { method: "PATCH" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
 }
+
 export function useAvailableBots() {
-  return useQuery({ queryKey: ["available-bots"], queryFn: () => api<Array<{ id: string; name: string; pair: string; strategy: string; riskLevel: string; monthlyPrice: number; winRate: number; avgMonthlyReturn: string; minDeposit: number; description: string; category: string; vipOnly: boolean }>>("/bots") });
+  return useQuery({
+    queryKey: ["available-bots"],
+    queryFn: () => api<Array<{ id: string; name: string; pair: string; strategy: string; riskLevel: string; monthlyPrice: number; winRate: number; avgMonthlyReturn: string; minDeposit: number; description: string; category: string; vipOnly: boolean }>>("/bots"),
+  });
 }
+
 export function useBotPortfolio() {
-  return useQuery({ queryKey: ["bot-portfolio"], queryFn: () => api<BotStrategyGroup[]>("/bot-instances") });
+  return useQuery({
+    queryKey: ["bot-portfolio"],
+    queryFn: () => api<BotStrategyGroup[]>("/bot-instances"),
+  });
 }
+
 export function useWithdrawalRequests() {
-  return useQuery({ queryKey: ["withdrawals"], queryFn: () => api<any[]>("/withdrawals") });
+  return useQuery({
+    queryKey: ["withdrawals"],
+    queryFn: () => api<any[]>("/withdrawals"),
+  });
 }
+
 export function useAllWithdrawals() {
-  return useQuery({ queryKey: ["all-withdrawals"], queryFn: () => api<any[]>("/admin/withdrawals") });
+  return useQuery({
+    queryKey: ["all-withdrawals"],
+    queryFn: () => api<any[]>("/admin/withdrawals"),
+  });
 }
+
 export function usePaymentRequests() {
-  return useQuery({ queryKey: ["payment-requests"], queryFn: () => api<any[]>("/payment-requests") });
+  return useQuery({
+    queryKey: ["payment-requests"],
+    queryFn: () => api<any[]>("/payment-requests"),
+  });
 }
+
 export function useAllPaymentRequests() {
-  return useQuery({ queryKey: ["all-payment-requests"], queryFn: () => api<any[]>("/admin/payment-requests") });
+  return useQuery({
+    queryKey: ["all-payment-requests"],
+    queryFn: () => api<any[]>("/admin/payment-requests"),
+  });
 }
+
 export function useRequestCashOut() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: CashOutRequest) => api("/withdrawals", { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["withdrawals"] });
+      queryClient.invalidateQueries({ queryKey: ["all-withdrawals"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
     },
   });
 }
+
 export function useBotAccessRequests() {
-  return useQuery({ queryKey: ["bot-access-requests"], queryFn: () => api<any[]>("/bot-requests") });
+  return useQuery({
+    queryKey: ["bot-access-requests"],
+    queryFn: () => api<any[]>("/bot-requests"),
+  });
 }
+
 export function useAllBotAccessRequests() {
-  return useQuery({ queryKey: ["all-bot-requests"], queryFn: () => api<any[]>("/admin/bot-requests") });
+  return useQuery({
+    queryKey: ["all-bot-requests"],
+    queryFn: () => api<any[]>("/admin/bot-requests"),
+  });
 }
+
 export function useSubmitBotRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { botName: string; requestType?: string }) => api("/bot-requests", { method: "POST", body: JSON.stringify(data) }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] }); queryClient.invalidateQueries({ queryKey: ["notifications"] }); },
+    onSuccess: () => {
+      // User-side: request history + marketplace pending state
+      queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["available-bots"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      // Admin-side: new request should appear immediately in admin view
+      queryClient.invalidateQueries({ queryKey: ["all-bot-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
   });
 }
+
 export function useSubmitInstanceRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { botName: string; capitalAmount: number }) => api("/bot-requests", { method: "POST", body: JSON.stringify({ ...data, requestType: "instance" }) }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] }); queryClient.invalidateQueries({ queryKey: ["notifications"] }); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["all-bot-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
   });
 }
+
 export function useAdminUsers() {
-  return useQuery({ queryKey: ["admin-users"], queryFn: () => api<any[]>("/admin/users") });
+  return useQuery({
+    queryKey: ["admin-users"],
+    queryFn: () => api<any[]>("/admin/users"),
+  });
 }
+
 export function useUpdateAdminUser() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...data }: { id: string; status?: string; accessLevel?: string; balance?: number }) => api(`/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-users"] }); queryClient.invalidateQueries({ queryKey: ["activity-log"] }); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+      // If a user's profile was edited, their own views must refresh
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    },
   });
 }
+
 export function useUpdateWithdrawalStatus() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -100,57 +212,78 @@ export function useUpdateWithdrawalStatus() {
       queryClient.invalidateQueries({ queryKey: ["withdrawals"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
       queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
     },
   });
 }
+
 export function useApproveBotRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, adminNote }: { id: string; adminNote?: string }) => api(`/admin/bot-requests/${id}`, { method: "PATCH", body: JSON.stringify({ status: "Approved", adminNote }) }),
     onSuccess: () => {
+      // Admin views
+      invalidateAdminData(queryClient);
       queryClient.invalidateQueries({ queryKey: ["all-bot-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+      // User views — all of these change after a bot is approved
+      invalidateUserData(queryClient);
     },
   });
 }
+
 export function useRejectBotRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, adminNote }: { id: string; adminNote?: string }) => api(`/admin/bot-requests/${id}`, { method: "PATCH", body: JSON.stringify({ status: "Rejected", adminNote }) }),
     onSuccess: () => {
+      invalidateAdminData(queryClient);
       queryClient.invalidateQueries({ queryKey: ["all-bot-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+      invalidateUserData(queryClient);
     },
   });
 }
+
 export function useDeletionRequests() {
-  return useQuery({ queryKey: ["deletion-requests"], queryFn: () => api<any[]>("/admin/deletion-requests") });
+  return useQuery({
+    queryKey: ["deletion-requests"],
+    queryFn: () => api<any[]>("/admin/deletion-requests"),
+  });
 }
+
 export function useUserDeletionRequests() {
-  return useQuery({ queryKey: ["user-deletion-requests"], queryFn: () => api<any[]>("/deletion-requests") });
+  return useQuery({
+    queryKey: ["user-deletion-requests"],
+    queryFn: () => api<any[]>("/deletion-requests"),
+  });
 }
+
 export function useUpdateDeletionStatus() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, status, adminNote }: { id: string; status: "Approved" | "Rejected"; adminNote?: string }) => api(`/admin/deletion-requests/${id}`, { method: "PATCH", body: JSON.stringify({ status, adminNote }) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["deletion-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["user-deletion-requests"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
       queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
     },
   });
 }
+
 export function useSubmitDeletionRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (reason: string) => api("/deletion-requests", { method: "POST", body: JSON.stringify({ reason }) }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["user-deletion-requests"] }); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-deletion-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
   });
 }
+
 export function useGeneratePaymentRequest() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -160,9 +293,11 @@ export function useGeneratePaymentRequest() {
       queryClient.invalidateQueries({ queryKey: ["payment-requests"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
       queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+      queryClient.invalidateQueries({ queryKey: ["all-bot-requests"] });
     },
   });
 }
+
 export function useUpdatePaymentStatus() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -175,41 +310,64 @@ export function useUpdatePaymentStatus() {
     },
   });
 }
+
 export function useAdminNotifications() {
-  return useQuery({ queryKey: ["admin-notifications"], queryFn: () => api<any[]>("/admin/notifications") });
+  return useQuery({
+    queryKey: ["admin-notifications"],
+    queryFn: () => api<any[]>("/admin/notifications"),
+  });
 }
+
 export function useSendAdminNotification() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { title: string; message: string; type: string; recipientScope: string; recipientUserId?: string; recipientName?: string }) => api("/admin/notifications", { method: "POST", body: JSON.stringify(data) }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-notifications"] }); queryClient.invalidateQueries({ queryKey: ["activity-log"] }); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+      // Users receive notifications, so their notification feed must update
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
   });
 }
+
 export function useActivityLog() {
-  return useQuery({ queryKey: ["activity-log"], queryFn: () => api<any[]>("/admin/activity") });
+  return useQuery({
+    queryKey: ["activity-log"],
+    queryFn: () => api<any[]>("/admin/activity"),
+  });
+}
+
+export function useAdminStats() {
+  return useQuery({
+    queryKey: ["admin-stats"],
+    queryFn: () => api<{ notificationsToday: number }>("/admin/stats"),
+  });
 }
 
 // ── Compat aliases ────────────────────────────────────────────────────────────
+
 export function useAllBotRequests() {
-  return useQuery({ queryKey: ["all-bot-requests"], queryFn: () => api<any[]>("/admin/bot-requests") });
+  return useQuery({
+    queryKey: ["all-bot-requests"],
+    queryFn: () => api<any[]>("/admin/bot-requests"),
+  });
 }
+
 export function useUpdateBotRequestStatus() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, status, adminNote }: { id: string; status: "Approved" | "Rejected"; adminNote?: string }) =>
       api(`/admin/bot-requests/${id}`, { method: "PATCH", body: JSON.stringify({ status, adminNote }) }),
     onSuccess: () => {
+      invalidateAdminData(queryClient);
       queryClient.invalidateQueries({ queryKey: ["all-bot-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["bot-access-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+      invalidateUserData(queryClient);
     },
   });
 }
 
-export function useAdminStats() {
-  return useQuery({ queryKey: ["admin-stats"], queryFn: () => api<{ notificationsToday: number }>("/admin/stats") });
-}
+// ─── Bot instance mutations ────────────────────────────────────────────────────
 
 export function usePauseResumeInstance() {
   const queryClient = useQueryClient();
@@ -232,6 +390,7 @@ export function useAddFundsToInstance() {
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["trading-bots"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
     },
   });
 }
@@ -245,6 +404,7 @@ export function useDeleteInstance() {
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["trading-bots"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
     },
   });
 }
@@ -258,6 +418,7 @@ export function useDuplicateInstance() {
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["trading-bots"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
     },
   });
 }
