@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, Button } from "@/components/ui/core";
 import { formatCurrency, cn } from "@/lib/utils";
@@ -20,11 +20,8 @@ import {
   CheckCircle2,
   Clock,
 } from "lucide-react";
-import {
-  MOCK_BOT_PORTFOLIO,
-  type BotStrategyGroup,
-  type BotInstance,
-} from "@/lib/fake-data";
+import { useBotPortfolio } from "@/hooks/use-dashboard-data";
+import { type BotStrategyGroup, type BotInstance } from "@/lib/fake-data";
 
 // ─── Animation Variants (match marketplace) ───────────────────────────────────
 
@@ -542,8 +539,12 @@ function BotCard({
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function MyBots() {
-  const [portfolio, setPortfolio] = useState<BotStrategyGroup[]>(MOCK_BOT_PORTFOLIO);
+  const { data: portfolioData, isLoading: portfolioLoading } = useBotPortfolio();
+  const [portfolio, setPortfolio] = useState<BotStrategyGroup[]>([]);
   const [detailGroup, setDetailGroup] = useState<BotStrategyGroup | null>(null);
+
+  // Sync local state from API data
+  useEffect(() => { if (portfolioData) setPortfolio(portfolioData); }, [portfolioData]);
 
   const handleUpdate = (updated: BotStrategyGroup) => {
     const next = portfolio.map(g => g.id === updated.id ? updated : g);

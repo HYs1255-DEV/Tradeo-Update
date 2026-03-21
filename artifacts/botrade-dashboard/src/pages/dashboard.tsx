@@ -3,9 +3,9 @@ import { BarChart, Bar, ResponsiveContainer, Tooltip, Cell, LinearGradient, defs
 import { 
   useDashboardStats, 
   useTradingBots, 
-  useTransactions 
+  useTransactions,
+  useUserProfile,
 } from "@/hooks/use-dashboard-data";
-import { MOCK_USER_ACCOUNT } from "@/lib/fake-data";
 import { Card, Badge } from "@/components/ui/core";
 import { TiltCard } from "@/components/ui/tilt-card";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -72,6 +72,7 @@ export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: bots, isLoading: botsLoading } = useTradingBots();
   const { data: transactions, isLoading: txLoading } = useTransactions();
+  const { data: profile } = useUserProfile();
 
   const balanceCount = useCountUp(stats?.balance || 0, 1600, 200);
   const profitCount  = useCountUp(stats?.totalProfit || 0, 1400, 350);
@@ -197,18 +198,18 @@ export default function Dashboard() {
           <div className="flex flex-col md:flex-row md:items-center divide-y md:divide-y-0 md:divide-x divide-white/[0.04]">
             <div className="flex items-center gap-3 p-4 md:px-6 flex-1">
               <span className="text-[10px] font-semibold text-muted-foreground/45 uppercase tracking-widest">Account Status</span>
-              <Badge variant={MOCK_USER_ACCOUNT.status === "Active" ? "approved" : "pending"}>
+              <Badge variant={(profile?.status ?? "Active") === "Active" ? "approved" : "pending"}>
                 <CheckCircle2 size={10} className="mr-1.5" />
-                {MOCK_USER_ACCOUNT.status}
+                {profile?.status ?? "Active"}
               </Badge>
             </div>
             <div className="flex items-center gap-3 p-4 md:px-6 flex-1">
               <span className="text-[10px] font-semibold text-muted-foreground/45 uppercase tracking-widest">Access Level</span>
-              <Badge variant="vip">{MOCK_USER_ACCOUNT.accessLevel}</Badge>
+              <Badge variant="vip">{profile?.accessLevel ?? "Standard"}</Badge>
             </div>
             <div className="flex items-center gap-3 p-4 md:px-6 flex-1">
               <span className="text-[10px] font-semibold text-muted-foreground/45 uppercase tracking-widest">Active Bots</span>
-              <span className="text-base font-bold text-white">{MOCK_USER_ACCOUNT.activeBots}</span>
+              <span className="text-base font-bold text-white">{stats?.activeBots ?? 0}</span>
             </div>
             <div className="flex items-center gap-3 p-4 md:px-6 flex-1">
               <ShieldCheck size={13} className="text-success" style={{ filter: "drop-shadow(0 0 5px rgba(16,185,129,0.5))" }} />

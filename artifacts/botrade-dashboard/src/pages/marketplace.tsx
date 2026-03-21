@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAvailableBots, useBotPortfolio, useBotAccessRequests, usePaymentRequests, useSubmitBotRequest, useSubmitInstanceRequest } from "@/hooks/use-dashboard-data";
+import { useAvailableBots, useBotPortfolio, useBotAccessRequests, usePaymentRequests, useSubmitBotRequest, useSubmitInstanceRequest, useDashboardStats } from "@/hooks/use-dashboard-data";
 import { Card, Button, Badge } from "@/components/ui/core";
 import { formatCurrency, cn } from "@/lib/utils";
 import {
@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { AvailableBot, PaymentRequest } from "@/lib/fake-data";
-import { MOCK_USER_STATS } from "@/lib/fake-data";
 
 const cv = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.07 } } };
 const iv = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } } };
@@ -253,6 +252,7 @@ function RequestAccessModal({ bot, onClose }: { bot: AvailableBot; onClose: () =
 
 function NewInstanceModal({ bot, existingCount, onClose }: { bot: AvailableBot; existingCount: number; onClose: () => void }) {
   const submitInstance = useSubmitInstanceRequest();
+  const { data: stats } = useDashboardStats();
   const { toast } = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [amount, setAmount] = useState("");
@@ -260,7 +260,7 @@ function NewInstanceModal({ bot, existingCount, onClose }: { bot: AvailableBot; 
   const [pwError, setPwError] = useState("");
   const [phase, setPhase] = useState<"form" | "processing" | "done">("form");
 
-  const availableBalance = MOCK_USER_STATS.balance;
+  const availableBalance = stats?.balance ?? 0;
   const parsed = parseFloat(amount);
   const minDeposit = bot.minDeposit;
   const amountValid = !isNaN(parsed) && parsed >= minDeposit && parsed <= availableBalance;

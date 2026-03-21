@@ -3,8 +3,8 @@ import { motion } from "framer-motion";
 import {
   useAllBotRequests, useUpdateBotRequestStatus,
   useAllPaymentRequests, useGeneratePaymentRequest, useUpdatePaymentStatus,
+  useAvailableBots,
 } from "@/hooks/use-dashboard-data";
-import { AVAILABLE_BOTS } from "@/lib/fake-data";
 import { Card, Badge } from "@/components/ui/core";
 import { cn } from "@/lib/utils";
 import {
@@ -21,6 +21,7 @@ type Tab = "requests" | "payments";
 export default function AdminBotRequests() {
   const { data: requests, isLoading: reqLoading } = useAllBotRequests();
   const { data: payments, isLoading: payLoading } = useAllPaymentRequests();
+  const { data: availableBots } = useAvailableBots();
   const updateStatus = useUpdateBotRequestStatus();
   const generatePayment = useGeneratePaymentRequest();
   const updatePayment = useUpdatePaymentStatus();
@@ -65,7 +66,7 @@ export default function AdminBotRequests() {
   };
 
   const handleGeneratePayment = (req: NonNullable<typeof requests>[number]) => {
-    const availBot = AVAILABLE_BOTS.find(b => b.name === req.botName);
+    const availBot = availableBots?.find(b => b.name === req.botName);
     const price = availBot?.monthlyPrice || 0;
     generatePayment.mutate({
       botRequestId: req.id,

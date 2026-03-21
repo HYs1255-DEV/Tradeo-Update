@@ -52,7 +52,7 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 ### `artifacts/botrade-dashboard` (`@workspace/botrade-dashboard`)
 
-Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 + Tailwind CSS. Data is mocked via `src/lib/fake-data.ts` (except auth + bots which use real API).
+Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 + Tailwind CSS. All user-facing data is backed by real per-user DB rows via the API server — `src/lib/fake-data.ts` now serves only as a source for TypeScript type definitions.
 
 - **Port**: 24586 (`PORT` env var)
 - **Entry**: `src/main.tsx` → `src/App.tsx`
@@ -81,8 +81,8 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - `/admin/settings` — Platform settings, security config, notification preferences
 
 **Key files**:
-- `src/lib/fake-data.ts` — All mock data (withdrawals, bot requests, users, notifications, activity log)
-- `src/hooks/use-dashboard-data.ts` — All React Query hooks (user + admin)
+- `src/lib/fake-data.ts` — TypeScript type definitions only (no longer used as data source)
+- `src/hooks/use-dashboard-data.ts` — All React Query hooks (user + admin), all backed by real `/api/*` endpoints
 - `src/components/sidebar-layout.tsx` — Sidebar navigation (adapts for user vs admin)
 - `src/components/ui/core.tsx` — Shared UI primitives (Card, Badge, Button, Input, etc.)
 

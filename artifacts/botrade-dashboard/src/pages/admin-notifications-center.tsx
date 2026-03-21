@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { useAdminNotifications, useAdminUsers } from "@/hooks/use-dashboard-data";
-import { MOCK_ADMIN_NOTIFICATIONS } from "@/lib/fake-data";
+import { useAdminNotifications, useAdminUsers, useSendAdminNotification } from "@/hooks/use-dashboard-data";
 import { Card, Badge } from "@/components/ui/core";
 import { cn } from "@/lib/utils";
 import { Bell, Send, Users, User, Info, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
@@ -21,23 +20,21 @@ const typeBg: Record<string, string> = { info: "bg-blue-500/10 border-blue-500/2
 export default function AdminNotificationsCenter() {
   const { data: notifications } = useAdminNotifications();
   const { data: users } = useAdminUsers();
+  const sendNotif = useSendAdminNotification();
   const { toast } = useToast();
   const [form, setForm] = useState({ title: "", message: "", type: "info" as const, recipient: "all" });
-  const [isSending, setIsSending] = useState(false);
+
+  const isSending = sendNotif.isPending;
 
   const sendNotification = async () => {
     if (!form.title.trim() || !form.message.trim()) { toast({ title: "Required", description: "Title and message are required.", variant: "destructive" }); return; }
-    setIsSending(true);
-    await new Promise(r => setTimeout(r, 700));
-    const newNote = {
-      id: `an-${Date.now()}`, title: form.title, message: form.message, date: new Date().toISOString().split("T")[0],
-      type: form.type, recipientScope: form.recipient,
-      recipientName: form.recipient === "all" ? undefined : users?.find(u => u.id === form.recipient)?.name,
-    };
-    MOCK_ADMIN_NOTIFICATIONS.unshift(newNote);
-    setForm({ title: "", message: "", type: "info", recipient: "all" });
-    setIsSending(false);
-    toast({ title: "Notification Sent", description: "Your notification has been delivered." });
+    const recipientName = form.recipient === "all" ? undefined : users?.find(u => u.id === form.recipient)?.name;
+    sendNotif.mutate({ title: form.title, message: form.message, type: form.type, recipientScope: form.recipient, recipientUserId: form.recipient === "all" ? undefined : form.recipient, recipientName }, {
+      onSuccess: () => {
+        setForm({ title: "", message: "", type: "info", recipient: "all" });
+        toast({ title: "Notification Sent", description: "Your notification has been delivered." });
+      },
+    });
   };
 
   return (
