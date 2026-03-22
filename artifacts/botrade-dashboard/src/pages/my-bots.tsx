@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Bot, Plus, X, Play, Pause, AlertTriangle, Copy, CheckCircle2,
   Loader2, RefreshCw, History, Clock, ShieldAlert, ChevronDown,
-  ChevronUp, Archive,
+  ChevronUp, Archive, Zap,
 } from "lucide-react";
 
 /* ─── helpers ─── */
