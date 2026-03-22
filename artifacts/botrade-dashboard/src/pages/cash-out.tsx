@@ -7,9 +7,8 @@ import { CashOutSchema, type CashOutRequest, calcNetworkFee } from "@/lib/fake-d
 import { Card, Button, Badge, Input, Label, Textarea } from "@/components/ui/core";
 import { CustomSelect, type SelectOption } from "@/components/ui/custom-select";
 import { formatCurrency, cn } from "@/lib/utils";
-import { Wallet, Clock, CheckCircle2, Bitcoin, Info, ShieldCheck, ExternalLink, AlertTriangle, X, Lock, Timer } from "lucide-react";
+import { Wallet, Clock, CheckCircle2, Bitcoin, Info, ShieldCheck, AlertTriangle, X, Lock, Timer } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "wouter";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -315,48 +314,9 @@ export default function CashOut() {
             </form>
           </Card>
 
-          <Link href="/withdrawal-history">
-            <div className="flex items-center justify-between p-4 rounded-xl bg-white/[0.025] border border-white/[0.05] hover:bg-white/[0.05] hover:border-primary/25 transition-all cursor-pointer group">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/15 flex items-center justify-center">
-                  <Clock size={15} className="text-primary" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-white/90 tracking-tight">Withdrawal History</p>
-                  <p className="text-[11px] text-muted-foreground/45">View all past and pending crypto withdrawals</p>
-                </div>
-              </div>
-              <ExternalLink size={14} className="text-muted-foreground/30 group-hover:text-primary transition-colors flex-shrink-0" />
-            </div>
-          </Link>
         </motion.div>
 
         <motion.div variants={itemVariants} className="space-y-6">
-          <Card className="p-6" style={{ background: "linear-gradient(135deg, rgba(255,122,0,0.06) 0%, rgba(15,19,32,0.95) 100%)", borderColor: "rgba(255,122,0,0.18)" }}>
-            <div className="flex items-center gap-3 mb-2 text-muted-foreground">
-              <Wallet size={16} className="text-primary" />
-              <span className="font-semibold text-xs uppercase tracking-widest text-muted-foreground/50">Withdrawable Balance</span>
-            </div>
-            <p className="text-3xl font-display font-bold text-primary tracking-tight value-glow-primary">
-              {formatCurrency(stats?.availableBalance ?? 0)}
-            </p>
-            {(stats?.lockedBalance ?? 0) > 0 && (
-              <div className="mt-3 pt-3 border-t border-white/[0.04]">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-muted-foreground/45 flex items-center gap-1.5">
-                    <Lock size={10} className="text-yellow-500/60" />
-                    Locked in processing
-                  </span>
-                  <span className="text-yellow-400/70 font-mono font-semibold">{formatCurrency(stats?.lockedBalance ?? 0)}</span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] mt-1.5">
-                  <span className="text-muted-foreground/45">Total wallet</span>
-                  <span className="text-white/60 font-mono font-semibold">{formatCurrency((stats?.availableBalance ?? 0) + (stats?.lockedBalance ?? 0))}</span>
-                </div>
-              </div>
-            )}
-          </Card>
-
           <Card className="p-6">
             <div className="flex items-center gap-3 mb-4">
               <Bitcoin size={16} className="text-primary" />

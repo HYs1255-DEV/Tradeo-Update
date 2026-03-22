@@ -418,8 +418,8 @@ function BotStrategyCard({ bot, accessState, pendingRequest, ownedGroup, balance
             <span className="text-muted-foreground">·</span>
             <span className="text-muted-foreground"><span className="text-white font-bold">{ownedGroup.totalInstances}</span> total</span>
             <span className="text-muted-foreground">·</span>
-            <span className={cn("font-bold", ownedGroup.totalRealizedPnl >= 0 ? "text-green-400" : "text-red-400")}>
-              {ownedGroup.totalRealizedPnl >= 0 ? "+" : ""}{formatCurrency(ownedGroup.totalRealizedPnl)}
+            <span className={cn("font-bold", ownedGroup.totalPnl >= 0 ? "text-green-400" : "text-red-400")}>
+              {ownedGroup.totalPnl >= 0 ? "+" : ""}{formatCurrency(ownedGroup.totalPnl)}
             </span>
           </div>
         </div>

@@ -110,12 +110,22 @@ function formatGroup(instances: typeof botInstancesTable.$inferSelect[]) {
   const first = instances[0];
   const formatted = instances.sort((a, b) => a.instanceNumber - b.instanceNumber).map(formatInstance);
 
-  const totalCapital = formatted.reduce((s, i) => s + i.capital, 0);
+  const nonClosed = formatted.filter(i => i.status !== "Closed");
+  const activeInstances = formatted.filter(i => i.status === "Active");
+
+  // totalCapital = only deployed capital (not counting closed/returned capital)
+  const totalCapital = nonClosed.reduce((s, i) => s + i.capital, 0);
+  // realizedPnl = across ALL instances (closed ones have settled realized P&L)
   const totalRealizedPnl = formatted.reduce((s, i) => s + i.realizedPnl, 0);
-  const totalUnrealizedPnl = formatted.reduce((s, i) => s + i.unrealizedPnl, 0);
-  const activeCount = formatted.filter(i => i.status === "Active").length;
+  // unrealizedPnl = floating P&L on ACTIVE instances only
+  const totalUnrealizedPnl = activeInstances.reduce((s, i) => s + i.unrealizedPnl, 0);
+  const activeCount = activeInstances.length;
   const pausedCount = formatted.filter(i => i.status === "Paused").length;
-  const avgWinRate = formatted.length > 0 ? Math.round(formatted.reduce((s, i) => s + i.winRate, 0) / formatted.length) : 0;
+  const closedCount = formatted.filter(i => i.status === "Closed").length;
+  // avgWinRate = only over non-closed instances (closed ones no longer trading)
+  const avgWinRate = nonClosed.length > 0
+    ? Math.round(nonClosed.reduce((s, i) => s + i.winRate, 0) / nonClosed.length)
+    : Math.round(formatted.reduce((s, i) => s + i.winRate, 0) / formatted.length);
 
   return {
     id: first.groupId,
@@ -129,10 +139,11 @@ function formatGroup(instances: typeof botInstancesTable.$inferSelect[]) {
     totalInstances: formatted.length,
     activeCount,
     pausedCount,
-    totalCapital,
-    totalRealizedPnl,
-    totalUnrealizedPnl,
-    totalPnl: totalRealizedPnl + totalUnrealizedPnl,
+    closedCount,
+    totalCapital: parseFloat(totalCapital.toFixed(2)),
+    totalRealizedPnl: parseFloat(totalRealizedPnl.toFixed(2)),
+    totalUnrealizedPnl: parseFloat(totalUnrealizedPnl.toFixed(2)),
+    totalPnl: parseFloat((totalRealizedPnl + totalUnrealizedPnl).toFixed(2)),
     avgWinRate,
     instances: formatted,
   };

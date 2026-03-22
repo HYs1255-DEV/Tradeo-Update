@@ -156,17 +156,21 @@ function InstanceDetailPanel({ instance, botName, onClose }: { instance: any; bo
   const [activeTab, setActiveTab] = useState<"overview" | "events">("overview");
   const { toast } = useToast();
   const { data: events, isLoading: eventsLoading, refetch: refetchEvents } = useInstanceEvents(instance.instanceId);
+  const { data: portfolio } = useBotPortfolio();
   const pauseResume = usePauseResumeInstance();
   const addFunds = useAddFundsToInstance();
   const deleteInst = useDeleteInstance();
   const duplicate = useDuplicateInstance();
 
-  const cfg = STATUS_CONFIG[instance.status] ?? STATUS_CONFIG["default"];
-  const isActive = instance.status === "Active";
-  const isLocked = instance.status === "Locked";
-  const isClosed = instance.status === "Closed";
-  const realizedPnl = instance.realizedPnl ?? instance.profit ?? 0;
-  const unrealizedPnl = instance.unrealizedPnl ?? 0;
+  // Use live data from cache so optimistic updates (pause/resume) are reflected immediately
+  const liveInstance = portfolio?.flatMap((g: any) => g.instances).find((i: any) => i.instanceId === instance.instanceId) ?? instance;
+
+  const cfg = STATUS_CONFIG[liveInstance.status] ?? STATUS_CONFIG["default"];
+  const isActive = liveInstance.status === "Active";
+  const isLocked = liveInstance.status === "Locked";
+  const isClosed = liveInstance.status === "Closed";
+  const realizedPnl = liveInstance.realizedPnl ?? liveInstance.profit ?? 0;
+  const unrealizedPnl = liveInstance.unrealizedPnl ?? 0;
 
   const handleToggle = () => {
     pauseResume.mutate({ id: instance.instanceId }, {
@@ -191,7 +195,7 @@ function InstanceDetailPanel({ instance, botName, onClose }: { instance: any; bo
 
   const handleClose = () => {
     deleteInst.mutate({ id: instance.instanceId }, {
-      onSuccess: () => { setInnerModal(null); toast({ title: "Instance closed", description: `${formatCurrency(instance.currentValue)} returned.` }); onClose(); },
+      onSuccess: () => { setInnerModal(null); toast({ title: "Instance closed", description: `${formatCurrency(liveInstance.currentValue)} returned.` }); onClose(); },
       onError: (err: any) => { setInnerModal(null); toast({ title: "Error", description: err.message, variant: "destructive" }); },
     });
   };
@@ -210,22 +214,22 @@ function InstanceDetailPanel({ instance, botName, onClose }: { instance: any; bo
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 mb-0.5">
-                  <h2 className="font-bold text-white">{botName} #{instance.instanceNumber}</h2>
+                  <h2 className="font-bold text-white">{botName} #{liveInstance.instanceNumber}</h2>
                   <span className={cn("inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full border", cfg.badge, cfg.text)}>
                     <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot, isActive && "animate-pulse")} />
                     {cfg.label}
                   </span>
                 </div>
-                <p className="text-xs text-muted-foreground">Instance #{instance.instanceNumber} · Started {instance.entryDate}</p>
+                <p className="text-xs text-muted-foreground">Instance #{liveInstance.instanceNumber} · Started {liveInstance.entryDate}</p>
               </div>
               <button onClick={onClose} className="p-1.5 rounded-full text-muted-foreground hover:text-white hover:bg-white/5 shrink-0"><X size={18} /></button>
             </div>
 
             {/* Admin note */}
-            {instance.adminNote && (
+            {liveInstance.adminNote && (
               <div className="bg-purple-500/[0.06] border border-purple-500/20 rounded-xl p-3 flex gap-2">
                 <ShieldAlert size={13} className="text-purple-400 shrink-0 mt-0.5" />
-                <p className="text-xs text-purple-400/90">{instance.adminNote}</p>
+                <p className="text-xs text-purple-400/90">{liveInstance.adminNote}</p>
               </div>
             )}
 
@@ -270,12 +274,12 @@ function InstanceDetailPanel({ instance, botName, onClose }: { instance: any; bo
                   {/* Stats grid */}
                   <div className="grid grid-cols-2 gap-2">
                     {[
-                      { label: "Allocated Capital", value: formatCurrency(instance.capital) },
-                      { label: "Current Value", value: formatCurrency(instance.currentValue), color: instance.currentValue >= instance.capital ? "text-green-400" : "text-red-400" },
-                      { label: "Win Rate", value: instance.winRate > 0 ? `${instance.winRate}%` : "—" },
-                      { label: "Total Trades", value: instance.totalTrades > 0 ? String(instance.totalTrades) : "—" },
-                      { label: "Open Positions", value: instance.openPositions > 0 ? String(instance.openPositions) : "0" },
-                      { label: "Closed Positions", value: instance.closedPositions > 0 ? String(instance.closedPositions) : "0" },
+                      { label: "Allocated Capital", value: formatCurrency(liveInstance.capital) },
+                      { label: "Current Value", value: formatCurrency(liveInstance.currentValue), color: liveInstance.currentValue >= liveInstance.capital ? "text-green-400" : "text-red-400" },
+                      { label: "Win Rate", value: liveInstance.winRate > 0 ? `${liveInstance.winRate}%` : "—" },
+                      { label: "Total Trades", value: liveInstance.totalTrades > 0 ? String(liveInstance.totalTrades) : "—" },
+                      { label: "Open Positions", value: liveInstance.openPositions > 0 ? String(liveInstance.openPositions) : "0" },
+                      { label: "Closed Positions", value: liveInstance.closedPositions > 0 ? String(liveInstance.closedPositions) : "0" },
                     ].map(s => (
                       <div key={s.label} className="bg-white/[0.02] border border-white/[0.04] rounded-lg p-3">
                         <p className="text-[9px] text-muted-foreground/50 uppercase tracking-wider mb-1">{s.label}</p>
@@ -285,23 +289,23 @@ function InstanceDetailPanel({ instance, botName, onClose }: { instance: any; bo
                   </div>
 
                   {/* Best / Worst trade */}
-                  {(instance.bestTrade !== null || instance.worstTrade !== null) && (
+                  {(liveInstance.bestTrade !== null || liveInstance.worstTrade !== null) && (
                     <div className="grid grid-cols-2 gap-2">
-                      {instance.bestTrade !== null && (
+                      {liveInstance.bestTrade !== null && (
                         <div className="bg-green-500/[0.04] border border-green-500/15 rounded-lg p-3 flex items-center gap-2">
                           <ArrowUpRight size={14} className="text-green-400 shrink-0" />
                           <div>
                             <p className="text-[9px] text-muted-foreground/50 uppercase tracking-wider mb-0.5">Best Trade</p>
-                            <p className="text-xs font-bold text-green-400">+{formatCurrency(instance.bestTrade)}</p>
+                            <p className="text-xs font-bold text-green-400">+{formatCurrency(liveInstance.bestTrade)}</p>
                           </div>
                         </div>
                       )}
-                      {instance.worstTrade !== null && (
+                      {liveInstance.worstTrade !== null && (
                         <div className="bg-red-500/[0.04] border border-red-500/15 rounded-lg p-3 flex items-center gap-2">
                           <ArrowDownRight size={14} className="text-red-400 shrink-0" />
                           <div>
                             <p className="text-[9px] text-muted-foreground/50 uppercase tracking-wider mb-0.5">Worst Trade</p>
-                            <p className="text-xs font-bold text-red-400">{formatCurrency(instance.worstTrade)}</p>
+                            <p className="text-xs font-bold text-red-400">{formatCurrency(liveInstance.worstTrade)}</p>
                           </div>
                         </div>
                       )}
@@ -311,9 +315,9 @@ function InstanceDetailPanel({ instance, botName, onClose }: { instance: any; bo
                   {/* Timestamps */}
                   <div className="space-y-2 text-xs">
                     {[
-                      { label: "Entry Date", value: instance.entryDate },
-                      { label: "Last Execution", value: instance.lastExecutionAt ? new Date(instance.lastExecutionAt).toLocaleString() : "—" },
-                      { label: "Last Activity", value: instance.lastActivity ?? "—" },
+                      { label: "Entry Date", value: liveInstance.entryDate },
+                      { label: "Last Execution", value: liveInstance.lastExecutionAt ? new Date(liveInstance.lastExecutionAt).toLocaleString() : "—" },
+                      { label: "Last Activity", value: liveInstance.lastActivity ?? "—" },
                     ].map(f => (
                       <div key={f.label} className="flex justify-between py-1.5 border-b border-white/[0.04]">
                         <span className="text-muted-foreground/60">{f.label}</span>
@@ -377,14 +381,14 @@ function InstanceDetailPanel({ instance, botName, onClose }: { instance: any; bo
                     {pauseResume.isPending ? <Loader2 size={12} className="animate-spin" /> : isActive ? <Pause size={12} /> : <Play size={12} />}
                     <span className="ml-1.5">{isActive ? "Pause" : "Resume"}</span>
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setInnerModal({ type: "addFunds", instance })} className="text-blue-400 border-blue-400/20 hover:bg-blue-400/[0.08]">
+                  <Button variant="outline" size="sm" onClick={() => setInnerModal({ type: "addFunds", instance: liveInstance })} className="text-blue-400 border-blue-400/20 hover:bg-blue-400/[0.08]">
                     <Plus size={12} /><span className="ml-1.5">Funds</span>
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setInnerModal({ type: "duplicate", instance })} className="text-primary border-primary/20 hover:bg-primary/[0.08]">
+                  <Button variant="outline" size="sm" onClick={() => setInnerModal({ type: "duplicate", instance: liveInstance })} className="text-primary border-primary/20 hover:bg-primary/[0.08]">
                     <Copy size={12} /><span className="ml-1.5">Clone</span>
                   </Button>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => setInnerModal({ type: "close", instance })} className="w-full text-red-400/70 border-red-400/15 hover:bg-red-400/[0.08] hover:text-red-400">
+                <Button variant="outline" size="sm" onClick={() => setInnerModal({ type: "close", instance: liveInstance })} className="w-full text-red-400/70 border-red-400/15 hover:bg-red-400/[0.08] hover:text-red-400">
                   <Trash2 size={12} className="mr-1.5" /> Close Instance
                 </Button>
               </div>
@@ -416,8 +420,12 @@ function InstanceDetailPanel({ instance, botName, onClose }: { instance: any; bo
 
 // ─── Strategy Card ─────────────────────────────────────────────────────────────
 function StrategyCard({ group, onSelectInstance }: { group: any; onSelectInstance: (inst: any) => void }) {
-  const totalPnl = group.totalRealizedPnl + group.totalUnrealizedPnl;
+  const totalPnl = group.totalPnl ?? (group.totalRealizedPnl + group.totalUnrealizedPnl);
   const isProfit = totalPnl >= 0;
+
+  const nonClosedInstances: any[] = group.instances.filter((i: any) => i.status !== "Closed");
+  const closedInstances: any[] = group.instances.filter((i: any) => i.status === "Closed");
+  const firstManageable = nonClosedInstances[0] ?? group.instances[0];
 
   return (
     <Card className="p-5 flex flex-col h-full hover:border-white/12 transition-all">
@@ -436,7 +444,10 @@ function StrategyCard({ group, onSelectInstance }: { group: any; onSelectInstanc
       <div className="grid grid-cols-2 gap-2 mb-4">
         <div className="bg-white/[0.03] border border-white/5 rounded-lg p-2.5">
           <div className="flex items-center gap-1 mb-1"><Layers size={10} className="text-blue-400" /><p className="text-[9px] text-muted-foreground/50 uppercase tracking-wider">Instances</p></div>
-          <p className="text-xs font-bold text-white">{group.activeCount} active{group.pausedCount > 0 ? ` · ${group.pausedCount} paused` : ""}</p>
+          <p className="text-xs font-bold text-white">
+            {group.activeCount} active{group.pausedCount > 0 ? ` · ${group.pausedCount} paused` : ""}
+            {closedInstances.length > 0 && <span className="text-muted-foreground/40"> · {closedInstances.length} closed</span>}
+          </p>
         </div>
         <div className="bg-white/[0.03] border border-white/5 rounded-lg p-2.5">
           <div className="flex items-center gap-1 mb-1"><DollarSign size={10} className="text-green-400" /><p className="text-[9px] text-muted-foreground/50 uppercase tracking-wider">Capital</p></div>
@@ -455,9 +466,9 @@ function StrategyCard({ group, onSelectInstance }: { group: any; onSelectInstanc
         </div>
       </div>
 
-      {/* Instance list */}
+      {/* Active / paused instance list */}
       <div className="flex flex-col gap-1.5 mb-4">
-        {group.instances.map((inst: any) => {
+        {nonClosedInstances.map((inst: any) => {
           const cfg = STATUS_CONFIG[inst.status] ?? STATUS_CONFIG["default"];
           return (
             <button
@@ -483,10 +494,23 @@ function StrategyCard({ group, onSelectInstance }: { group: any; onSelectInstanc
             </button>
           );
         })}
+
+        {/* Collapsed closed instances row */}
+        {closedInstances.length > 0 && (
+          <button
+            onClick={() => onSelectInstance(closedInstances[0])}
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-white/[0.04] bg-white/[0.01] hover:bg-white/[0.03] transition-all text-left w-full"
+          >
+            <span className="text-[10px] text-muted-foreground/40">
+              {closedInstances.length} closed instance{closedInstances.length > 1 ? "s" : ""} — view history
+            </span>
+            <ChevronRight size={10} className="text-muted-foreground/20 ml-auto" />
+          </button>
+        )}
       </div>
 
       <div className="mt-auto">
-        <Button variant="outline" className="w-full" size="sm" onClick={() => onSelectInstance(group.instances[0])}>
+        <Button variant="outline" className="w-full" size="sm" onClick={() => onSelectInstance(firstManageable)}>
           <Activity size={13} className="mr-1.5" /> Manage Instances
         </Button>
       </div>

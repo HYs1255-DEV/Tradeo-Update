@@ -459,6 +459,46 @@ export function usePauseResumeInstance() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id }: { id: string }) => api(`/bot-instances/${id}/status`, { method: "PATCH" }),
+    onMutate: async ({ id }) => {
+      // Cancel any in-flight refetches so they don't overwrite optimistic update
+      await queryClient.cancelQueries({ queryKey: ["bot-portfolio"] });
+
+      // Snapshot previous value for rollback
+      const previous = queryClient.getQueryData(["bot-portfolio"]);
+
+      // Optimistically flip Active ↔ Paused in the cached portfolio
+      queryClient.setQueryData(["bot-portfolio"], (old: any) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((group: any) => ({
+          ...group,
+          instances: group.instances.map((inst: any) => {
+            if (inst.instanceId !== id) return inst;
+            const next = inst.status === "Active" ? "Paused" : "Active";
+            return { ...inst, status: next };
+          }),
+          activeCount: group.instances.reduce((n: number, inst: any) => {
+            const flipped = inst.instanceId === id
+              ? (inst.status === "Active" ? "Paused" : "Active")
+              : inst.status;
+            return n + (flipped === "Active" ? 1 : 0);
+          }, 0),
+          pausedCount: group.instances.reduce((n: number, inst: any) => {
+            const flipped = inst.instanceId === id
+              ? (inst.status === "Active" ? "Paused" : "Active")
+              : inst.status;
+            return n + (flipped === "Paused" ? 1 : 0);
+          }, 0),
+        }));
+      });
+
+      return { previous };
+    },
+    onError: (_err, _vars, context: any) => {
+      // Roll back on failure
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(["bot-portfolio"], context.previous);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bot-portfolio"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });

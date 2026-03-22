@@ -1,0 +1,252 @@
+I need you to fix several logic and UI consistency problems in the trading platform.
+
+Do NOT patch visually only.
+I want proper business-logic fixes, data consistency fixes, and clean UI updates.
+
+==================================================
+PRIORITY 1 — FINANCIAL CONSISTENCY
+==================================================
+
+There is a mismatch between Dashboard and Cash Out.
+
+Observed issue:
+- Cash Out shows withdrawable balance with cents, for example 1993.69
+- Dashboard shows 1994 or another rounded/truncated value
+- The two values are clearly not equal
+- Dashboard may be rounding too early, truncating cents, or using a different source than Cash Out
+- Realized P&L may also be inconsistent with what is shown in instance detail and withdrawable calculations
+
+Fix this correctly.
+
+Requirements:
+1. Dashboard "Withdrawable" and Cash Out "Withdrawable" must use the exact same backend source of truth.
+2. No early rounding in calculations.
+3. All financial calculations must use full precision in backend.
+4. Only format to 2 decimals for display.
+5. Never round before aggregation.
+6. If the UI shows cents in Cash Out, Dashboard must show the same exact cents.
+7. Audit if Dashboard is using:
+   - wrong summary field
+   - rounded integer formatting
+   - stale cached data
+   - incorrect realized/unrealized aggregation
+
+Create or reuse one shared financial summary service and make both pages read from it.
+
+==================================================
+PRIORITY 2 — CASH OUT PAGE CLEANUP
+==================================================
+
+The Cash Out page currently shows the withdrawable balance twice.
+That is redundant and ugly.
+
+Fix this:
+1. Remove the duplicate withdrawable balance card/panel on Cash Out.
+2. Keep only one clear primary withdrawable balance display.
+3. Remove the extra redirect block/button/link to Withdrawal History from the Cash Out page.
+   It adds clutter and breaks the layout/flow.
+4. Cash Out should remain focused on:
+   - withdrawable amount
+   - withdrawal form
+   - network fee preview
+   - supported networks
+   - processing info
+
+==================================================
+PRIORITY 3 — CLOSED / ARCHIVED INSTANCE LOGIC
+==================================================
+
+The current archive/closed behavior is bad.
+Closed instances should not behave like deleted junk, and they should not keep polluting active sections.
+
+I want this exact behavior:
+
+1. When an instance is closed:
+   - it becomes permanently CLOSED
+   - it is no longer ACTIVE
+   - it must not appear in active bot counts
+   - it must not appear in active trading bot sections
+   - it must not appear in active portfolio summary
+   - it must not appear in marketplace portfolio counters as active
+
+2. Closed instances must still remain in history:
+   - visible in bot detail history/activity tab
+   - visible in realized P&L history if relevant
+   - visible in closed instance records
+   - visible in admin logs if relevant
+
+3. Do NOT soft-hide closed instances in a way that breaks accounting.
+4. Do NOT delete closed instances from financial history.
+5. Closed must mean:
+   - no longer running
+   - no longer deployable capital
+   - still historically recorded
+
+==================================================
+PRIORITY 4 — BOT OWNERSHIP VS ACTIVE INSTANCE
+==================================================
+
+Very important:
+Once a user has purchased / unlocked / been granted access to a bot strategy, ownership must remain.
+
+That means:
+- If the user bought the bot once, they still own that strategy
+- Even if they currently have zero active instances
+- They must NOT need to submit a brand new access request again
+- Marketplace must still show the strategy as owned/unlocked
+- The user should be able to create/request a new instance directly
+- Ownership and active instance count are different concepts
+
+Implement this distinction clearly:
+
+- Strategy ownership = permanent entitlement
+- Active instances = currently running instances
+- Closed instances = historical past usage
+
+Marketplace behavior:
+- owned bot with no active instance => show "Owned" + allow new instance action
+- not owned bot => show request access
+- owned bot should never go back to “request access” just because all instances are closed
+
+==================================================
+PRIORITY 5 — MARKETPLACE DISPLAY RULES
+==================================================
+
+The marketplace must not display closed instances as active portfolio activity.
+
+Fix display rules:
+1. Closed instances must not count as active.
+2. Closed instances must not make the marketplace portfolio badge misleading.
+3. Marketplace card should show:
+   - owned or not owned
+   - active instance count
+   - total instance count if relevant
+   - but clearly distinguish active vs closed
+4. If a user owns a strategy but has 0 active instances:
+   - show Owned
+   - show 0 active
+   - allow "Create New Instance" or equivalent
+   - do NOT show Request Access again
+
+==================================================
+PRIORITY 6 — MY BOTS PAGE RULES
+==================================================
+
+My Bots must only show bots that are currently relevant to portfolio ownership.
+
+Behavior wanted:
+1. Owned strategies may remain visible in My Bots even with zero active instances, IF that is the product design.
+2. But closed instances must not appear as active cards.
+3. Active bot counters must count only active/running instances.
+4. Paused instances are not running, but still owned and still existing.
+5. Closed instances should be viewable in detail/history, not mixed into active cards as if still live.
+
+==================================================
+PRIORITY 7 — PAUSE / RESUME UI UPDATE
+==================================================
+
+Currently pause/resume requires reopening the bot panel to see the updated state.
+That is bad UX.
+
+Fix this:
+1. When user clicks Pause:
+   - persist the state in backend/database
+   - update the UI immediately
+   - update card counts immediately
+   - update bot panel immediately
+   - update dashboard active bot count immediately if needed
+
+2. When user clicks Resume:
+   - same thing: persist + instant UI refresh
+
+3. Do not require:
+   - reopening the modal
+   - refreshing the page
+   - navigating away and back
+
+Use proper state synchronization:
+- optimistic update if safe
+- then revalidate from backend
+- or immediate local state update + query invalidation/refetch
+
+==================================================
+PRIORITY 8 — REALIZED / UNREALIZED / WITHDRAWABLE RULES
+==================================================
+
+Audit this carefully.
+
+Use these exact definitions:
+- realized_pnl = only closed/settled P&L
+- unrealized_pnl = floating P&L on active/paused open instances
+- withdrawable_balance = only funds truly available to withdraw
+- closed instance capital returned to wallet must be reflected properly
+- active deployed capital must not be treated as withdrawable
+
+Check NovaGridX example and any similar bots where:
+- dashboard
+- cash out
+- my bots
+- instance details
+show mismatched values
+
+==================================================
+REQUIRED IMPLEMENTATION TASKS
+==================================================
+
+I want you to:
+
+1. Audit all backend calculations used by:
+- Dashboard
+- Cash Out
+- My Bots
+- bot side panel / bot detail
+- Marketplace counters
+
+2. Standardize them behind one shared financial/accounting summary source.
+
+3. Fix the UI components so they render the same truth everywhere.
+
+4. Clean up Cash Out:
+- remove duplicate withdrawable block
+- remove withdrawal history redirect block
+
+5. Rework closed instance handling:
+- closed = historical only
+- not active
+- not shown as active anywhere
+- not deleted from records
+
+6. Separate clearly:
+- strategy ownership
+- active instance count
+- total historical instances
+
+7. Fix pause/resume live update without reopening the panel.
+
+==================================================
+ACCEPTANCE CRITERIA
+==================================================
+
+After the fix:
+
+- Dashboard withdrawable exactly equals Cash Out withdrawable, including cents
+- no hidden rounding mismatch
+- Cash Out no longer shows withdrawable balance twice
+- Cash Out no longer contains the ugly history redirect block
+- closed instances remain in history but are not treated as active
+- marketplace does not show closed bots as active portfolio items
+- a purchased/unlocked strategy remains owned forever unless explicitly revoked
+- user can create/request a new instance for an owned strategy without repeating access request
+- pause/resume updates instantly everywhere without reopening the bot panel
+- all counts and financial summaries remain consistent after refresh
+
+==================================================
+DELIVERABLE
+==================================================
+
+When done, tell me:
+1. exact root cause of the dashboard vs cashout mismatch
+2. what was changed in backend logic
+3. what was changed in UI components
+4. how ownership vs active instance vs closed history now works
+5. confirmation that pause/resume now refreshes instantly

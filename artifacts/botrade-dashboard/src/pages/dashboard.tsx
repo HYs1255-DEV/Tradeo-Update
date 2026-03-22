@@ -74,8 +74,7 @@ export default function Dashboard() {
   const { data: transactions, isLoading: txLoading } = useTransactions();
   const { data: profile } = useUserProfile();
 
-  const availableCount  = useCountUp(stats?.availableBalance ?? 0, 1600, 200);
-  const profitCount     = useCountUp(stats?.totalRealizedProfit ?? 0, 1400, 350);
+  // winRate and activeBots are integers — countup is safe
   const winRateCount    = useCountUp(stats?.winRate ?? 0, 1200, 500);
   const botsCount       = useCountUp(stats?.activeBots ?? 0, 900, 150);
 
@@ -137,7 +136,7 @@ export default function Dashboard() {
               </div>
             </div>
             <h3 className="text-2xl font-display font-bold tracking-tight value-glow-primary" style={{ color: "#FF7A00" }}>
-              ${availableCount.toLocaleString()}
+              {formatCurrency(stats?.availableBalance ?? 0)}
             </h3>
             <div className="mt-2.5 flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground/45 tracking-wide">Available to withdraw</span>
@@ -177,8 +176,8 @@ export default function Dashboard() {
                 <TrendingUp size={15} />
               </div>
             </div>
-            <h3 className={cn("text-2xl font-display font-bold tracking-tight", profitCount >= 0 ? "profit-glow" : "text-destructive")} style={{ color: profitCount >= 0 ? "#10B981" : undefined }}>
-              {profitCount >= 0 ? "+" : ""}{formatCurrency(Math.abs(profitCount))}
+            <h3 className={cn("text-2xl font-display font-bold tracking-tight", (stats?.totalRealizedProfit ?? 0) >= 0 ? "profit-glow" : "text-destructive")} style={{ color: (stats?.totalRealizedProfit ?? 0) >= 0 ? "#10B981" : undefined }}>
+              {(stats?.totalRealizedProfit ?? 0) >= 0 ? "+" : ""}{formatCurrency(Math.abs(stats?.totalRealizedProfit ?? 0))}
             </h3>
             <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
               Closed trades, all time
