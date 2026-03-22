@@ -9,9 +9,8 @@ import {
   useUserDeletionRequests,
 } from "@/hooks/use-dashboard-data";
 import { formatCurrency, cn } from "@/lib/utils";
-import { ArrowUpRight, Minus, Radio } from "lucide-react";
+import { ArrowUpRight, Minus, Radio, TrendingUp, TrendingDown, Wallet, Bot } from "lucide-react";
 
-/* ─── animation presets ───────────────────────────────────────────────────── */
 const fade = {
   hidden: { opacity: 0 },
   show:   { opacity: 1, transition: { duration: 0.4, ease: "easeOut" } },
@@ -21,77 +20,32 @@ const rise = (delay = 0) => ({
   show:   { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1], delay } },
 });
 const slideRight = (delay = 0) => ({
-  hidden: { opacity: 0, x: -12 },
-  show:   { opacity: 1, x: 0, transition: { duration: 0.4, ease: "easeOut", delay } },
+  hidden: { opacity: 0, x: -10 },
+  show:   { opacity: 1, x: 0, transition: { duration: 0.38, ease: "easeOut", delay } },
 });
-
-/* ─── sub-components ──────────────────────────────────────────────────────── */
 
 function RuleLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[9px] font-mono tracking-[0.28em] text-white/20 uppercase select-none">
+    <p className="text-[9px] font-mono tracking-[0.28em] text-white/25 uppercase select-none">
       {children}
     </p>
   );
 }
 
-function Divider({ className }: { className?: string }) {
-  return <div className={cn("w-full h-px bg-white/[0.055]", className)} />;
-}
-
-function MetricRow({
-  label,
-  value,
-  valueClass,
-  sub,
-}: {
-  label: string;
-  value: string;
-  valueClass?: string;
-  sub?: string;
-}) {
-  return (
-    <div className="py-4">
-      <RuleLabel>{label}</RuleLabel>
-      <p className={cn("text-xl font-mono font-bold mt-1.5 tabular-nums tracking-tight", valueClass ?? "text-white/80")}>
-        {value}
-      </p>
-      {sub && <p className="text-[9px] text-white/20 font-mono mt-0.5">{sub}</p>}
-    </div>
-  );
-}
-
-function SkeletonBlock({ h, w = "100%" }: { h: number; w?: string }) {
-  return (
-    <div
-      className="animate-pulse rounded-sm bg-white/[0.035]"
-      style={{ height: h, width: w }}
-    />
-  );
-}
-
 function Skeleton() {
   return (
-    <div className="flex gap-0 min-h-screen pb-12">
-      <div className="flex-1 pr-8 space-y-10 pt-2">
-        <SkeletonBlock h={10} w="180px" />
-        <SkeletonBlock h={80} w="70%" />
-        <SkeletonBlock h={3} />
-        <div className="space-y-6 pt-2">
-          <SkeletonBlock h={10} w="100px" />
-          <SkeletonBlock h={20} />
-          <SkeletonBlock h={20} />
+    <div className="space-y-5 pb-16 animate-pulse">
+      <div className="glass-card h-12" />
+      <div className="glass-card h-44" />
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_252px] gap-5">
+        <div className="glass-card h-72" />
+        <div className="space-y-3">
+          {[1, 2, 3, 4].map(i => <div key={i} className="stat-card h-20" />)}
         </div>
-      </div>
-      <div className="w-px bg-white/[0.055]" />
-      <div className="w-[260px] pl-8 space-y-6 pt-2">
-        {[1, 2, 3, 4].map(i => <SkeletonBlock key={i} h={52} />)}
       </div>
     </div>
   );
 }
-
-/* ─── main component ──────────────────────────────────────────────────────── */
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
@@ -118,27 +72,19 @@ export default function Dashboard() {
   type AlertItem = { label: string; sub: string; href?: string; cta?: string };
   const alerts: AlertItem[] = [
     ...(paymentRequests ?? []).filter((r: any) => r.status === "AwaitingPayment").map((r: any): AlertItem => ({
-      label: `Payment ready — ${r.botName}`,
-      sub: `$${r.monthlyPrice}/mo`,
-      href: "/marketplace", cta: "Confirm",
+      label: `Payment ready — ${r.botName}`, sub: `$${r.monthlyPrice}/mo`, href: "/marketplace", cta: "Confirm",
     })),
     ...(withdrawals ?? []).filter((r: any) => r.status === "Pending" || r.status === "UnderReview").map((r: any): AlertItem => ({
-      label: `Withdrawal under review`,
-      sub: formatCurrency(r.amount),
-      href: "/cash-out", cta: "Track",
+      label: `Withdrawal under review`, sub: formatCurrency(r.amount), href: "/cash-out", cta: "Track",
     })),
     ...(botRequests ?? []).filter((r: any) => r.status === "Pending").map((r: any): AlertItem => ({
-      label: `Bot access pending`,
-      sub: r.botName,
+      label: `Bot access pending`, sub: r.botName,
     })),
     ...((portfolio ?? []) as any[]).filter((g) => g.pausedCount > 0 && g.totalCapital > 0).map((g: any): AlertItem => ({
-      label: `${g.name} paused`,
-      sub: `${formatCurrency(g.totalCapital)} idle`,
-      href: "/my-bots", cta: "Manage",
+      label: `${g.name} paused`, sub: `${formatCurrency(g.totalCapital)} idle`, href: "/my-bots", cta: "Manage",
     })),
     ...(deletionRequests ?? []).filter((r: any) => r.status === "Pending").map((): AlertItem => ({
-      label: "Deletion request pending",
-      sub: "Under review",
+      label: "Deletion request pending", sub: "Under review",
     })),
   ];
 
@@ -149,142 +95,143 @@ export default function Dashboard() {
   const portfolioList = (portfolio ?? []) as any[];
 
   return (
-    <motion.div
-      initial="hidden"
-      animate="show"
-      variants={fade}
-      className="flex gap-0 pb-16 min-h-full"
-    >
-      {/* ══════════════════════════════════════════════════════════════════
-          LEFT — main content
-      ══════════════════════════════════════════════════════════════════ */}
-      <div className="flex-1 pr-8 min-w-0">
+    <motion.div initial="hidden" animate="show" variants={fade} className="space-y-5 pb-16">
 
-        {/* ── session strip ─────────────────────────────────────────────── */}
-        <motion.div variants={rise(0)} className="flex items-center gap-3 mb-10">
-          <Radio size={9} className="text-primary/60" />
-          <span className="text-[9px] font-mono tracking-[0.22em] text-white/20 uppercase">
-            {sessionStr}
-          </span>
-          {activeBots > 0 && (
-            <>
-              <span className="text-white/10">·</span>
-              <span className="flex items-center gap-1.5 text-[9px] font-mono text-primary/50 uppercase tracking-[0.18em]">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse" />
+      {/* ── Session strip ─────────────────────────────────────────── */}
+      <motion.div variants={rise(0)} className="glass-card px-5 py-3 flex items-center gap-4">
+        <div className="flex items-center gap-2">
+          <Radio size={9} className="text-primary/70" />
+          <span className="text-[9px] font-mono tracking-[0.2em] text-white/25 uppercase">{sessionStr}</span>
+        </div>
+        {activeBots > 0 && (
+          <>
+            <div className="w-px h-3 bg-white/[0.08]" />
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              <span className="text-[9px] font-mono text-primary/60 uppercase tracking-[0.18em]">
                 {activeBots} bot{activeBots > 1 ? "s" : ""} live
               </span>
-            </>
+            </div>
+          </>
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          <div className="w-1.5 h-1.5 rounded-full bg-emerald-400/70 animate-pulse" />
+          <span className="text-[9px] font-mono text-white/20 uppercase tracking-widest">System Online</span>
+        </div>
+      </motion.div>
+
+      {/* ── Balance Hero Card ────────────────────────────────────── */}
+      <motion.div variants={rise(0.06)} className="glass-card p-8">
+        <RuleLabel>Net Assets</RuleLabel>
+        <p className="text-[3.4rem] sm:text-[4.2rem] font-display font-bold text-white leading-none tracking-[-0.02em] mt-3 tabular-nums">
+          {formatCurrency(totalBal)}
+        </p>
+
+        {/* Allocation bar — rounded pill */}
+        <div className="alloc-bar mt-6">
+          {freeP > 0 && (
+            <div className="alloc-bar-segment" style={{ width: `${freeP}%`, background: "linear-gradient(90deg, #FF8C1A, #FF6A00)", opacity: 0.8 }} />
           )}
-        </motion.div>
+          {deployedP > 0 && (
+            <div className="alloc-bar-segment" style={{ width: `${deployedP}%`, background: "linear-gradient(90deg, #60a5fa, #3b82f6)", opacity: 0.7 }} />
+          )}
+          {lockedP > 0 && (
+            <div className="alloc-bar-segment" style={{ width: `${lockedP}%`, background: "linear-gradient(90deg, #fbbf24, #f59e0b)", opacity: 0.65 }} />
+          )}
+        </div>
 
-        {/* ── balance hero — raw typography, no card ────────────────────── */}
-        <motion.div variants={rise(0.05)} className="mb-8">
-          <RuleLabel>Net Assets</RuleLabel>
-          <p className="text-[3.6rem] sm:text-[4.2rem] font-display font-bold text-white leading-none tracking-[-0.02em] mt-3 tabular-nums">
-            {formatCurrency(totalBal)}
-          </p>
-
-          {/* allocation bar — 4px, no rounded pill */}
-          <div className="flex h-[3px] mt-5 overflow-hidden bg-white/[0.04]" style={{ borderRadius: 0 }}>
-            <div style={{ width: `${freeP}%`,     background: "#FF7A00",         opacity: 0.7 }} className="h-full transition-all duration-1000" />
-            <div style={{ width: `${deployedP}%`, background: "rgb(96,165,250)", opacity: 0.6 }} className="h-full transition-all duration-1000" />
-            <div style={{ width: `${lockedP}%`,   background: "rgb(250,204,21)", opacity: 0.5 }} className="h-full transition-all duration-1000" />
-          </div>
-
-          {/* allocation legend — inline, no dots, just text */}
-          <div className="flex items-center gap-6 mt-2.5">
-            <span className="text-[10px] font-mono text-white/30">
-              <span className="text-primary/60 mr-1">▪</span>
-              {formatCurrency(available)} free
+        {/* Legend */}
+        <div className="flex flex-wrap items-center gap-5 mt-3.5">
+          {[
+            { color: "bg-primary", label: "Free", amount: formatCurrency(available) },
+            ...(allocated > 0 ? [{ color: "bg-blue-400", label: "Invested", amount: formatCurrency(allocated) }] : []),
+            ...(locked > 0 ? [{ color: "bg-yellow-400", label: "Processing", amount: formatCurrency(locked) }] : []),
+          ].map(l => (
+            <div key={l.label} className="flex items-center gap-2">
+              <div className={cn("w-1.5 h-1.5 rounded-full shrink-0 opacity-70", l.color)} />
+              <span className="text-[10px] font-mono text-white/35">
+                {l.amount} <span className="text-white/20">{l.label}</span>
+              </span>
+            </div>
+          ))}
+          {deployedP > 0 && (
+            <span className="ml-auto text-[10px] font-mono text-white/20">
+              {Math.round(deployedP)}% deployed
             </span>
-            {allocated > 0 && (
-              <span className="text-[10px] font-mono text-white/30">
-                <span className="text-blue-400/50 mr-1">▪</span>
-                {formatCurrency(allocated)} invested
-              </span>
-            )}
-            {locked > 0 && (
-              <span className="text-[10px] font-mono text-white/30">
-                <span className="text-yellow-400/50 mr-1">▪</span>
-                {formatCurrency(locked)} processing
-              </span>
-            )}
-          </div>
-        </motion.div>
+          )}
+        </div>
+      </motion.div>
 
-        <Divider />
+      {/* ── Main Grid: Positions + Right Panel ───────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_252px] gap-5">
 
-        {/* ── positions ─────────────────────────────────────────────────── */}
-        <motion.div variants={rise(0.12)} className="mt-7">
+        {/* Positions card */}
+        <motion.div variants={rise(0.13)} className="glass-card p-6">
           <div className="flex items-center justify-between mb-5">
-            <RuleLabel>Positions</RuleLabel>
+            <div>
+              <RuleLabel>Active Positions</RuleLabel>
+              <p className="text-white font-bold mt-0.5 tracking-tight">Portfolio</p>
+            </div>
             <Link href="/my-bots">
-              <button className="text-[9px] font-mono tracking-[0.15em] text-white/20 uppercase hover:text-primary/60 transition-colors flex items-center gap-1">
+              <button className="flex items-center gap-1.5 text-[9px] font-mono tracking-[0.15em] text-white/25 uppercase hover:text-primary/70 transition-colors px-3 py-1.5 rounded-lg hover:bg-white/[0.04]">
                 All positions <ArrowUpRight size={9} />
               </button>
             </Link>
           </div>
 
           {portfolioList.length === 0 ? (
-            <div className="py-10">
+            <div className="py-14 text-center">
+              <div className="w-10 h-10 rounded-2xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-center mx-auto mb-3">
+                <Bot size={18} className="text-white/15" />
+              </div>
               <p className="text-[11px] font-mono text-white/15 uppercase tracking-[0.2em]">No active positions</p>
-              <p className="text-[10px] text-white/10 mt-1 font-mono">
-                Visit the <Link href="/marketplace"><span className="text-primary/40 hover:text-primary/70 transition-colors cursor-pointer">marketplace</span></Link> to get started.
+              <p className="text-[10px] text-white/10 mt-1.5 font-mono">
+                Visit the{" "}
+                <Link href="/marketplace">
+                  <span className="text-primary/50 hover:text-primary/80 transition-colors cursor-pointer">marketplace</span>
+                </Link>{" "}
+                to get started.
               </p>
             </div>
           ) : (
             <div>
-              {/* column headers */}
-              <div className="grid grid-cols-[1fr_100px_100px_80px_24px] gap-4 pb-2 mb-0.5">
-                {["Strategy", "Capital", "P&L", "Status", ""].map((h) => (
+              {/* Column headers */}
+              <div className="grid grid-cols-[1fr_100px_110px_80px_24px] gap-4 pb-2.5 border-b border-white/[0.05]">
+                {["Strategy", "Capital", "P&L", "Status", ""].map(h => (
                   <p key={h} className="text-[8px] font-mono tracking-[0.22em] text-white/15 uppercase">{h}</p>
                 ))}
               </div>
-              <Divider />
 
               {portfolioList.map((group, idx) => {
                 const isActive = group.activeCount > 0;
                 const isPaused = !isActive && group.pausedCount > 0;
                 const pnlPos   = group.totalPnl >= 0;
                 const statusLabel = isActive ? "Live" : isPaused ? "Paused" : "Closed";
-
                 return (
                   <motion.div key={group.id} variants={slideRight(0.18 + idx * 0.06)}>
                     <div className={cn(
-                      "grid grid-cols-[1fr_100px_100px_80px_24px] gap-4 items-center py-4",
-                      "hover:bg-white/[0.018] transition-colors -mx-2 px-2",
+                      "grid grid-cols-[1fr_100px_110px_80px_24px] gap-4 items-center py-4",
+                      "hover:bg-white/[0.025] transition-colors rounded-xl -mx-2 px-2",
                       !isActive && !isPaused && "opacity-40"
                     )}>
-                      {/* strategy name */}
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={cn(
-                          "w-px h-5 shrink-0",
-                          isActive ? "bg-primary" : isPaused ? "bg-yellow-400/50" : "bg-white/15"
+                          "w-1 h-5 rounded-full shrink-0",
+                          isActive ? "bg-primary shadow-[0_0_6px_rgba(255,122,0,0.6)]" : isPaused ? "bg-yellow-400/50" : "bg-white/15"
                         )} />
-                        <span className="text-sm font-semibold text-white/90 truncate tracking-tight">
-                          {group.name}
-                        </span>
+                        <span className="text-sm font-semibold text-white/90 truncate tracking-tight">{group.name}</span>
                       </div>
-
-                      {/* capital */}
                       <p className="text-[11px] font-mono text-white/55 tabular-nums">
                         {group.totalCapital > 0 ? formatCurrency(group.totalCapital) : <Minus size={10} className="text-white/15" />}
                       </p>
-
-                      {/* P&L */}
-                      <p className={cn(
-                        "text-[12px] font-mono font-bold tabular-nums",
-                        pnlPos ? "text-emerald-400/80" : "text-red-400/80"
-                      )}>
+                      <p className={cn("text-[12px] font-mono font-bold tabular-nums", pnlPos ? "text-emerald-400/85" : "text-red-400/80")}>
                         {group.totalPnl !== 0
                           ? `${pnlPos ? "+" : ""}${formatCurrency(group.totalPnl)}`
                           : <span className="text-white/15">—</span>
                         }
                       </p>
-
-                      {/* status */}
                       <div className="flex items-center gap-2">
-                        {isActive && <span className="w-1 h-1 rounded-full bg-primary animate-pulse shrink-0" />}
+                        {isActive && <span className="w-1 h-1 rounded-full bg-primary animate-pulse shrink-0 shadow-[0_0_4px_rgba(255,122,0,0.8)]" />}
                         <span className={cn(
                           "text-[9px] font-mono tracking-[0.12em] uppercase",
                           isActive ? "text-primary/70" : isPaused ? "text-yellow-400/50" : "text-white/20"
@@ -292,132 +239,138 @@ export default function Dashboard() {
                           {statusLabel}
                         </span>
                       </div>
-
-                      {/* manage arrow */}
                       <Link href="/my-bots">
-                        <button className="text-white/10 hover:text-primary/50 transition-colors">
+                        <button className="text-white/15 hover:text-primary/60 transition-colors rounded-lg p-0.5 hover:bg-white/[0.04]">
                           <ArrowUpRight size={11} />
                         </button>
                       </Link>
                     </div>
-                    <Divider />
+                    <div className="h-px bg-white/[0.04] -mx-2" />
                   </motion.div>
                 );
               })}
             </div>
           )}
         </motion.div>
-      </div>
 
-      {/* ══════════════════════════════════════════════════════════════════
-          VERTICAL DIVIDER
-      ══════════════════════════════════════════════════════════════════ */}
-      <div className="w-px bg-white/[0.055] shrink-0 self-stretch" />
+        {/* Right panel — metric cards */}
+        <motion.div variants={rise(0.1)} className="space-y-3">
 
-      {/* ══════════════════════════════════════════════════════════════════
-          RIGHT — metrics column (always visible, permanent)
-      ══════════════════════════════════════════════════════════════════ */}
-      <motion.div
-        variants={rise(0.1)}
-        className="w-[240px] shrink-0 pl-7"
-      >
-        {/* realized P&L */}
-        <MetricRow
-          label="Realized P&L"
-          value={realized !== 0 ? `${realized > 0 ? "+" : ""}${formatCurrency(realized)}` : "—"}
-          valueClass={realized > 0 ? "text-emerald-400" : realized < 0 ? "text-red-400/80" : "text-white/20"}
-          sub="Closed positions"
-        />
-        <Divider />
-
-        {/* unrealized P&L */}
-        <MetricRow
-          label="Unrealized P&L"
-          value={unrealized !== 0 ? `${unrealized > 0 ? "+" : ""}${formatCurrency(unrealized)}` : "—"}
-          valueClass={unrealized > 0 ? "text-emerald-400/80" : unrealized < 0 ? "text-red-400/70" : "text-white/20"}
-          sub="Open positions"
-        />
-        <Divider />
-
-        {/* deployed */}
-        <MetricRow
-          label="Capital Deployed"
-          value={allocated > 0 ? formatCurrency(allocated) : "—"}
-          valueClass="text-white/70"
-          sub={allocated > 0 ? `${Math.round(deployedP)}% of portfolio` : undefined}
-        />
-        <Divider />
-
-        {/* bots */}
-        <div className="py-4">
-          <RuleLabel>Active Bots</RuleLabel>
-          <div className="flex items-baseline gap-2 mt-1.5">
-            <p className={cn("text-xl font-mono font-bold", activeBots > 0 ? "text-primary/80" : "text-white/20")}>
-              {activeBots}
+          {/* Realized P&L */}
+          <div className="stat-card p-5">
+            <div className="flex items-start justify-between">
+              <RuleLabel>Realized P&L</RuleLabel>
+              <TrendingUp size={13} className={cn(realized > 0 ? "text-emerald-400/50" : "text-white/15")} />
+            </div>
+            <p className={cn("text-xl font-mono font-bold mt-2 tabular-nums tracking-tight",
+              realized > 0 ? "text-emerald-400" : realized < 0 ? "text-red-400/80" : "text-white/20"
+            )}>
+              {realized !== 0 ? `${realized > 0 ? "+" : ""}${formatCurrency(realized)}` : "—"}
             </p>
-            {activeBots > 0 && (
-              <span className="flex items-center gap-1 text-[9px] font-mono text-primary/40 uppercase tracking-[0.15em]">
-                <span className="w-1 h-1 rounded-full bg-primary/60 animate-pulse" />
-                running
-              </span>
+            <p className="text-[9px] text-white/20 font-mono mt-0.5">Closed positions</p>
+          </div>
+
+          {/* Unrealized P&L */}
+          <div className="stat-card p-5">
+            <div className="flex items-start justify-between">
+              <RuleLabel>Unrealized P&L</RuleLabel>
+              <TrendingDown size={13} className={cn(unrealized < 0 ? "text-red-400/40" : "text-white/15")} />
+            </div>
+            <p className={cn("text-xl font-mono font-bold mt-2 tabular-nums tracking-tight",
+              unrealized > 0 ? "text-emerald-400/80" : unrealized < 0 ? "text-red-400/70" : "text-white/20"
+            )}>
+              {unrealized !== 0 ? `${unrealized > 0 ? "+" : ""}${formatCurrency(unrealized)}` : "—"}
+            </p>
+            <p className="text-[9px] text-white/20 font-mono mt-0.5">Open positions</p>
+          </div>
+
+          {/* Capital Deployed */}
+          <div className="stat-card p-5">
+            <div className="flex items-start justify-between">
+              <RuleLabel>Capital Deployed</RuleLabel>
+              <Wallet size={13} className="text-blue-400/30" />
+            </div>
+            <p className="text-xl font-mono font-bold mt-2 text-white/70 tabular-nums tracking-tight">
+              {allocated > 0 ? formatCurrency(allocated) : "—"}
+            </p>
+            {allocated > 0 && (
+              <p className="text-[9px] font-mono text-white/20 mt-0.5">{Math.round(deployedP)}% of portfolio</p>
             )}
           </div>
-        </div>
 
-        {/* alerts — only if present */}
-        <AnimatePresence>
-          {alerts.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.25 }}
-            >
-              <Divider />
-              <div className="pt-4">
+          {/* Active Bots */}
+          <div className="stat-card p-5">
+            <div className="flex items-start justify-between">
+              <RuleLabel>Active Bots</RuleLabel>
+              <Bot size={13} className={cn(activeBots > 0 ? "text-primary/40" : "text-white/15")} />
+            </div>
+            <div className="flex items-baseline gap-2 mt-2">
+              <p className={cn("text-xl font-mono font-bold", activeBots > 0 ? "text-primary/85" : "text-white/20")}>
+                {activeBots}
+              </p>
+              {activeBots > 0 && (
+                <span className="flex items-center gap-1 text-[9px] font-mono text-primary/45 uppercase tracking-[0.15em]">
+                  <span className="w-1 h-1 rounded-full bg-primary/70 animate-pulse" />
+                  running
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Available to withdraw */}
+          <div className="stat-card p-5">
+            <RuleLabel>Available to Withdraw</RuleLabel>
+            <p className="text-base font-mono font-semibold text-white/60 mt-2 tabular-nums">
+              {formatCurrency(available)}
+            </p>
+            {available > 0 && (
+              <Link href="/cash-out">
+                <button className="mt-2 text-[8px] font-mono tracking-[0.15em] text-primary/45 hover:text-primary/80 transition-colors uppercase">
+                  Withdraw →
+                </button>
+              </Link>
+            )}
+          </div>
+
+          {/* Alerts */}
+          <AnimatePresence>
+            {alerts.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.3 }}
+                className="glass-card p-5"
+                style={{ borderColor: "rgba(255,122,0,0.12)" }}
+              >
                 <div className="flex items-center justify-between mb-3">
                   <RuleLabel>Pending</RuleLabel>
-                  <span className="text-[8px] font-mono px-1.5 py-0.5 bg-yellow-500/10 text-yellow-400/60 rounded-sm">
+                  <span className="text-[8px] font-mono px-2 py-0.5 bg-yellow-500/10 text-yellow-400/70 rounded-full border border-yellow-500/15">
                     {alerts.length}
                   </span>
                 </div>
                 <div className="space-y-3">
                   {alerts.map((a, i) => (
-                    <div key={i}>
-                      <p className="text-[10px] font-semibold text-white/50 leading-snug">{a.label}</p>
-                      <div className="flex items-center justify-between mt-0.5">
-                        <p className="text-[9px] font-mono text-white/20">{a.sub}</p>
-                        {a.href && (
-                          <Link href={a.href}>
-                            <button className="text-[8px] font-mono tracking-[0.12em] text-primary/40 hover:text-primary/70 transition-colors uppercase">
-                              {a.cta ?? "View"} →
-                            </button>
-                          </Link>
-                        )}
+                    <div key={i} className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-semibold text-white/55 leading-snug">{a.label}</p>
+                        <p className="text-[9px] font-mono text-white/20 mt-0.5">{a.sub}</p>
                       </div>
+                      {a.href && (
+                        <Link href={a.href}>
+                          <button className="text-[8px] font-mono tracking-[0.12em] text-primary/45 hover:text-primary/80 transition-colors uppercase shrink-0">
+                            {a.cta ?? "View"} →
+                          </button>
+                        </Link>
+                      )}
                     </div>
                   ))}
                 </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        {/* withdrawable */}
-        <Divider className="mt-4" />
-        <div className="pt-4 pb-2">
-          <RuleLabel>Available to Withdraw</RuleLabel>
-          <p className="text-base font-mono font-semibold text-white/55 mt-1.5 tabular-nums">
-            {formatCurrency(available)}
-          </p>
-          {available > 0 && (
-            <Link href="/cash-out">
-              <button className="mt-2 text-[8px] font-mono tracking-[0.15em] text-primary/40 hover:text-primary/70 transition-colors uppercase">
-                Withdraw →
-              </button>
-            </Link>
-          )}
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
     </motion.div>
   );
 }

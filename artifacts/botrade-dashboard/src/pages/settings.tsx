@@ -7,10 +7,7 @@ import { useSubmitDeletionRequest, useUserDeletionRequests } from "@/hooks/use-d
 import { cn } from "@/lib/utils";
 
 const RL = ({ children }: { children: React.ReactNode }) => (
-  <p className="text-[9px] font-mono tracking-[0.28em] text-white/20 uppercase select-none">{children}</p>
-);
-const Hr = ({ className }: { className?: string }) => (
-  <div className={cn("w-full h-px bg-white/[0.055]", className)} />
+  <p className="text-[9px] font-mono tracking-[0.28em] text-white/25 uppercase select-none">{children}</p>
 );
 const rise = (d = 0) => ({
   hidden: { opacity: 0, y: 18 },
@@ -30,25 +27,17 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
 
   const handlePasswordVerify = async () => {
     if (!password.trim()) { setPasswordError("Password is required."); return; }
-    setIsVerifying(true);
-    setPasswordError("");
+    setIsVerifying(true); setPasswordError("");
     try {
       const res = await fetch("/api/auth/verify-password", {
         method: "POST", credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      if (!res.ok) {
-        const data = await res.json();
-        setPasswordError(data.error || "Incorrect password.");
-        return;
-      }
+      if (!res.ok) { const data = await res.json(); setPasswordError(data.error || "Incorrect password."); return; }
       setStep(3);
-    } catch {
-      setPasswordError("Verification failed. Please try again.");
-    } finally {
-      setIsVerifying(false);
-    }
+    } catch { setPasswordError("Verification failed. Please try again."); }
+    finally { setIsVerifying(false); }
   };
 
   const handleSubmit = () => {
@@ -63,7 +52,8 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
       <motion.div
         initial={{ opacity: 0, scale: 0.97, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.22 }}
-        className="relative w-full max-w-lg z-10 bg-[#07080D] border border-red-500/20"
+        className="relative w-full max-w-lg z-10 glass-modal"
+        style={{ borderColor: "rgba(239,68,68,0.2)" }}
       >
         <div className="p-6 space-y-5">
           <div className="flex items-start justify-between">
@@ -71,20 +61,23 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
               <RL>Account Deletion · Step {step} of 4</RL>
               <p className="text-white font-bold mt-1">Delete Account</p>
             </div>
-            <button onClick={onClose} className="text-white/30 hover:text-white transition-colors"><X size={16} /></button>
+            <button onClick={onClose} className="btn-glass w-8 h-8 flex items-center justify-center rounded-xl text-white/40 hover:text-white">
+              <X size={14} />
+            </button>
           </div>
-          <div className="flex gap-1">
+          {/* Step indicators */}
+          <div className="flex gap-2">
             {[1, 2, 3, 4].map(s => (
-              <div key={s} className={cn("flex-1 h-[2px] transition-all", step >= s ? "bg-red-500/60" : "bg-white/10")} />
+              <div key={s} className={cn("flex-1 h-1 rounded-full transition-all", step >= s ? "bg-red-500/60" : "bg-white/10")} />
             ))}
           </div>
-          <Hr />
+          <div className="h-px bg-white/[0.06]" />
 
           <AnimatePresence mode="wait">
             {step === 1 && (
               <motion.div key="s1" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="space-y-4">
                 <p className="text-white font-bold">Before you proceed</p>
-                <div className="border border-white/[0.05]">
+                <div className="rounded-xl border border-white/[0.06] overflow-hidden">
                   {[
                     "Account deletion is permanent and cannot be undone.",
                     "All active trading bots will be cancelled immediately.",
@@ -97,20 +90,19 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
                         <div className="w-1 h-1 rounded-full bg-red-400/50 mt-1.5 shrink-0" />
                         <p className="text-[11px] text-white/35 leading-relaxed">{w}</p>
                       </div>
-                      {i < arr.length - 1 && <Hr />}
+                      {i < arr.length - 1 && <div className="h-px bg-white/[0.05] mx-4" />}
                     </div>
                   ))}
                 </div>
-                <div className="flex items-start gap-2.5 p-3 border border-yellow-500/15 bg-yellow-500/[0.03]">
+                <div className="flex items-start gap-2.5 p-3 rounded-xl border border-yellow-500/15 bg-yellow-500/[0.04]">
                   <AlertCircle size={11} className="text-yellow-400/70 mt-0.5 shrink-0" />
                   <p className="text-[10px] text-yellow-400/60 font-mono leading-relaxed">
                     Account remains active until admin approves. Typically 24–48 hours.
                   </p>
                 </div>
-                <Hr />
-                <div className="flex gap-2">
-                  <button onClick={onClose} className="flex-1 py-2.5 text-xs font-mono text-white/40 border border-white/[0.07] hover:border-white/20 hover:text-white transition-all">Cancel</button>
-                  <button onClick={() => setStep(2)} className="flex-1 py-2.5 text-xs font-mono text-white bg-red-600/70 hover:bg-red-600 transition-all font-bold flex items-center justify-center gap-1">
+                <div className="flex gap-2 pt-1">
+                  <button onClick={onClose} className="btn-glass flex-1 py-2.5 text-xs font-mono font-medium">Cancel</button>
+                  <button onClick={() => setStep(2)} className="flex-1 py-2.5 text-xs font-mono text-white btn-danger-premium rounded-xl flex items-center justify-center gap-1">
                     I understand <ChevronRight size={12} />
                   </button>
                 </div>
@@ -127,26 +119,22 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
                       type={showPassword ? "text" : "password"} value={password}
                       onChange={e => { setPassword(e.target.value); setPasswordError(""); }}
                       placeholder="••••••••"
-                      className={cn(
-                        "w-full bg-white/[0.03] border pr-10 pl-4 py-2.5 text-white font-mono text-sm focus:outline-none transition-colors",
-                        passwordError ? "border-red-500/50" : "border-white/[0.07] focus:border-primary/50"
-                      )}
+                      className={cn("input-dark pr-10", passwordError && "border-red-500/50")}
                       onKeyDown={e => e.key === "Enter" && handlePasswordVerify()}
                     />
                     <button type="button" onClick={() => setShowPassword(v => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/20 hover:text-white transition-colors">
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/25 hover:text-white transition-colors">
                       {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
                     </button>
                   </div>
                   {passwordError && <p className="text-red-400 text-[10px] font-mono flex items-center gap-1"><AlertCircle size={9} /> {passwordError}</p>}
                 </div>
-                <Hr />
-                <div className="flex gap-2">
-                  <button onClick={() => setStep(1)} className="flex-1 py-2.5 text-xs font-mono text-white/40 border border-white/[0.07] hover:border-white/20 hover:text-white transition-all flex items-center justify-center gap-1">
+                <div className="flex gap-2 pt-1">
+                  <button onClick={() => setStep(1)} className="btn-glass flex-1 py-2.5 text-xs font-mono flex items-center justify-center gap-1">
                     <ChevronLeft size={12} /> Back
                   </button>
                   <button onClick={handlePasswordVerify} disabled={isVerifying}
-                    className="flex-1 py-2.5 text-xs font-mono text-white bg-red-600/70 hover:bg-red-600 disabled:opacity-50 transition-all font-bold flex items-center justify-center gap-2">
+                    className="flex-1 py-2.5 text-xs font-mono btn-danger-premium rounded-xl flex items-center justify-center gap-2">
                     {isVerifying ? <><Loader2 size={11} className="animate-spin" /> Verifying...</> : <>Verify <ChevronRight size={12} /></>}
                   </button>
                 </div>
@@ -161,20 +149,19 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
                   <textarea
                     value={reason} onChange={e => setReason(e.target.value)}
                     placeholder={`"I no longer use the platform"`} rows={4}
-                    className="w-full mt-2 bg-white/[0.03] border border-white/[0.07] px-4 py-3 text-white font-mono text-sm focus:outline-none focus:border-primary/50 resize-none transition-colors"
+                    className="input-dark mt-2 resize-none"
                   />
                   <p className="text-[9px] font-mono">
                     <span className={reason.length < 10 ? "text-white/20" : "text-emerald-400"}>{reason.length}</span>
                     <span className="text-white/20"> / 10 min</span>
                   </p>
                 </div>
-                <Hr />
-                <div className="flex gap-2">
-                  <button onClick={() => setStep(2)} className="flex-1 py-2.5 text-xs font-mono text-white/40 border border-white/[0.07] hover:border-white/20 hover:text-white transition-all flex items-center justify-center gap-1">
+                <div className="flex gap-2 pt-1">
+                  <button onClick={() => setStep(2)} className="btn-glass flex-1 py-2.5 text-xs font-mono flex items-center justify-center gap-1">
                     <ChevronLeft size={12} /> Back
                   </button>
                   <button disabled={reason.trim().length < 10} onClick={() => setStep(4)}
-                    className="flex-1 py-2.5 text-xs font-mono text-white bg-red-600/70 hover:bg-red-600 disabled:opacity-30 transition-all font-bold flex items-center justify-center gap-1">
+                    className="flex-1 py-2.5 text-xs font-mono btn-danger-premium rounded-xl disabled:opacity-30 flex items-center justify-center gap-1">
                     Continue <ChevronRight size={12} />
                   </button>
                 </div>
@@ -185,7 +172,7 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
               <motion.div key="s4" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="space-y-4">
                 <p className="text-white font-bold">Final confirmation</p>
                 <p className="text-[11px] text-white/30">Type <span className="font-mono text-red-400">DELETE</span> to confirm permanently.</p>
-                <div className="border border-white/[0.05]">
+                <div className="rounded-xl border border-white/[0.06] overflow-hidden">
                   {[
                     { label: "Account", value: userEmail },
                     { label: "Request Type", value: "Permanent Deletion", red: true },
@@ -196,7 +183,7 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
                         <RL>{r.label}</RL>
                         <span className={cn("text-xs font-mono font-bold", r.red ? "text-red-400" : "text-white/50")}>{r.value}</span>
                       </div>
-                      {i < arr.length - 1 && <Hr />}
+                      {i < arr.length - 1 && <div className="h-px bg-white/[0.05] mx-4" />}
                     </div>
                   ))}
                 </div>
@@ -204,20 +191,16 @@ function DeletionModal({ onClose, onSuccess, userEmail }: { onClose: () => void;
                   <RL>Type DELETE to confirm</RL>
                   <input
                     value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder="DELETE"
-                    className={cn(
-                      "w-full mt-2 bg-white/[0.03] border px-4 py-2.5 font-mono text-sm focus:outline-none transition-colors",
-                      confirmText === "DELETE" ? "border-red-500/50 text-red-400" : "border-white/[0.07] text-white focus:border-primary/50"
-                    )}
+                    className={cn("input-dark mt-2", confirmText === "DELETE" && "border-red-500/50 text-red-400")}
                   />
                 </div>
-                <Hr />
-                <div className="flex gap-2">
+                <div className="flex gap-2 pt-1">
                   <button onClick={() => setStep(3)} disabled={submitDeletion.isPending}
-                    className="flex-1 py-2.5 text-xs font-mono text-white/40 border border-white/[0.07] hover:border-white/20 hover:text-white transition-all disabled:opacity-30 flex items-center justify-center gap-1">
+                    className="btn-glass flex-1 py-2.5 text-xs font-mono disabled:opacity-30 flex items-center justify-center gap-1">
                     <ChevronLeft size={12} /> Back
                   </button>
                   <button disabled={confirmText !== "DELETE" || submitDeletion.isPending} onClick={handleSubmit}
-                    className="flex-1 py-2.5 text-xs font-mono text-white bg-red-600/70 hover:bg-red-600 disabled:opacity-30 transition-all font-bold flex items-center justify-center gap-2">
+                    className="flex-1 py-2.5 text-xs font-mono btn-danger-premium rounded-xl disabled:opacity-30 flex items-center justify-center gap-2">
                     {submitDeletion.isPending ? <><Loader2 size={11} className="animate-spin" /> Submitting...</> : <><Trash2 size={11} /> Submit Request</>}
                   </button>
                 </div>
@@ -243,6 +226,7 @@ export default function Settings() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [isSavingPassword, setIsSavingPassword] = useState(false);
 
@@ -290,79 +274,74 @@ export default function Settings() {
         <h1 className="text-4xl font-bold text-white tracking-tight mt-1.5">Settings</h1>
       </motion.div>
 
-      {/* Profile */}
-      <motion.div variants={rise(0.04)}>
-        <Hr />
-        <div className="py-5 flex items-center gap-4">
-          <div className="w-14 h-14 border border-primary/30 bg-primary/10 flex items-center justify-center shrink-0">
+      {/* Profile Card */}
+      <motion.div variants={rise(0.04)} className="glass-card p-6 mb-5">
+        <div className="flex items-center gap-4 mb-5">
+          <div className="w-14 h-14 rounded-2xl bg-primary/15 border border-primary/25 flex items-center justify-center shrink-0"
+            style={{ boxShadow: "0 0 24px rgba(255,122,0,0.12)" }}>
             <span className="text-primary font-bold text-xl font-mono">{initials}</span>
           </div>
           <div>
-            <p className="text-white font-bold">{user?.name || "—"}</p>
+            <p className="text-white font-bold text-lg">{user?.name || "—"}</p>
             <p className="text-[10px] font-mono text-white/30 mt-0.5">{user?.email || "—"}</p>
           </div>
         </div>
-        <Hr />
-        <div className="grid grid-cols-2 gap-px bg-white/[0.055]">
+        <div className="grid grid-cols-2 gap-3">
           {[
             { label: "Full Name", value: user?.name || "—" },
             { label: "Email Address", value: user?.email || "—" },
           ].map(f => (
-            <div key={f.label} className="bg-[#07080D] p-4">
+            <div key={f.label} className="stat-card p-4">
               <RL>{f.label}</RL>
-              <p className="text-white/50 font-mono text-xs mt-1.5">{f.value}</p>
+              <p className="text-white/60 font-mono text-xs mt-2">{f.value}</p>
               <p className="text-[9px] font-mono text-white/15 mt-1">Contact support to change</p>
             </div>
           ))}
         </div>
-        <div className="flex items-center gap-2 py-3">
+        <div className="flex items-center gap-2 mt-4 pt-4 border-t border-white/[0.05]">
           <Shield size={10} className="text-primary/30" />
           <p className="text-[9px] font-mono text-white/15">Name and email are tied to your account identity</p>
         </div>
-        <Hr />
       </motion.div>
 
-      {/* Security */}
-      <motion.div variants={rise(0.08)} className="mt-8">
-        <div className="mb-5">
+      {/* Security Card */}
+      <motion.div variants={rise(0.08)} className="glass-card p-6 mb-5">
+        <div className="mb-6">
           <RL>Security</RL>
           <p className="text-white font-bold mt-1.5">Change Password</p>
         </div>
-        <form onSubmit={handlePasswordSave}>
+        <form onSubmit={handlePasswordSave} className="space-y-4">
           {[
             { id: "cur", label: "Current Password", value: currentPassword, setter: setCurrentPassword, show: showCurrent, toggle: () => setShowCurrent(v => !v) },
             { id: "new", label: "New Password", value: newPassword, setter: setNewPassword, show: showNew, toggle: () => setShowNew(v => !v) },
-            { id: "conf", label: "Confirm New Password", value: confirmPassword, setter: setConfirmPassword, show: showNew, toggle: () => setShowNew(v => !v) },
-          ].map((f, i, arr) => (
+            { id: "conf", label: "Confirm New Password", value: confirmPassword, setter: setConfirmPassword, show: showConfirmPw, toggle: () => setShowConfirmPw(v => !v) },
+          ].map((f) => (
             <div key={f.id}>
-              <div className="py-4">
-                <RL>{f.label}</RL>
-                <div className="relative mt-3">
-                  <input
-                    type={f.show ? "text" : "password"} value={f.value}
-                    onChange={e => f.setter(e.target.value)} placeholder="••••••••"
-                    className="w-full bg-transparent border-b border-white/[0.055] pr-8 py-2 text-white font-mono text-sm focus:outline-none focus:border-primary/50 transition-colors"
-                  />
-                  <button type="button" onClick={f.toggle}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 text-white/20 hover:text-white transition-colors">
-                    {f.show ? <EyeOff size={13} /> : <Eye size={13} />}
-                  </button>
-                </div>
+              <RL>{f.label}</RL>
+              <div className="relative mt-2">
+                <input
+                  type={f.show ? "text" : "password"} value={f.value}
+                  onChange={e => f.setter(e.target.value)} placeholder="••••••••"
+                  className="input-dark pr-10"
+                />
+                <button type="button" onClick={f.toggle}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/25 hover:text-white transition-colors">
+                  {f.show ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
               </div>
-              <Hr />
             </div>
           ))}
 
           {passwordError && (
-            <div className="flex items-center gap-2 py-3">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/[0.06] border border-red-500/20">
               <AlertCircle size={11} className="text-red-400 shrink-0" />
               <p className="text-red-400 text-[10px] font-mono">{passwordError}</p>
             </div>
           )}
 
-          <div className="flex items-center gap-4 pt-5">
+          <div className="flex items-center gap-4 pt-2">
             <button type="submit" disabled={isSavingPassword}
-              className="px-6 py-2.5 bg-primary hover:bg-primary/90 text-black font-mono font-bold text-xs transition-all disabled:opacity-50 flex items-center gap-2">
+              className="btn-pill px-6 py-2.5 text-xs flex items-center gap-2">
               {isSavingPassword ? <><Loader2 size={11} className="animate-spin" /> Saving...</> : "Update Password"}
             </button>
             <button type="button" onClick={handlePasswordReset}
@@ -373,37 +352,33 @@ export default function Settings() {
         </form>
       </motion.div>
 
-      {/* Danger Zone */}
-      <motion.div variants={rise(0.12)} className="mt-12">
-        <Hr />
-        <div className="py-4">
-          <p className="text-[9px] font-mono tracking-[0.28em] text-red-400/30 uppercase select-none">Danger Zone</p>
+      {/* Danger Zone Card */}
+      <motion.div variants={rise(0.12)} className="glass-card p-6" style={{ borderColor: "rgba(239,68,68,0.12)" }}>
+        <div className="mb-4">
+          <p className="text-[9px] font-mono tracking-[0.28em] text-red-400/40 uppercase select-none">Danger Zone</p>
           <p className="text-white font-bold mt-1.5">Delete Account</p>
         </div>
-        <Hr />
+        <div className="h-px bg-red-500/[0.08] mb-4" />
 
         {pendingDeletion ? (
-          <div className="py-6">
-            <div className="flex items-start gap-3 p-4 border border-yellow-500/20 bg-yellow-500/[0.03]">
-              <Trash2 size={13} className="text-yellow-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-bold text-white">Deletion Request Pending</p>
-                <p className="text-[11px] text-white/30 mt-1 leading-relaxed">Our team is reviewing. Account remains active in the meantime.</p>
-              </div>
+          <div className="flex items-start gap-3 p-4 rounded-xl border border-yellow-500/20 bg-yellow-500/[0.04]">
+            <Trash2 size={13} className="text-yellow-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-white">Deletion Request Pending</p>
+              <p className="text-[11px] text-white/30 mt-1 leading-relaxed">Our team is reviewing. Account remains active in the meantime.</p>
             </div>
           </div>
         ) : (
-          <div className="py-5 flex items-start justify-between gap-6">
+          <div className="flex items-start justify-between gap-6">
             <p className="text-[11px] text-white/25 leading-relaxed max-w-sm">
               Permanently delete your account and all associated data. Irreversible. Requires admin approval (24–48h).
             </p>
             <button onClick={() => setShowDeletionModal(true)}
-              className="shrink-0 px-4 py-2.5 text-xs font-mono text-red-400/70 border border-red-500/15 hover:border-red-500/35 hover:text-red-400 hover:bg-red-500/[0.03] transition-all flex items-center gap-2">
+              className="shrink-0 px-4 py-2.5 text-xs font-mono text-red-400/70 rounded-xl border border-red-500/15 hover:border-red-500/35 hover:text-red-400 hover:bg-red-500/[0.05] transition-all flex items-center gap-2">
               <Trash2 size={11} /> Delete Account
             </button>
           </div>
         )}
-        <Hr />
       </motion.div>
 
       <AnimatePresence>

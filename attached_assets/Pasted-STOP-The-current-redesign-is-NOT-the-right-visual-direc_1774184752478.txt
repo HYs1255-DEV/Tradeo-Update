@@ -1,0 +1,359 @@
+STOP.
+
+The current redesign is NOT the right visual direction.
+
+Do NOT keep the current square / flat / rigid / terminal-like style.
+
+I want a FULL VISUAL REBUILD of the ENTIRE WEBSITE with a PREMIUM PRIVATE LUXURY TRADING aesthetic.
+
+IMPORTANT:
+You must redesign the WHOLE SITE, not only one page.
+You must also redesign all auth pages.
+You must keep all existing real functionality and data bindings intact.
+This is a VISUAL + UX rebuild, not a backend rewrite.
+
+━━━━━━━━━━━━━━━━━━━━
+GLOBAL DIRECTION
+━━━━━━━━━━━━━━━━━━━━
+
+The site must feel:
+
+- premium
+- private
+- smooth
+- glossy
+- rounded
+- high-end
+- modern
+- cinematic
+- depth-rich
+- elegant
+
+It must NOT feel:
+
+- cheap
+- flat
+- square
+- harsh
+- basic admin template
+- terminal-only
+- wireframe-like
+
+━━━━━━━━━━━━━━━━━━━━
+MANDATORY VISUAL STYLE
+━━━━━━━━━━━━━━━━━━━━
+
+Use this style language everywhere:
+
+- rounded-xl / rounded-2xl / rounded-3xl cards
+- soft glassmorphism
+- dark navy / black premium background
+- subtle blue/orange gradients
+- soft internal highlights
+- blurred glows
+- refined borders with depth
+- layered shadows
+- slight 3D feel on cards and buttons
+- polished inputs
+- luxury fintech aesthetic
+
+Design inspiration:
+private banking dashboard + premium crypto terminal + modern macOS-level polish
+
+Add subtle effects like:
+- translucent layered panels
+- soft glow behind active elements
+- faint reflections
+- smooth hover elevation
+- micro parallax feeling if possible
+- elegant transitions
+- smooth animated state changes
+
+━━━━━━━━━━━━━━━━━━━━
+LAYOUT REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━
+
+Bring back a FULL LEFT SIDEBAR across the whole app.
+
+Sidebar must be premium and complete:
+- logo area
+- section grouping
+- nav items with icons
+- active item glow
+- account card at bottom
+- status area at bottom
+- visually rich, rounded, floating look
+
+The sidebar must exist on:
+- dashboard
+- my bots
+- marketplace
+- cash out
+- withdrawal history
+- bot access history
+- notifications
+- settings
+- admin pages too if admin
+
+Do NOT remove navigation structure.
+Do NOT simplify the app by deleting the left navigation.
+
+━━━━━━━━━━━━━━━━━━━━
+AUTH PAGES TO REDESIGN TOO
+━━━━━━━━━━━━━━━━━━━━
+
+You MUST redesign these pages too:
+- login
+- register
+- forgot password
+- reset password
+- request access if present
+
+They must match the same premium rounded glossy style.
+
+Auth pages should have:
+- centered luxurious card
+- subtle glowing background
+- elegant rounded inputs
+- premium CTA button
+- refined error/success states
+- optional decorative side panel / ambient lighting
+- better hierarchy and spacing
+
+━━━━━━━━━━━━━━━━━━━━
+PAGE-BY-PAGE REDESIGN REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━
+
+1) Dashboard
+Rebuild it in a smooth premium way.
+Need:
+- top headline area
+- rounded summary cards
+- clearer capital distribution
+- cleaner metrics hierarchy
+- no ugly repetition
+- beautiful sections
+- visually rich but easy to read
+- remove rigid empty feel
+- remove cheap linear grid feeling
+
+2) My Bots
+Must feel premium and controlled.
+Need:
+- rounded strategy cards
+- elegant instance summaries
+- better status chips
+- depth and structure
+- nice action buttons
+- smooth expandable instance panel / modal / drawer
+- everything clearer and more luxurious
+
+3) Marketplace
+Must feel like a premium strategy catalog.
+Need:
+- premium strategy cards
+- strong visual hierarchy
+- rounded pricing cards
+- ownership states
+- request access / add instance buttons
+- glow and badge system
+- more premium product presentation
+
+4) Cash Out
+Current page is too dry and too squared.
+Need:
+- rounded form sections
+- better grouping
+- premium withdraw calculator card
+- supported networks card redesigned
+- smoother form controls
+- polished summary box
+- less empty lines, more visual rhythm
+
+5) Withdrawal History
+Need:
+- premium rounded table/card hybrid
+- clean filters
+- better detail drawer/modal
+- elegant timeline feeling
+- less raw admin-table feel
+
+6) Bot Access History
+Need:
+- same premium card/table system
+- better state chips
+- softer structure
+- cleaner spacing
+
+7) Notifications
+Need:
+- premium notification cards
+- strong unread/read states
+- smooth hover
+- better empty state
+- visually alive
+
+8) Settings
+Need:
+- premium grouped settings sections
+- rounded toggles
+- security blocks
+- account settings
+- password/email settings
+- maybe tabs or segmented sections
+- everything consistent visually
+
+9) Admin pages
+Need same design language, but slightly more “control room”.
+Still premium, rounded, luxurious, not cheap.
+
+━━━━━━━━━━━━━━━━━━━━
+COMPONENT RULES
+━━━━━━━━━━━━━━━━━━━━
+
+All reusable UI components must be redesigned consistently:
+
+- sidebar
+- top section headers
+- cards
+- data blocks
+- buttons
+- chips / badges
+- tables
+- forms
+- modals
+- drawers
+- tabs
+- dropdowns
+- empty states
+- search bars
+- toggles
+- alerts
+- stat panels
+
+All components must use:
+- rounded corners
+- soft depth
+- premium contrast
+- refined hover/focus states
+
+━━━━━━━━━━━━━━━━━━━━
+BUTTON STYLE
+━━━━━━━━━━━━━━━━━━━━
+
+Buttons must NOT look flat or basic.
+
+Main CTA buttons:
+- rounded-full or strongly rounded
+- soft orange gradient or premium accent gradient
+- slight glow
+- subtle shadow
+- hover lift
+- active press depth
+
+Secondary buttons:
+- glass look
+- clean border
+- subtle highlight
+- elegant hover
+
+Danger buttons:
+- premium red, not cheap bright red
+
+━━━━━━━━━━━━━━━━━━━━
+INPUT STYLE
+━━━━━━━━━━━━━━━━━━━━
+
+Inputs must look expensive:
+- rounded-xl or rounded-2xl
+- dark glass surface
+- inner glow on focus
+- subtle border
+- premium placeholder styling
+- elegant dropdown styling
+- consistent spacing
+
+━━━━━━━━━━━━━━━━━━━━
+ANIMATION STYLE
+━━━━━━━━━━━━━━━━━━━━
+
+Add smooth micro-interactions:
+- page fade/slide in
+- card hover elevation
+- button press feedback
+- chip glow on active
+- smooth opening of modals/drawers
+- subtle motion, never flashy or childish
+
+Animations must feel:
+- expensive
+- smooth
+- controlled
+- premium
+
+━━━━━━━━━━━━━━━━━━━━
+COLOR RULES
+━━━━━━━━━━━━━━━━━━━━
+
+Base:
+- deep black / midnight blue background
+- soft navy surfaces
+
+Accents:
+- warm amber / orange
+- electric blue
+- cyan / teal for positive
+- soft red for negative
+
+Avoid:
+- overly saturated neon everywhere
+- flat grey UI
+- harsh white boxes
+- bright cheap gradients
+
+━━━━━━━━━━━━━━━━━━━━
+IMPORTANT UX RULES
+━━━━━━━━━━━━━━━━━━━━
+
+- preserve clarity
+- preserve functionality
+- do not break existing working flows
+- do not remove working data
+- do not make pages empty
+- do not over-minimalize
+- do not turn it into a flat terminal mockup
+
+The site must feel like a real private premium financial platform.
+
+━━━━━━━━━━━━━━━━━━━━
+VERY IMPORTANT EXECUTION RULES
+━━━━━━━━━━━━━━━━━━━━
+
+You MUST apply the redesign to ALL pages, not only dashboard.
+
+You MUST modify:
+- layout
+- spacing
+- card shapes
+- buttons
+- forms
+- sidebar
+- auth pages
+- modals/drawers
+
+Do NOT stop after one page.
+Do NOT return only a concept.
+Do NOT say what you would do.
+
+ACTUALLY IMPLEMENT the redesign in the codebase.
+
+If some pages share components, create reusable premium components and apply them everywhere.
+
+━━━━━━━━━━━━━━━━━━━━
+FINAL RESULT EXPECTED
+━━━━━━━━━━━━━━━━━━━━
+
+At the end, the whole app must visually feel like:
+a premium private glossy fintech terminal with rounded 3D-inspired surfaces and luxurious depth.
+
+Now implement the redesign across the full website.

@@ -5,16 +5,20 @@ import {
   useAvailableBots,
 } from "@/hooks/use-dashboard-data";
 import { cn } from "@/lib/utils";
-import { Search, Check, X, CreditCard, DollarSign, CheckCircle2, Layers, Bot } from "lucide-react";
+import { Search, Check, X, CreditCard, CheckCircle2, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { motion } from "framer-motion";
 
 const RL = ({ children }: { children: React.ReactNode }) => (
-  <span className="text-[9px] font-mono tracking-[0.28em] text-white/20 uppercase select-none">{children}</span>
+  <p className="text-[9px] font-mono tracking-[0.28em] text-white/25 uppercase select-none">{children}</p>
 );
-const Hr = () => <div className="w-full h-px bg-white/[0.055]" />;
+const rise = (d = 0) => ({
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] as any, delay: d } },
+});
 
 const statusColor: Record<string, string> = {
-  Pending: "text-yellow-400", Approved: "text-green-400", Rejected: "text-red-400", AwaitingPayment: "text-white/50",
+  Pending: "text-yellow-400", Approved: "text-emerald-400", Rejected: "text-red-400", AwaitingPayment: "text-white/50",
 };
 
 type Tab = "requests" | "payments";
@@ -39,8 +43,10 @@ export default function AdminBotRequests() {
   const isLoading = reqLoading || payLoading;
 
   if (isLoading) return (
-    <div className="flex items-center justify-center h-[60vh]">
-      <div className="w-5 h-5 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
+    <div className="animate-pulse space-y-4 pb-12">
+      <div className="glass-card h-12" />
+      <div className="grid grid-cols-4 gap-3">{[0,1,2,3].map(i => <div key={i} className="stat-card h-20" />)}</div>
+      <div className="glass-card h-64" />
     </div>
   );
 
@@ -94,80 +100,75 @@ export default function AdminBotRequests() {
   const approvedCount = (requests || []).filter(r => r.status === "Approved").length;
 
   return (
-    <div className="pb-16">
+    <motion.div initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }} className="pb-16">
       {/* Header */}
-      <div className="px-6 pt-8 pb-6">
-        <RL>Admin Terminal</RL>
-        <h1 className="text-2xl font-bold text-white mt-2 tracking-tight">Bot Requests</h1>
-        <p className="text-[11px] text-white/25 mt-1">Review bot access requests and manage payment flows.</p>
-      </div>
-      <Hr />
+      <motion.div variants={rise(0)} className="flex items-end justify-between mb-8">
+        <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <Shield size={11} className="text-primary/70" />
+            <RL>Admin Terminal</RL>
+          </div>
+          <h1 className="text-4xl font-bold text-white tracking-tight">Bot Requests</h1>
+        </div>
+        <p className="text-[9px] font-mono text-white/20">{(requests || []).length} total requests</p>
+      </motion.div>
 
-      {/* Stats strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4">
+      {/* Stats */}
+      <motion.div variants={rise(0.05)} className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[
-          { label: "Pending", value: pendingCount, color: "text-yellow-400" },
-          { label: "Approved", value: approvedCount, color: "text-green-400" },
-          { label: "Awaiting Payment", value: awaitingPaymentCount, color: "text-white" },
+          { label: "Pending", value: pendingCount, color: pendingCount > 0 ? "text-yellow-400" : "text-white/40" },
+          { label: "Approved", value: approvedCount, color: "text-emerald-400" },
+          { label: "Awaiting Payment", value: awaitingPaymentCount, color: awaitingPaymentCount > 0 ? "text-white/80" : "text-white/40" },
           { label: "Total", value: (requests || []).length, color: "text-white/40" },
-        ].map((s, i) => (
-          <div key={s.label} className={`px-6 py-5 ${i > 0 ? "border-l border-white/[0.055]" : ""}`}>
+        ].map(s => (
+          <div key={s.label} className="stat-card p-5">
             <RL>{s.label}</RL>
-            <p className={`text-2xl font-mono font-bold mt-2 ${s.color}`}>{s.value}</p>
+            <p className={cn("text-2xl font-mono font-bold mt-2 tabular-nums", s.color)}>{s.value}</p>
           </div>
         ))}
-      </div>
-      <Hr />
+      </motion.div>
 
       {/* Tabs */}
-      <div className="flex border-b border-white/[0.055]">
-        {[{ id: "requests" as Tab, label: "Access & Instance Requests" }, { id: "payments" as Tab, label: "Payment Requests" }].map(t => (
-          <button
-            key={t.id} onClick={() => setTab(t.id)}
-            className={cn("px-6 py-4 text-[10px] font-mono tracking-widest uppercase border-b-2 transition-colors",
-              tab === t.id ? "text-white border-white/40" : "text-white/20 border-transparent hover:text-white/50"
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 px-6 py-4 border-b border-white/[0.055] flex-wrap">
-        <div className="relative flex-1">
-          <Search size={13} className="absolute left-0 top-1/2 -translate-y-1/2 text-white/20" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by user or bot..." className="w-full pl-5 pr-4 py-2 bg-transparent border-b border-white/[0.08] text-sm text-white placeholder:text-white/15 focus:outline-none focus:border-white/25 transition-colors" />
+      <motion.div variants={rise(0.08)}>
+        <div className="flex border-b border-white/[0.055] mb-4">
+          {[{ id: "requests" as Tab, label: "Access & Instance Requests" }, { id: "payments" as Tab, label: "Payment Requests" }].map(t => (
+            <button key={t.id} onClick={() => setTab(t.id)}
+              className={cn("px-5 py-3.5 text-[10px] font-mono tracking-[0.2em] uppercase border-b-[1.5px] -mb-px transition-colors",
+                tab === t.id ? "text-primary border-primary" : "text-white/20 border-transparent hover:text-white/50"
+              )}>
+              {t.label}
+            </button>
+          ))}
         </div>
-        {tab === "requests" && (
-          <>
-            <div className="flex gap-1 flex-wrap">
-              {["All", "Pending", "AwaitingPayment", "Approved", "Rejected"].map(s => (
-                <button key={s} onClick={() => setFilterStatus(s)}
-                  className={cn("px-3 py-1.5 text-[10px] font-mono tracking-widest uppercase border-b transition-colors",
-                    filterStatus === s ? "text-white border-white/40" : "text-white/20 border-transparent hover:text-white/50"
-                  )}>
-                  {s === "AwaitingPayment" ? "Awaiting" : s}
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-1">
-              {[{ v: "All", l: "All" }, { v: "Access", l: "Access" }, { v: "Instance", l: "Instance" }].map(s => (
-                <button key={s.v} onClick={() => setFilterType(s.v)}
-                  className={cn("px-3 py-1.5 text-[10px] font-mono tracking-widest uppercase border-b transition-colors",
-                    filterType === s.v ? "text-white border-white/40" : "text-white/20 border-transparent hover:text-white/50"
-                  )}>
-                  {s.l}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+
+        {/* Filters */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-4 flex-wrap">
+          <div className="relative max-w-xs">
+            <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by user or bot..." className="input-dark pl-8" />
+          </div>
+          {tab === "requests" && (
+            <>
+              <div className="flex gap-2 flex-wrap">
+                {["All", "Pending", "AwaitingPayment", "Approved", "Rejected"].map(s => (
+                  <button key={s} onClick={() => setFilterStatus(s)} className={cn("chip-filter", filterStatus === s && "chip-active")}>
+                    {s === "AwaitingPayment" ? "Awaiting" : s}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                {[{ v: "All", l: "All" }, { v: "Access", l: "Access" }, { v: "Instance", l: "Instance" }].map(s => (
+                  <button key={s.v} onClick={() => setFilterType(s.v)} className={cn("chip-filter", filterType === s.v && "chip-active")}>{s.l}</button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </motion.div>
 
       {/* Requests Table */}
       {tab === "requests" && (
-        <div className="overflow-x-auto">
+        <motion.div variants={rise(0.1)} className="glass-card overflow-hidden overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
               <tr className="border-b border-white/[0.055]">
@@ -186,7 +187,7 @@ export default function AdminBotRequests() {
                 const canConfirmPayment = r.status === "AwaitingPayment" && !isInstance;
                 return (
                   <>
-                    <tr key={r.id} className="border-b border-white/[0.03] hover:bg-white/[0.015] transition-colors">
+                    <tr key={r.id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors">
                       <td className="px-5 py-4">
                         <p className="text-sm text-white/80">{r.userName}</p>
                         <p className="text-[10px] font-mono text-white/25">{r.userEmail}</p>
@@ -194,8 +195,8 @@ export default function AdminBotRequests() {
                       <td className="px-5 py-4 text-sm text-white/70 font-mono">{r.botName}</td>
                       <td className="px-5 py-4">
                         {isInstance
-                          ? <span className="text-[10px] font-mono text-blue-400/70 border border-blue-400/15 px-2 py-0.5">Instance</span>
-                          : <span className="text-[10px] font-mono text-white/30 border border-white/[0.06] px-2 py-0.5">Access</span>
+                          ? <span className="text-[9px] font-mono text-blue-400/70 border border-blue-400/15 px-2 py-0.5 rounded-full">Instance</span>
+                          : <span className="text-[9px] font-mono text-white/30 border border-white/[0.07] px-2 py-0.5 rounded-full">Access</span>
                         }
                       </td>
                       <td className="px-5 py-4 font-mono text-xs text-white/25">{r.requestDate}</td>
@@ -209,7 +210,7 @@ export default function AdminBotRequests() {
                       </td>
                       <td className="px-5 py-4">
                         {isInstance && r.capitalAmount
-                          ? <span className="font-mono text-xs text-green-400/60">${r.capitalAmount.toLocaleString()}</span>
+                          ? <span className="font-mono text-xs text-emerald-400/60">${r.capitalAmount.toLocaleString()}</span>
                           : <span className="text-white/15 font-mono">—</span>
                         }
                       </td>
@@ -218,64 +219,52 @@ export default function AdminBotRequests() {
                         <div className="flex items-center gap-1 flex-wrap">
                           {r.status === "Pending" && (
                             <>
-                              <button onClick={() => handleApprove(r.id, "AwaitingPayment")} className="p-1 text-white/20 hover:text-green-400 transition-colors" title="Approve"><Check size={13} /></button>
-                              <button onClick={() => handleApprove(r.id, "Rejected")} className="p-1 text-white/20 hover:text-red-400 transition-colors" title="Reject"><X size={13} /></button>
+                              <button onClick={() => handleApprove(r.id, "AwaitingPayment")} className="p-1.5 text-white/20 hover:text-emerald-400 transition-colors rounded-lg hover:bg-emerald-400/[0.06]" title="Approve"><Check size={13} /></button>
+                              <button onClick={() => handleApprove(r.id, "Rejected")} className="p-1.5 text-white/20 hover:text-red-400 transition-colors rounded-lg hover:bg-red-400/[0.06]" title="Reject"><X size={13} /></button>
                             </>
                           )}
                           {canGeneratePayment && (
                             <button
                               onClick={() => setPayNoteOpen(payNoteOpen === r.id ? null : r.id)}
-                              className="flex items-center gap-1 px-2 py-1 text-[10px] font-mono text-white/30 border border-white/[0.06] hover:text-white/60 hover:border-white/15 transition-colors"
+                              className="flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-mono text-white/35 border border-white/[0.07] hover:text-white/70 hover:border-white/15 rounded-lg transition-colors"
                               disabled={generatePayment.isPending}
                             >
-                              <CreditCard size={10} /> Send Payment
+                              <CreditCard size={10} /> Send
                             </button>
                           )}
                           {canConfirmPayment && (
                             <button
                               onClick={() => handleConfirmPayment(r.id)}
                               disabled={updateStatus.isPending}
-                              className="flex items-center gap-1 px-2 py-1 text-[10px] font-mono text-green-400/60 border border-green-400/15 hover:text-green-400 hover:border-green-400/30 transition-colors disabled:opacity-40"
+                              className="flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-mono text-emerald-400/70 border border-emerald-400/20 hover:text-emerald-400 hover:border-emerald-400/35 rounded-lg transition-colors disabled:opacity-40"
                             >
                               <CheckCircle2 size={10} /> Confirm
                             </button>
                           )}
                           {r.status === "AwaitingPayment" && (
-                            <button onClick={() => handleApprove(r.id, "Rejected")} className="p-1 text-white/20 hover:text-red-400 transition-colors"><X size={13} /></button>
+                            <button onClick={() => handleApprove(r.id, "Rejected")} className="p-1.5 text-white/20 hover:text-red-400 transition-colors rounded-lg hover:bg-red-400/[0.06]"><X size={13} /></button>
                           )}
                         </div>
                       </td>
                     </tr>
-                    {/* Note row */}
-                    {noteOpen === r.id && (
-                      <tr key={`note-${r.id}`} className="border-b border-white/[0.03]">
-                        <td colSpan={8} className="px-5 pb-3">
-                          <div className="flex gap-2">
-                            <input value={adminNote[r.id] || ""} onChange={e => setAdminNote(p => ({ ...p, [r.id]: e.target.value }))} placeholder="Admin note (optional)..." className="flex-1 bg-transparent border-b border-white/[0.08] py-1.5 text-sm text-white placeholder:text-white/15 focus:outline-none" />
-                            <button onClick={() => handleApprove(r.id, "AwaitingPayment")} className="px-3 py-1 text-[10px] font-mono text-green-400/70 border border-green-400/15 hover:text-green-400 transition-colors">Approve</button>
-                            <button onClick={() => handleApprove(r.id, "Rejected")} className="px-3 py-1 text-[10px] font-mono text-red-400/70 border border-red-400/15 hover:text-red-400 transition-colors">Reject</button>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
                     {/* Payment gen row */}
                     {payNoteOpen === r.id && canGeneratePayment && (
                       <tr key={`pay-${r.id}`} className="border-b border-white/[0.03]">
                         <td colSpan={8} className="px-5 pb-3">
-                          <div className="flex gap-2 items-center border border-white/[0.06] px-4 py-3">
+                          <div className="flex gap-2 items-center border border-white/[0.06] rounded-xl px-4 py-3 bg-white/[0.02]">
                             <CreditCard size={13} className="text-white/20 shrink-0" />
                             <div className="flex-1">
                               <input
                                 value={adminNote[r.id] || ""}
                                 onChange={e => setAdminNote(p => ({ ...p, [r.id]: e.target.value }))}
                                 placeholder={`Optional note for ${r.botName}…`}
-                                className="w-full bg-transparent border-b border-white/[0.06] py-1 text-sm text-white placeholder:text-white/15 focus:outline-none"
+                                className="w-full bg-transparent text-sm text-white placeholder:text-white/15 focus:outline-none"
                               />
                             </div>
                             <button
                               onClick={() => handleGeneratePayment(r)}
                               disabled={generatePayment.isPending}
-                              className="shrink-0 px-3 py-1.5 text-[10px] font-mono text-white/40 border border-white/[0.08] hover:text-white/70 hover:border-white/20 transition-colors disabled:opacity-40"
+                              className="btn-pill shrink-0 px-3 py-1.5 text-[10px] font-mono disabled:opacity-40"
                             >
                               Send Instructions
                             </button>
@@ -288,12 +277,12 @@ export default function AdminBotRequests() {
               })}
             </tbody>
           </table>
-        </div>
+        </motion.div>
       )}
 
       {/* Payments Table */}
       {tab === "payments" && (
-        <div className="overflow-x-auto">
+        <motion.div variants={rise(0.1)} className="glass-card overflow-hidden overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
               <tr className="border-b border-white/[0.055]">
@@ -306,7 +295,7 @@ export default function AdminBotRequests() {
               {filteredPayments.length === 0 ? (
                 <tr><td colSpan={8} className="px-5 py-12 text-center text-[11px] font-mono text-white/15">No payment requests found</td></tr>
               ) : filteredPayments.map(p => (
-                <tr key={p.id} className="border-b border-white/[0.03] hover:bg-white/[0.015] transition-colors">
+                <tr key={p.id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors">
                   <td className="px-5 py-4 font-mono text-xs text-white/30">{p.id}</td>
                   <td className="px-5 py-4">
                     <p className="text-sm text-white/80">{p.userName}</p>
@@ -318,26 +307,26 @@ export default function AdminBotRequests() {
                   <td className="px-5 py-4 font-mono text-xs text-white/25">{p.expiryDate}</td>
                   <td className="px-5 py-4">
                     <span className={cn("text-xs font-mono",
-                      p.status === "PaymentReceived" ? "text-green-400" :
+                      p.status === "PaymentReceived" ? "text-emerald-400" :
                       p.status === "Cancelled" ? "text-red-400/60" : "text-yellow-400"
                     )}>
-                      {p.status === "AwaitingPayment" ? "Awaiting Payment" : p.status === "PaymentReceived" ? "Received" : "Cancelled"}
+                      {p.status === "AwaitingPayment" ? "Awaiting" : p.status === "PaymentReceived" ? "Received" : "Cancelled"}
                     </span>
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1">
                       {p.status === "AwaitingPayment" && (
                         <>
-                          <button onClick={() => handleMarkPaymentReceived(p.id, p.botName)} disabled={updatePayment.isPending} className="flex items-center gap-1 px-2 py-1 text-[10px] font-mono text-green-400/60 border border-green-400/15 hover:text-green-400 hover:border-green-400/30 transition-colors disabled:opacity-40">
+                          <button onClick={() => handleMarkPaymentReceived(p.id, p.botName)} disabled={updatePayment.isPending} className="flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-mono text-emerald-400/70 border border-emerald-400/20 hover:text-emerald-400 hover:border-emerald-400/35 rounded-lg transition-colors disabled:opacity-40">
                             <CheckCircle2 size={10} /> Received
                           </button>
-                          <button onClick={() => updatePayment.mutate({ id: p.id, status: "Cancelled" }, { onSuccess: () => toast({ title: "Payment Cancelled" }) })} disabled={updatePayment.isPending} className="p-1 text-white/20 hover:text-red-400 transition-colors">
+                          <button onClick={() => updatePayment.mutate({ id: p.id, status: "Cancelled" }, { onSuccess: () => toast({ title: "Payment Cancelled" }) })} disabled={updatePayment.isPending} className="p-1.5 text-white/20 hover:text-red-400 transition-colors rounded-lg hover:bg-red-400/[0.06]">
                             <X size={13} />
                           </button>
                         </>
                       )}
                       {p.status === "PaymentReceived" && (
-                        <span className="text-[10px] font-mono text-green-400/50">Bot activated</span>
+                        <span className="text-[10px] font-mono text-emerald-400/50">Bot activated</span>
                       )}
                     </div>
                   </td>
@@ -345,8 +334,8 @@ export default function AdminBotRequests() {
               ))}
             </tbody>
           </table>
-        </div>
+        </motion.div>
       )}
-    </div>
+    </motion.div>
   );
 }

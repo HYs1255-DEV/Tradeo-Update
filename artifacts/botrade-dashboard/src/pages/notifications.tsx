@@ -4,21 +4,30 @@ import { cn } from "@/lib/utils";
 import { CheckCircle2, Info, AlertTriangle, XCircle, BellOff, Loader2 } from "lucide-react";
 
 const RL = ({ children }: { children: React.ReactNode }) => (
-  <p className="text-[9px] font-mono tracking-[0.28em] text-white/20 uppercase select-none">{children}</p>
-);
-const Hr = ({ className }: { className?: string }) => (
-  <div className={cn("w-full h-px bg-white/[0.055]", className)} />
+  <p className="text-[9px] font-mono tracking-[0.28em] text-white/25 uppercase select-none">{children}</p>
 );
 const rise = (d = 0) => ({
   hidden: { opacity: 0, y: 18 },
   show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as any, delay: d } },
 });
 
-const TYPE_CONFIG: Record<string, { icon: React.ReactNode; bar: string; iconColor: string }> = {
-  success: { icon: <CheckCircle2 size={13} />, bar: "bg-emerald-400", iconColor: "text-emerald-400" },
-  warning: { icon: <AlertTriangle size={13} />, bar: "bg-primary", iconColor: "text-primary" },
-  error:   { icon: <XCircle size={13} />,      bar: "bg-red-400",    iconColor: "text-red-400" },
-  info:    { icon: <Info size={13} />,          bar: "bg-blue-400",   iconColor: "text-blue-400" },
+const TYPE_CONFIG: Record<string, { icon: React.ReactNode; accent: string; bg: string; iconColor: string; border: string }> = {
+  success: {
+    icon: <CheckCircle2 size={14} />, accent: "bg-emerald-400",
+    bg: "rgba(16,185,129,0.04)", iconColor: "text-emerald-400", border: "rgba(16,185,129,0.15)",
+  },
+  warning: {
+    icon: <AlertTriangle size={14} />, accent: "bg-primary",
+    bg: "rgba(255,122,0,0.04)", iconColor: "text-primary", border: "rgba(255,122,0,0.15)",
+  },
+  error: {
+    icon: <XCircle size={14} />, accent: "bg-red-400",
+    bg: "rgba(239,68,68,0.04)", iconColor: "text-red-400", border: "rgba(239,68,68,0.15)",
+  },
+  info: {
+    icon: <Info size={14} />, accent: "bg-blue-400",
+    bg: "rgba(96,165,250,0.04)", iconColor: "text-blue-400", border: "rgba(96,165,250,0.15)",
+  },
 };
 
 export default function Notifications() {
@@ -27,14 +36,13 @@ export default function Notifications() {
 
   if (isLoading) return (
     <div className="animate-pulse space-y-4 pb-12 max-w-2xl">
-      <div className="h-3 w-36 bg-white/[0.04]" />
-      <div className="h-px bg-white/[0.055]" />
-      {[0, 1, 2, 3].map(i => <div key={i} className="h-20 bg-white/[0.02]" />)}
+      <div className="glass-card h-12" />
+      {[0, 1, 2, 3].map(i => <div key={i} className="glass-card h-20" />)}
     </div>
   );
 
   const unread = notifications?.filter(n => !n.read) ?? [];
-  const read = notifications?.filter(n => n.read) ?? [];
+  const read   = notifications?.filter(n => n.read) ?? [];
 
   return (
     <motion.div
@@ -55,12 +63,12 @@ export default function Notifications() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
                 <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
               </div>
-              <span className="text-[10px] font-mono text-primary">{unread.length} unread</span>
+              <span className="text-[10px] font-mono text-primary/80">{unread.length} unread</span>
             </div>
             <button
               onClick={() => markAllRead.mutate()}
               disabled={markAllRead.isPending}
-              className="text-[10px] font-mono text-white/30 border border-white/[0.07] px-3 py-1.5 hover:border-white/20 hover:text-white transition-all disabled:opacity-30 flex items-center gap-1.5"
+              className="chip-filter flex items-center gap-1.5"
             >
               {markAllRead.isPending && <Loader2 size={10} className="animate-spin" />}
               Mark all read
@@ -71,73 +79,73 @@ export default function Notifications() {
 
       {/* Empty state */}
       {(!notifications || notifications.length === 0) && (
-        <motion.div variants={rise(0.05)} className="flex flex-col items-center py-24 gap-4">
-          <BellOff size={28} className="text-white/10" />
+        <motion.div variants={rise(0.05)} className="glass-card py-24 flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-center">
+            <BellOff size={20} className="text-white/15" />
+          </div>
           <p className="text-[10px] font-mono text-white/20">All clear — no notifications</p>
         </motion.div>
       )}
 
       {/* Unread */}
       {unread.length > 0 && (
-        <motion.div variants={rise(0.05)}>
-          <div className="flex items-center gap-3 mb-3">
+        <motion.div variants={rise(0.05)} className="space-y-3">
+          <div className="flex items-center gap-3 mb-4">
             <RL>Unread</RL>
-            <Hr className="flex-1" />
+            <div className="flex-1 h-px bg-white/[0.05]" />
           </div>
-          <div>
-            {unread.map((n, i) => {
-              const cfg = TYPE_CONFIG[n.type] ?? TYPE_CONFIG["info"];
-              return (
-                <div key={n.id}>
-                  <div className="flex items-start gap-0">
-                    {/* Left accent bar */}
-                    <div className={cn("w-[3px] shrink-0 self-stretch", cfg.bar)} />
-                    <div className="flex items-start gap-4 px-5 py-4 flex-1">
-                      <div className={cn("mt-0.5 shrink-0", cfg.iconColor)}>{cfg.icon}</div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-bold text-white leading-tight">{n.message}</p>
-                          <div className={cn("w-1.5 h-1.5 rounded-full shrink-0 mt-1.5", cfg.bar)} />
-                        </div>
-                        <p className="text-[9px] font-mono text-white/15 mt-2">{n.date}</p>
-                      </div>
+          {unread.map((n) => {
+            const cfg = TYPE_CONFIG[n.type] ?? TYPE_CONFIG["info"];
+            return (
+              <div
+                key={n.id}
+                className="glass-card overflow-hidden flex"
+                style={{ borderColor: cfg.border, background: `linear-gradient(160deg, ${cfg.bg} 0%, rgba(12,16,32,0.92) 100%)` }}
+              >
+                {/* Accent bar */}
+                <div className={cn("w-1 shrink-0 self-stretch", cfg.accent)} />
+                <div className="flex items-start gap-4 px-5 py-4 flex-1">
+                  <div className={cn("mt-0.5 shrink-0", cfg.iconColor)}>{cfg.icon}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-bold text-white leading-tight">{n.message}</p>
+                      <div className={cn("w-2 h-2 rounded-full shrink-0 mt-1", cfg.accent)}
+                        style={{ boxShadow: `0 0 8px currentColor` }} />
                     </div>
+                    <p className="text-[9px] font-mono text-white/20 mt-2">{n.date}</p>
                   </div>
-                  <Hr />
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </motion.div>
       )}
 
       {/* Read */}
       {read.length > 0 && (
-        <motion.div variants={rise(0.08)} className="mt-6">
-          <div className="flex items-center gap-3 mb-3">
+        <motion.div variants={rise(0.08)} className={cn("space-y-2", unread.length > 0 && "mt-8")}>
+          <div className="flex items-center gap-3 mb-4">
             <RL>Earlier</RL>
-            <Hr className="flex-1" />
+            <div className="flex-1 h-px bg-white/[0.05]" />
           </div>
-          <div className="opacity-50">
-            {read.map((n, i) => {
-              const cfg = TYPE_CONFIG[n.type] ?? TYPE_CONFIG["info"];
-              return (
-                <div key={n.id}>
-                  <div className="flex items-start gap-0">
-                    <div className={cn("w-[3px] shrink-0 self-stretch bg-white/10")} />
-                    <div className="flex items-start gap-4 px-5 py-4 flex-1">
-                      <div className={cn("mt-0.5 shrink-0 opacity-50", cfg.iconColor)}>{cfg.icon}</div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-white/60 leading-tight">{n.message}</p>
-                        <p className="text-[9px] font-mono text-white/15 mt-2">{n.date}</p>
-                      </div>
-                    </div>
+          {read.map((n) => {
+            const cfg = TYPE_CONFIG[n.type] ?? TYPE_CONFIG["info"];
+            return (
+              <div
+                key={n.id}
+                className="glass-card overflow-hidden flex opacity-40"
+              >
+                <div className="w-1 shrink-0 self-stretch bg-white/10" />
+                <div className="flex items-start gap-4 px-5 py-4 flex-1">
+                  <div className={cn("mt-0.5 shrink-0", cfg.iconColor)}>{cfg.icon}</div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-white/60 leading-tight">{n.message}</p>
+                    <p className="text-[9px] font-mono text-white/20 mt-2">{n.date}</p>
                   </div>
-                  <Hr />
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </motion.div>
       )}
     </motion.div>

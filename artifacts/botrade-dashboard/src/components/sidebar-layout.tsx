@@ -29,15 +29,9 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
     const handleMouseMove = (e: MouseEvent) => {
       const x = (e.clientX / window.innerWidth - 0.5) * 32;
       const y = (e.clientY / window.innerHeight - 0.5) * 22;
-      if (orb1Ref.current) {
-        orb1Ref.current.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
-      }
-      if (orb2Ref.current) {
-        orb2Ref.current.style.transform = `translate(${-x * 0.2}px, ${-y * 0.2}px)`;
-      }
-      if (orb3Ref.current) {
-        orb3Ref.current.style.transform = `translate(${x * 0.12}px, ${y * 0.12}px)`;
-      }
+      if (orb1Ref.current) orb1Ref.current.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+      if (orb2Ref.current) orb2Ref.current.style.transform = `translate(${-x * 0.2}px, ${-y * 0.2}px)`;
+      if (orb3Ref.current) orb3Ref.current.style.transform = `translate(${x * 0.12}px, ${y * 0.12}px)`;
     };
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
     return () => window.removeEventListener("mousemove", handleMouseMove);
@@ -93,19 +87,22 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
             />
           )}
           {isActive && (
-            <div className="absolute inset-0 rounded-xl pointer-events-none"
-              style={{ background: "radial-gradient(ellipse at 20% 50%, rgba(255,122,0,0.1) 0%, transparent 70%)" }}
-            />
+            <>
+              <div className="absolute inset-0 rounded-xl pointer-events-none"
+                style={{ background: "radial-gradient(ellipse at 20% 50%, rgba(255,122,0,0.13) 0%, transparent 70%)" }}
+              />
+              <div className="absolute inset-0 rounded-xl pointer-events-none border border-primary/15" />
+            </>
           )}
           <span className={cn(
             "transition-all duration-300 relative z-10",
-            isActive ? "text-primary drop-shadow-[0_0_7px_rgba(255,122,0,0.65)]" : ""
+            isActive ? "text-primary drop-shadow-[0_0_8px_rgba(255,122,0,0.75)]" : ""
           )}>
             {item.icon}
           </span>
           <span className="relative z-10 tracking-wide">{item.name}</span>
           {"badge" in item && item.badge && (
-            <span className="ml-auto bg-primary text-black text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-[0_0_8px_rgba(255,122,0,0.5)] relative z-10">
+            <span className="ml-auto bg-primary text-black text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-[0_0_10px_rgba(255,122,0,0.55)] relative z-10">
               {item.badge}
             </span>
           )}
@@ -119,12 +116,13 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
+      {/* Logo */}
       <div className="p-5 flex items-center gap-3 relative">
         <div className="absolute inset-0 pointer-events-none"
-          style={{ background: "radial-gradient(ellipse at 30% 60%, rgba(255,122,0,0.07) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(ellipse at 30% 60%, rgba(255,122,0,0.08) 0%, transparent 70%)" }}
         />
-        <div className="w-8 h-8 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-center flex-shrink-0 relative"
-          style={{ boxShadow: "0 0 18px rgba(255,122,0,0.15)" }}>
+        <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center flex-shrink-0 relative"
+          style={{ boxShadow: "0 0 20px rgba(255,122,0,0.18), inset 0 1px 0 rgba(255,255,255,0.06)" }}>
           <img
             src={`${import.meta.env.BASE_URL}images/tradeo-logo.png`}
             alt="Tradeo"
@@ -132,26 +130,27 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
             onError={(e) => {
               const el = e.target as HTMLImageElement;
               el.style.display = "none";
-              el.parentElement!.innerHTML += '<span style="color:#FF7A00;font-size:12px;font-weight:800">T</span>';
+              el.parentElement!.innerHTML += '<span style="color:#FF7A00;font-size:13px;font-weight:800;font-family:monospace">T</span>';
             }}
           />
         </div>
         <div className="relative z-10">
           <span className="font-display font-bold text-white text-base tracking-tight">Tradeo</span>
           {isAdmin
-            ? <p className="text-[10px] text-primary/80 font-medium tracking-[0.16em] uppercase mt-0.5">Admin Terminal</p>
-            : <p className="text-[10px] text-muted-foreground/50 font-medium tracking-[0.16em] uppercase mt-0.5">Client Portal</p>
+            ? <p className="text-[9px] text-primary/80 font-mono tracking-[0.2em] uppercase mt-0.5">Admin Terminal</p>
+            : <p className="text-[9px] text-muted-foreground/40 font-mono tracking-[0.2em] uppercase mt-0.5">Client Portal</p>
           }
         </div>
       </div>
 
       <div className="sep-animated mx-4 mb-1" />
 
+      {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {isAdmin && (
           <div className="flex items-center gap-2 px-3 mb-4">
             <Shield size={11} className="text-primary/70" />
-            <span className="text-[10px] font-semibold text-primary/70 uppercase tracking-[0.15em]">Admin Access</span>
+            <span className="text-[9px] font-mono text-primary/70 uppercase tracking-[0.18em]">Admin Access</span>
           </div>
         )}
         {navItems.map(item => <NavLink key={item.href} item={item} />)}
@@ -173,47 +172,53 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
         )}
       </nav>
 
+      {/* User area glass card */}
       <div className="p-4">
         <div className="sep-animated mb-3" />
-        <div className="flex items-center gap-3 mb-3 px-1">
-          <div className="w-8 h-8 rounded-full bg-primary/15 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold flex-shrink-0"
-            style={{ boxShadow: "0 0 14px rgba(255,122,0,0.18)" }}>
-            {user?.name ? getInitials(user.name) : "U"}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-white/90 truncate tracking-tight">{user?.name || "User"}</p>
-            <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
-          </div>
-        </div>
-        <motion.button
-          onClick={logout}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-muted-foreground/60 group"
-          whileHover={{ backgroundColor: "rgba(239,68,68,0.07)", color: "rgba(248,113,113,1)" }}
-          transition={{ duration: 0.25 }}
+        <div
+          className="rounded-2xl border border-white/[0.06] p-3 mb-2"
+          style={{ background: "rgba(255,255,255,0.025)", backdropFilter: "blur(12px)" }}
         >
-          <LogOut size={13} className="group-hover:rotate-12 transition-transform duration-300" />
-          <span className="tracking-wide">Sign Out</span>
-        </motion.button>
-      </div>
+          <div className="flex items-center gap-2.5 mb-2.5">
+            <div className="w-8 h-8 rounded-full bg-primary/15 border border-primary/25 flex items-center justify-center text-primary text-xs font-bold flex-shrink-0"
+              style={{ boxShadow: "0 0 14px rgba(255,122,0,0.18)" }}>
+              {user?.name ? getInitials(user.name) : "U"}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-white/90 truncate tracking-tight">{user?.name || "User"}</p>
+              <p className="text-[9px] font-mono text-muted-foreground/50 truncate">{user?.email}</p>
+            </div>
+          </div>
+          <motion.button
+            onClick={logout}
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[10px] font-mono text-muted-foreground/50 group tracking-wide"
+            whileHover={{ backgroundColor: "rgba(239,68,68,0.08)", color: "rgba(248,113,113,1)" }}
+            transition={{ duration: 0.2 }}
+          >
+            <LogOut size={11} className="group-hover:rotate-12 transition-transform duration-300 shrink-0" />
+            <span>Sign Out</span>
+          </motion.button>
+        </div>
 
-      <div className="px-4 pb-4 pt-2 space-y-1.5" style={{ background: "linear-gradient(0deg, rgba(255,122,0,0.04) 0%, transparent 100%)" }}>
-        <div className="flex items-center gap-2">
-          <div className="w-1.5 h-1.5 rounded-full status-dot-active" />
-          <span className="text-[10px] text-muted-foreground/45 font-mono tracking-[0.13em] uppercase">Session Active</span>
-          <span className="ml-auto text-[10px] text-muted-foreground/30 font-mono">{sessionTime}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Lock size={9} className="text-muted-foreground/25" />
-          <span className="text-[10px] text-muted-foreground/30 font-mono tracking-[0.13em] uppercase">Secure Channel</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Zap size={9} className="text-success/40" />
-          <span className="text-[10px] text-muted-foreground/25 font-mono tracking-[0.13em] uppercase">Latency: 12ms</span>
-          <span className="ml-auto text-[10px] text-success/40 font-mono uppercase tracking-wider">OK</span>
-        </div>
-        <div className="flex items-center gap-2 pt-0.5">
-          <Radio size={9} className="text-muted-foreground/20" />
-          <span className="text-[9px] text-muted-foreground/20 font-mono tracking-[0.12em] uppercase">Tradeo Private System</span>
+        {/* Status strip */}
+        <div
+          className="rounded-xl border border-white/[0.04] px-3 py-2.5 space-y-1.5"
+          style={{ background: "rgba(255,122,0,0.025)" }}
+        >
+          <div className="flex items-center gap-2">
+            <div className="w-1.5 h-1.5 rounded-full status-dot-active flex-shrink-0" />
+            <span className="text-[9px] text-muted-foreground/40 font-mono tracking-[0.12em] uppercase flex-1">Session Active</span>
+            <span className="text-[9px] text-muted-foreground/25 font-mono">{sessionTime}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Lock size={8} className="text-muted-foreground/20 flex-shrink-0" />
+            <span className="text-[9px] text-muted-foreground/25 font-mono tracking-[0.12em] uppercase">Secure Channel</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Zap size={8} className="text-success/35 flex-shrink-0" />
+            <span className="text-[9px] text-muted-foreground/22 font-mono tracking-[0.12em] uppercase flex-1">Latency: 12ms</span>
+            <span className="text-[9px] text-success/35 font-mono uppercase">OK</span>
+          </div>
         </div>
       </div>
     </div>
@@ -231,10 +236,8 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
           key={i}
           className="particle"
           style={{
-            top: p.top,
-            left: p.left,
-            width: `${p.size}px`,
-            height: `${p.size}px`,
+            top: p.top, left: p.left,
+            width: `${p.size}px`, height: `${p.size}px`,
             background: p.color,
             boxShadow: `0 0 ${p.size * 4}px ${p.color}`,
             animation: `${p.anim} ${p.dur} ${p.delay} ease-in-out infinite`,
@@ -248,9 +251,7 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
           <motion.div
             className="fixed inset-0 modal-backdrop z-40 lg:hidden"
             onClick={() => setIsMobileOpen(false)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
           />
         )}

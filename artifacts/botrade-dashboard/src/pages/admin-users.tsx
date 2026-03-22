@@ -1,23 +1,30 @@
 import { useState } from "react";
 import { useAdminUsers, useUpdateAdminUser } from "@/hooks/use-dashboard-data";
 import { cn, formatCurrency } from "@/lib/utils";
-import { Search, TrendingUp, TrendingDown, UserX, UserCheck, X, Lock } from "lucide-react";
+import { Search, TrendingUp, TrendingDown, UserX, UserCheck, X, Lock, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { motion } from "framer-motion";
 
 const RL = ({ children }: { children: React.ReactNode }) => (
-  <span className="text-[9px] font-mono tracking-[0.28em] text-white/20 uppercase select-none">{children}</span>
+  <p className="text-[9px] font-mono tracking-[0.28em] text-white/25 uppercase select-none">{children}</p>
 );
-const Hr = () => <div className="w-full h-px bg-white/[0.055]" />;
+const rise = (d = 0) => ({
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] as any, delay: d } },
+});
 
 function getInitials(name: string) {
   return name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
 }
 
 const statusDot: Record<string, string> = {
-  Active: "bg-green-400", VIP: "bg-yellow-400", Inactive: "bg-white/20", Suspended: "bg-red-400",
+  Active: "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]",
+  VIP: "bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.6)]",
+  Inactive: "bg-white/20",
+  Suspended: "bg-red-400",
 };
 const accessColor: Record<string, string> = {
-  Standard: "text-white/30", VIP: "text-yellow-400", Admin: "text-white",
+  Standard: "text-white/30", VIP: "text-yellow-400", Admin: "text-primary",
 };
 
 type AdminUser = {
@@ -42,8 +49,10 @@ export default function AdminUsers() {
   const [debitNote, setDebitNote] = useState("");
 
   if (isLoading) return (
-    <div className="flex items-center justify-center h-[60vh]">
-      <div className="w-5 h-5 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
+    <div className="animate-pulse space-y-4 pb-12">
+      <div className="glass-card h-12" />
+      <div className="grid grid-cols-4 gap-3">{[0,1,2,3].map(i => <div key={i} className="stat-card h-20" />)}</div>
+      {[0,1,2,3,4].map(i => <div key={i} className="glass-card h-12" />)}
     </div>
   );
 
@@ -86,75 +95,67 @@ export default function AdminUsers() {
   }
 
   return (
-    <div className="pb-16">
+    <motion.div initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }} className="pb-16">
       {/* Header */}
-      <div className="px-6 pt-8 pb-6">
-        <RL>Admin Terminal</RL>
-        <h1 className="text-2xl font-bold text-white mt-2 tracking-tight">Manage Users</h1>
-        <p className="text-[11px] text-white/25 mt-1">Manage users, access levels, and account finances.</p>
-      </div>
-      <Hr />
+      <motion.div variants={rise(0)} className="flex items-end justify-between mb-8">
+        <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <Shield size={11} className="text-primary/70" />
+            <RL>Admin Terminal</RL>
+          </div>
+          <h1 className="text-4xl font-bold text-white tracking-tight">Manage Users</h1>
+        </div>
+        <p className="text-[9px] font-mono text-white/20">{users?.length ?? 0} registered</p>
+      </motion.div>
 
-      {/* Stats strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4">
+      {/* Stats */}
+      <motion.div variants={rise(0.05)} className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[
-          { label: "Total Users", value: users?.length || 0 },
-          { label: "Active", value: users?.filter((u: AdminUser) => u.status === "Active").length || 0 },
-          { label: "VIP", value: users?.filter((u: AdminUser) => u.status === "VIP" || u.accessLevel === "VIP").length || 0 },
-          { label: "Suspended", value: users?.filter((u: AdminUser) => u.status === "Suspended").length || 0 },
-        ].map((s, i) => (
-          <div key={s.label} className={`px-6 py-5 ${i > 0 ? "border-l border-white/[0.055]" : ""}`}>
+          { label: "Total Users", value: users?.length || 0, color: "text-white/80" },
+          { label: "Active", value: users?.filter((u: AdminUser) => u.status === "Active").length || 0, color: "text-emerald-400" },
+          { label: "VIP", value: users?.filter((u: AdminUser) => u.status === "VIP" || u.accessLevel === "VIP").length || 0, color: "text-yellow-400" },
+          { label: "Suspended", value: users?.filter((u: AdminUser) => u.status === "Suspended").length || 0, color: "text-red-400" },
+        ].map(s => (
+          <div key={s.label} className="stat-card p-5">
             <RL>{s.label}</RL>
-            <p className="text-2xl font-mono font-bold text-white mt-2">{s.value}</p>
+            <p className={cn("text-2xl font-mono font-bold mt-2 tabular-nums", s.color)}>{s.value}</p>
           </div>
         ))}
-      </div>
-      <Hr />
+      </motion.div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 px-6 py-4 border-b border-white/[0.055]">
-        <div className="relative flex-1">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20" />
+      <motion.div variants={rise(0.08)} className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="relative max-w-xs">
+          <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25" />
           <input
             value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search by name or email..."
-            className="w-full pl-9 pr-4 py-2 bg-transparent border-b border-white/[0.08] text-sm text-white placeholder:text-white/15 focus:outline-none focus:border-white/25 transition-colors"
+            className="input-dark pl-8"
           />
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-2 flex-wrap">
           {["All", "Active", "VIP", "Inactive", "Suspended"].map(s => (
-            <button
-              key={s}
-              onClick={() => setFilterStatus(s)}
-              className={cn(
-                "px-3 py-1.5 text-[10px] font-mono tracking-widest uppercase transition-colors",
-                filterStatus === s ? "text-white border-b border-white/40" : "text-white/20 hover:text-white/50"
-              )}
-            >
-              {s}
-            </button>
+            <button key={s} onClick={() => setFilterStatus(s)} className={cn("chip-filter", filterStatus === s && "chip-active")}>{s}</button>
           ))}
         </div>
-      </div>
+      </motion.div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
+      <motion.div variants={rise(0.1)} className="glass-card overflow-hidden overflow-x-auto">
         <table className="w-full text-sm text-left">
           <thead>
             <tr className="border-b border-white/[0.055]">
               {["User", "Status", "Access", "Active Bots", "Available", "Locked", "Joined", ""].map(h => (
-                <th key={h} className="px-5 py-3 text-left">
-                  <RL>{h}</RL>
-                </th>
+                <th key={h} className="px-5 py-3 text-left"><RL>{h}</RL></th>
               ))}
             </tr>
           </thead>
           <tbody>
             {filtered.map((u: AdminUser) => (
-              <tr key={u.id} className="border-b border-white/[0.03] hover:bg-white/[0.015] transition-colors">
+              <tr key={u.id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors">
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-white/[0.04] border border-white/[0.07] flex items-center justify-center text-[10px] font-mono text-white/40 shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/15 flex items-center justify-center text-[10px] font-mono text-primary/60 shrink-0">
                       {getInitials(u.name)}
                     </div>
                     <div>
@@ -183,18 +184,18 @@ export default function AdminUsers() {
                 <td className="px-5 py-4 font-mono text-xs text-white/25">{u.joinDate}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-1">
-                    <button onClick={() => { setSelectedUser(u); setModalMode("profile"); }} className="px-2 py-1 text-[10px] font-mono text-white/30 hover:text-white/70 border border-white/[0.07] hover:border-white/20 transition-colors">
+                    <button onClick={() => { setSelectedUser(u); setModalMode("profile"); }} className="px-2.5 py-1.5 text-[10px] font-mono text-white/30 hover:text-white/70 border border-white/[0.07] hover:border-white/20 rounded-lg transition-colors">
                       View
                     </button>
-                    <button onClick={() => { setSelectedUser(u); setModalMode("credit"); }} className="p-1.5 text-white/20 hover:text-green-400 transition-colors" title="Credit">
+                    <button onClick={() => { setSelectedUser(u); setModalMode("credit"); }} className="p-1.5 text-white/20 hover:text-emerald-400 transition-colors rounded-lg hover:bg-emerald-400/[0.06]" title="Credit">
                       <TrendingUp size={13} />
                     </button>
-                    <button onClick={() => { setSelectedUser(u); setModalMode("debit"); }} className="p-1.5 text-white/20 hover:text-red-400 transition-colors" title="Debit">
+                    <button onClick={() => { setSelectedUser(u); setModalMode("debit"); }} className="p-1.5 text-white/20 hover:text-red-400 transition-colors rounded-lg hover:bg-red-400/[0.06]" title="Debit">
                       <TrendingDown size={13} />
                     </button>
                     <button
                       onClick={() => handleStatusChange(u.id, u.status === "Active" ? "Suspended" : "Active", u.name)}
-                      className="p-1.5 text-white/20 hover:text-yellow-400 transition-colors"
+                      className="p-1.5 text-white/20 hover:text-yellow-400 transition-colors rounded-lg hover:bg-yellow-400/[0.06]"
                       title={u.status === "Active" ? "Suspend" : "Activate"}
                     >
                       {u.status === "Active" ? <UserX size={13} /> : <UserCheck size={13} />}
@@ -208,16 +209,16 @@ export default function AdminUsers() {
             )}
           </tbody>
         </table>
-      </div>
+      </motion.div>
 
       {/* User Modal */}
       {selectedUser && (
-        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4" onClick={closeModal}>
-          <div className="bg-[#07080D] border border-white/[0.08] w-full max-w-lg" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 backdrop-blur-[2px]" onClick={closeModal}>
+          <div className="glass-modal w-full max-w-lg" onClick={e => e.stopPropagation()}>
             {/* Header */}
-            <div className="px-6 py-5 border-b border-white/[0.06] flex items-center justify-between">
+            <div className="px-6 py-5 border-b border-white/[0.055] flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-white/[0.04] border border-white/[0.07] flex items-center justify-center text-xs font-mono text-white/40">
+                <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-xs font-mono text-primary/60">
                   {getInitials(selectedUser.name)}
                 </div>
                 <div>
@@ -225,34 +226,32 @@ export default function AdminUsers() {
                   <p className="text-[10px] font-mono text-white/25">{selectedUser.email}</p>
                 </div>
               </div>
-              <button onClick={closeModal} className="text-white/20 hover:text-white/60 transition-colors"><X size={16} /></button>
+              <button onClick={closeModal} className="btn-glass w-8 h-8 flex items-center justify-center rounded-xl text-white/40 hover:text-white">
+                <X size={14} />
+              </button>
             </div>
 
             {/* Balance */}
-            <div className="grid grid-cols-3 border-b border-white/[0.06]">
+            <div className="grid grid-cols-3">
               {[
                 { label: "Available", value: formatCurrency(selectedUser.availableBalance ?? 0), color: "text-white" },
                 { label: "Locked", value: formatCurrency(selectedUser.lockedBalance ?? 0), color: "text-yellow-400" },
                 { label: "Total", value: formatCurrency(selectedUser.totalBalance ?? 0), color: "text-white/40" },
               ].map((b, i) => (
-                <div key={b.label} className={`px-4 py-4 ${i > 0 ? "border-l border-white/[0.06]" : ""}`}>
+                <div key={b.label} className={cn("px-5 py-4", i > 0 && "border-l border-white/[0.055]")}>
                   <RL>{b.label}</RL>
-                  <p className={`text-base font-mono font-bold mt-1 ${b.color}`}>{b.value}</p>
+                  <p className={cn("text-base font-mono font-bold mt-1", b.color)}>{b.value}</p>
                 </div>
               ))}
             </div>
 
             {/* Mode tabs */}
-            <div className="flex border-b border-white/[0.06]">
+            <div className="flex border-b border-white/[0.055]">
               {(["profile", "credit", "debit"] as ModalMode[]).map(m => (
-                <button
-                  key={m}
-                  onClick={() => setModalMode(m)}
-                  className={cn(
-                    "flex-1 py-3 text-[10px] font-mono tracking-widest uppercase transition-colors border-b",
-                    modalMode === m ? "text-white border-white/40" : "text-white/20 hover:text-white/50 border-transparent"
-                  )}
-                >
+                <button key={m} onClick={() => setModalMode(m)}
+                  className={cn("flex-1 py-3 text-[10px] font-mono tracking-[0.2em] uppercase transition-colors border-b-[1.5px] -mb-px",
+                    modalMode === m ? "text-primary border-primary" : "text-white/20 border-transparent hover:text-white/50"
+                  )}>
                   {m === "credit" ? "Credit +" : m === "debit" ? "Debit −" : "Profile"}
                 </button>
               ))}
@@ -260,16 +259,16 @@ export default function AdminUsers() {
 
             <div className="px-6 py-5">
               {modalMode === "profile" && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-4">
                   {[
                     { label: "Active Bots", value: selectedUser.activeBots },
                     { label: "Joined", value: selectedUser.joinDate },
                     { label: "Access Level", value: selectedUser.accessLevel },
                     { label: "Status", value: selectedUser.status },
                   ].map(item => (
-                    <div key={item.label} className="border-b border-white/[0.05] pb-3">
+                    <div key={item.label} className="stat-card p-4 rounded-xl">
                       <RL>{item.label}</RL>
-                      <p className="text-sm text-white/70 mt-1">{item.value}</p>
+                      <p className="text-sm text-white/70 mt-1.5 font-mono">{item.value}</p>
                     </div>
                   ))}
                 </div>
@@ -277,17 +276,17 @@ export default function AdminUsers() {
 
               {modalMode === "credit" && (
                 <div className="space-y-4">
-                  <p className="text-[10px] font-mono text-green-400/60 border-b border-green-400/10 pb-3">
+                  <p className="text-[10px] font-mono text-emerald-400/60 border-b border-emerald-400/10 pb-3">
                     Credits are added to available balance and recorded in the ledger.
                   </p>
                   <div>
                     <RL>Credit Amount (USD)</RL>
-                    <div className="flex items-center mt-2">
-                      <span className="text-white/30 mr-2 font-mono">$</span>
+                    <div className="relative mt-2">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 font-mono text-sm pointer-events-none">$</span>
                       <input
                         type="number" value={creditAmount} onChange={e => setCreditAmount(e.target.value)}
                         placeholder="0.00" min="0.01" step="0.01"
-                        className="flex-1 bg-transparent border-b border-white/[0.08] py-2 text-sm text-white focus:outline-none focus:border-white/25 font-mono placeholder:text-white/15 transition-colors"
+                        className="input-dark pl-9"
                       />
                     </div>
                   </div>
@@ -296,15 +295,15 @@ export default function AdminUsers() {
                     <input
                       type="text" value={creditNote} onChange={e => setCreditNote(e.target.value)}
                       placeholder="e.g. Deposit confirmed, referral bonus..."
-                      className="w-full mt-2 bg-transparent border-b border-white/[0.08] py-2 text-sm text-white focus:outline-none focus:border-white/25 placeholder:text-white/15 transition-colors"
+                      className="input-dark mt-2"
                     />
                   </div>
-                  <div className="flex gap-3 pt-2">
-                    <button onClick={closeModal} className="flex-1 py-2.5 border border-white/[0.08] text-xs font-mono text-white/30 hover:text-white/60 transition-colors">Cancel</button>
+                  <div className="flex gap-3 pt-1">
+                    <button onClick={closeModal} className="btn-glass flex-1 py-2.5 text-xs font-mono rounded-xl">Cancel</button>
                     <button
                       onClick={handleCredit}
                       disabled={updateUser.isPending || !creditAmount}
-                      className="flex-1 py-2.5 bg-green-500/[0.12] border border-green-500/20 text-green-400 text-xs font-mono hover:bg-green-500/20 transition-colors disabled:opacity-40"
+                      className="flex-1 py-2.5 text-xs font-mono rounded-xl border border-emerald-500/25 text-emerald-400 bg-emerald-500/[0.08] hover:bg-emerald-500/[0.14] transition-colors disabled:opacity-40"
                     >
                       {updateUser.isPending ? "Processing..." : `Credit ${creditAmount ? formatCurrency(parseFloat(creditAmount) || 0) : "$0"}`}
                     </button>
@@ -319,12 +318,12 @@ export default function AdminUsers() {
                   </p>
                   <div>
                     <RL>Debit Amount (USD)</RL>
-                    <div className="flex items-center mt-2">
-                      <span className="text-white/30 mr-2 font-mono">$</span>
+                    <div className="relative mt-2">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 font-mono text-sm pointer-events-none">$</span>
                       <input
                         type="number" value={debitAmount} onChange={e => setDebitAmount(e.target.value)}
                         placeholder="0.00" min="0.01" max={selectedUser.availableBalance ?? 0} step="0.01"
-                        className="flex-1 bg-transparent border-b border-white/[0.08] py-2 text-sm text-white focus:outline-none focus:border-white/25 font-mono placeholder:text-white/15 transition-colors"
+                        className="input-dark pl-9"
                       />
                     </div>
                   </div>
@@ -333,15 +332,15 @@ export default function AdminUsers() {
                     <input
                       type="text" value={debitNote} onChange={e => setDebitNote(e.target.value)}
                       placeholder="e.g. Fee correction, adjustment..."
-                      className="w-full mt-2 bg-transparent border-b border-white/[0.08] py-2 text-sm text-white focus:outline-none focus:border-white/25 placeholder:text-white/15 transition-colors"
+                      className="input-dark mt-2"
                     />
                   </div>
-                  <div className="flex gap-3 pt-2">
-                    <button onClick={closeModal} className="flex-1 py-2.5 border border-white/[0.08] text-xs font-mono text-white/30 hover:text-white/60 transition-colors">Cancel</button>
+                  <div className="flex gap-3 pt-1">
+                    <button onClick={closeModal} className="btn-glass flex-1 py-2.5 text-xs font-mono rounded-xl">Cancel</button>
                     <button
                       onClick={handleDebit}
                       disabled={updateUser.isPending || !debitAmount}
-                      className="flex-1 py-2.5 bg-red-500/[0.12] border border-red-500/20 text-red-400 text-xs font-mono hover:bg-red-500/20 transition-colors disabled:opacity-40"
+                      className="btn-danger-premium flex-1 py-2.5 text-xs font-mono rounded-xl disabled:opacity-40"
                     >
                       {updateUser.isPending ? "Processing..." : `Debit ${debitAmount ? formatCurrency(parseFloat(debitAmount) || 0) : "$0"}`}
                     </button>
@@ -352,6 +351,6 @@ export default function AdminUsers() {
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

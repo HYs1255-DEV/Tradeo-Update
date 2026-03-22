@@ -1,27 +1,31 @@
 import { useState } from "react";
 import { useActivityLog } from "@/hooks/use-dashboard-data";
 import { cn } from "@/lib/utils";
-import { Search, CheckCircle, XCircle, Send, Package, Activity } from "lucide-react";
+import { Search, CheckCircle, XCircle, Send, Package, Activity, Shield } from "lucide-react";
+import { motion } from "framer-motion";
 
 const RL = ({ children }: { children: React.ReactNode }) => (
-  <span className="text-[9px] font-mono tracking-[0.28em] text-white/20 uppercase select-none">{children}</span>
+  <p className="text-[9px] font-mono tracking-[0.28em] text-white/25 uppercase select-none">{children}</p>
 );
-const Hr = () => <div className="w-full h-px bg-white/[0.055]" />;
+const rise = (d = 0) => ({
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] as any, delay: d } },
+});
 
 const actionIcon: Record<string, React.ReactNode> = {
-  "Withdrawal Approved":    <CheckCircle size={12} className="text-green-400/60" />,
+  "Withdrawal Approved":    <CheckCircle size={12} className="text-emerald-400/60" />,
   "Withdrawal Rejected":    <XCircle size={12} className="text-red-400/60" />,
   "Bot Assigned Manually":  <Package size={12} className="text-white/40" />,
-  "Bot Request Approved":   <CheckCircle size={12} className="text-green-400/60" />,
+  "Bot Request Approved":   <CheckCircle size={12} className="text-emerald-400/60" />,
   "Bot Request Rejected":   <XCircle size={12} className="text-red-400/60" />,
   "Deletion Approved":      <XCircle size={12} className="text-red-400/60" />,
-  "Deletion Rejected":      <CheckCircle size={12} className="text-green-400/60" />,
+  "Deletion Rejected":      <CheckCircle size={12} className="text-emerald-400/60" />,
   "Notification Sent":      <Send size={12} className="text-blue-400/60" />,
   "User Suspended":         <XCircle size={12} className="text-orange-400/60" />,
 };
 
 const resultColor: Record<string, string> = {
-  Success: "text-green-400/70", Rejected: "text-red-400/70", Delivered: "text-blue-400/70",
+  Success: "text-emerald-400/70", Rejected: "text-red-400/70", Delivered: "text-blue-400/70",
 };
 
 export default function AdminActivityLog() {
@@ -30,8 +34,10 @@ export default function AdminActivityLog() {
   const [filterType, setFilterType] = useState("All");
 
   if (isLoading) return (
-    <div className="flex items-center justify-center h-[60vh]">
-      <div className="w-5 h-5 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
+    <div className="animate-pulse space-y-4 pb-12">
+      <div className="glass-card h-12" />
+      <div className="grid grid-cols-4 gap-3">{[0,1,2,3].map(i => <div key={i} className="stat-card h-20" />)}</div>
+      <div className="glass-card h-64" />
     </div>
   );
 
@@ -43,55 +49,56 @@ export default function AdminActivityLog() {
   });
 
   return (
-    <div className="pb-16">
+    <motion.div initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }} className="pb-16">
       {/* Header */}
-      <div className="px-6 pt-8 pb-6">
-        <RL>Admin Terminal</RL>
-        <h1 className="text-2xl font-bold text-white mt-2 tracking-tight">Activity Log</h1>
-        <p className="text-[11px] text-white/25 mt-1">Complete audit trail of all admin actions taken on the platform.</p>
-      </div>
-      <Hr />
+      <motion.div variants={rise(0)} className="flex items-end justify-between mb-8">
+        <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <Shield size={11} className="text-primary/70" />
+            <RL>Admin Terminal</RL>
+          </div>
+          <h1 className="text-4xl font-bold text-white tracking-tight">Activity Log</h1>
+        </div>
+        <p className="text-[9px] font-mono text-white/20">{filtered.length} entries shown</p>
+      </motion.div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4">
+      <motion.div variants={rise(0.05)} className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[
-          { label: "Total Actions", value: logs?.length || 0 },
-          { label: "Approvals", value: logs?.filter(l => l.result === "Success").length || 0 },
-          { label: "Rejections", value: logs?.filter(l => l.result === "Rejected").length || 0 },
-          { label: "Shown", value: filtered.length },
-        ].map((s, i) => (
-          <div key={s.label} className={`px-6 py-5 ${i > 0 ? "border-l border-white/[0.055]" : ""}`}>
+          { label: "Total Actions", value: logs?.length || 0, color: "text-white/80" },
+          { label: "Approvals", value: logs?.filter(l => l.result === "Success").length || 0, color: "text-emerald-400" },
+          { label: "Rejections", value: logs?.filter(l => l.result === "Rejected").length || 0, color: "text-red-400" },
+          { label: "Shown", value: filtered.length, color: "text-white/40" },
+        ].map(s => (
+          <div key={s.label} className="stat-card p-5">
             <RL>{s.label}</RL>
-            <p className="text-2xl font-mono font-bold text-white mt-2">{s.value}</p>
+            <p className={cn("text-2xl font-mono font-bold mt-2 tabular-nums", s.color)}>{s.value}</p>
           </div>
         ))}
-      </div>
-      <Hr />
+      </motion.div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 px-6 py-4 border-b border-white/[0.055] flex-wrap">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search size={13} className="absolute left-0 top-1/2 -translate-y-1/2 text-white/20" />
+      <motion.div variants={rise(0.08)} className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="relative max-w-xs">
+          <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25" />
           <input
             value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search by user or action..."
-            className="w-full pl-5 pr-4 py-2 bg-transparent border-b border-white/[0.08] text-sm text-white placeholder:text-white/15 focus:outline-none focus:border-white/25 transition-colors"
+            className="input-dark pl-8"
           />
         </div>
-        <div className="flex gap-1 flex-wrap">
+        <div className="flex gap-2 flex-wrap">
           {actionTypes.slice(0, 7).map(t => (
             <button key={t} onClick={() => setFilterType(t)}
-              className={cn("px-3 py-1.5 text-[10px] font-mono tracking-widest uppercase border-b transition-colors whitespace-nowrap",
-                filterType === t ? "text-white border-white/40" : "text-white/20 border-transparent hover:text-white/50"
-              )}>
+              className={cn("chip-filter whitespace-nowrap", filterType === t && "chip-active")}>
               {t === "All" ? t : t.split(" ").slice(-1)[0]}
             </button>
           ))}
         </div>
-      </div>
+      </motion.div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
+      <motion.div variants={rise(0.1)} className="glass-card overflow-hidden overflow-x-auto">
         <table className="w-full text-sm text-left">
           <thead>
             <tr className="border-b border-white/[0.055]">
@@ -102,10 +109,12 @@ export default function AdminActivityLog() {
           </thead>
           <tbody>
             {filtered.map(l => (
-              <tr key={l.id} className="border-b border-white/[0.03] hover:bg-white/[0.015] transition-colors">
+              <tr key={l.id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors">
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-2">
-                    {actionIcon[l.actionType] || <Activity size={12} className="text-white/20" />}
+                    <div className="w-5 h-5 rounded-full bg-white/[0.04] border border-white/[0.06] flex items-center justify-center shrink-0">
+                      {actionIcon[l.actionType] || <Activity size={10} className="text-white/20" />}
+                    </div>
                     <span className="text-sm text-white/70 whitespace-nowrap">{l.actionType}</span>
                   </div>
                 </td>
@@ -126,7 +135,7 @@ export default function AdminActivityLog() {
             )}
           </tbody>
         </table>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
