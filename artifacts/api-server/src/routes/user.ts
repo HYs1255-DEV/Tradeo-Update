@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { db, usersTable, userProfilesTable, botInstancesTable, walletTransactionsTable } from "@workspace/db";
-import { eq, desc, and } from "drizzle-orm";
+import { db, userProfilesTable, botInstancesTable, walletTransactionsTable } from "@workspace/db";
+import { eq, desc } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
-import { getWallet } from "../lib/wallet";
+import { getFinancialSummary, refreshActiveInstance } from "../lib/financial-summary";
+import { buildChartData } from "../lib/bot-simulation";
 
 const userRouter = Router();
 
@@ -44,62 +45,63 @@ userRouter.patch("/profile", requireAuth, async (req, res) => {
   }
 });
 
+/**
+ * GET /user/stats — authoritative financial summary for Dashboard.
+ *
+ * Always runs simulation for active instances before aggregating so the
+ * values are guaranteed to match what My Bots / bot detail modal shows.
+ *
+ * Definitions enforced:
+ *   withdrawableBalance = availableBalance  (locked funds are not withdrawable)
+ *   totalRealizedProfit = settled trade P&L across ALL instances
+ *   totalUnrealizedProfit = floating P&L on ACTIVE instances only
+ */
 userRouter.get("/stats", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
-    const wallet = await getWallet(userId);
-
-    const instances = await db.select().from(botInstancesTable).where(eq(botInstancesTable.userId, userId));
-    const activeInstances = instances.filter(i => i.status === "Active");
-    const activeBots = activeInstances.length;
-
-    const totalAllocatedCapital = instances
-      .filter(i => i.status !== "Closed")
-      .reduce((s, i) => s + parseFloat(String(i.investedAmount)), 0);
-
-    const totalRealizedProfit = instances.reduce((s, i) => s + parseFloat(String(i.realizedPnl)), 0);
-    const totalUnrealizedProfit = instances.reduce((s, i) => s + parseFloat(String(i.unrealizedPnl)), 0);
-
-    const avgWinRate = activeInstances.length > 0
-      ? Math.round(activeInstances.reduce((s, i) => s + i.winRate, 0) / activeInstances.length)
-      : 0;
-
+    const summary = await getFinancialSummary(userId);
     res.json({
-      balance: wallet.available,
-      availableBalance: wallet.available,
-      lockedBalance: wallet.locked,
-      totalBalance: wallet.total,
-      activeBots,
-      totalAllocatedCapital: parseFloat(totalAllocatedCapital.toFixed(2)),
-      totalRealizedProfit: parseFloat(totalRealizedProfit.toFixed(2)),
-      totalUnrealizedProfit: parseFloat(totalUnrealizedProfit.toFixed(2)),
-      totalProfit: parseFloat((totalRealizedProfit + totalUnrealizedProfit).toFixed(2)),
-      winRate: avgWinRate,
+      balance: summary.availableBalance,
+      availableBalance: summary.availableBalance,
+      lockedBalance: summary.lockedBalance,
+      totalBalance: summary.totalBalance,
+      activeBots: summary.activeBotCount,
+      totalAllocatedCapital: summary.totalAllocatedCapital,
+      totalRealizedProfit: summary.totalRealizedPnl,
+      totalUnrealizedProfit: summary.totalUnrealizedPnl,
+      totalProfit: parseFloat(
+        (summary.totalRealizedPnl + summary.totalUnrealizedPnl).toFixed(2),
+      ),
+      winRate: summary.winRate,
     });
   } catch {
     res.status(500).json({ error: "Server error" });
   }
 });
 
-function generateChartData(groupId: string, totalInvested: number, totalProfit: number): { day: string; value: number }[] {
-  const days = ["M", "T", "W", "T", "F", "S", "S"];
-  const seed = groupId.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0) % 3;
-  const patterns = [
-    [0, 0.15, 0.35, 0.25, 0.55, 0.7, 1],
-    [0, -0.05, 0.2, 0.1, 0.45, 0.65, 1],
-    [0, 0.25, 0.2, 0.45, 0.4, 0.75, 1],
-  ];
-  const base = totalInvested > 0 ? totalInvested : 1000;
-  return patterns[seed].map((m, i) => ({
-    day: days[i],
-    value: Math.round(base + totalProfit * m),
-  }));
-}
-
+/**
+ * GET /user/bots — simplified group summary used by the Dashboard sidebar.
+ *
+ * Runs simulation for active instances so profit figures are fresh and
+ * consistent with the stats endpoint and My Bots page.
+ */
 userRouter.get("/bots", requireAuth, async (req, res) => {
   try {
     const userId = (req as any).user.id;
-    const instances = await db.select().from(botInstancesTable).where(eq(botInstancesTable.userId, userId));
+
+    const raw = await db
+      .select()
+      .from(botInstancesTable)
+      .where(eq(botInstancesTable.userId, userId));
+
+    await Promise.all(
+      raw.filter((i) => i.status === "Active").map(refreshActiveInstance),
+    );
+
+    const instances = await db
+      .select()
+      .from(botInstancesTable)
+      .where(eq(botInstancesTable.userId, userId));
 
     const groups: Record<string, typeof instances> = {};
     for (const inst of instances) {
@@ -109,11 +111,30 @@ userRouter.get("/bots", requireAuth, async (req, res) => {
 
     const result = Object.entries(groups).map(([groupId, insts]) => {
       const first = insts[0];
-      const totalProfit = insts.reduce((s, i) => s + parseFloat(String(i.realizedPnl)), 0);
-      const totalInvested = insts.reduce((s, i) => s + parseFloat(String(i.investedAmount)), 0);
-      const avgWinRate = Math.round(insts.reduce((s, i) => s + i.winRate, 0) / insts.length);
-      const anyActive = insts.some(i => i.status === "Active");
-      const profitPct = totalInvested > 0 ? parseFloat(((totalProfit / totalInvested) * 100).toFixed(1)) : 0;
+      const totalRealizedPnl = insts.reduce(
+        (s, i) => s + parseFloat(String(i.realizedPnl)),
+        0,
+      );
+      const totalUnrealizedPnl = insts
+        .filter((i) => i.status === "Active")
+        .reduce((s, i) => s + parseFloat(String(i.unrealizedPnl)), 0);
+      const totalProfit = totalRealizedPnl + totalUnrealizedPnl;
+      const totalInvested = insts.reduce(
+        (s, i) => s + parseFloat(String(i.investedAmount)),
+        0,
+      );
+      const avgWinRate = Math.round(
+        insts.reduce((s, i) => s + i.winRate, 0) / insts.length,
+      );
+      const anyActive = insts.some((i) => i.status === "Active");
+      const profitPct =
+        totalInvested > 0
+          ? parseFloat(((totalProfit / totalInvested) * 100).toFixed(1))
+          : 0;
+
+      const activeInst = insts.find((i) => i.status === "Active") ?? insts[0];
+      const capital = parseFloat(String(activeInst.investedAmount));
+
       return {
         id: groupId,
         name: first.botName,
@@ -123,7 +144,13 @@ userRouter.get("/bots", requireAuth, async (req, res) => {
         profitPercent: profitPct,
         tradesToday: 0,
         winRate: avgWinRate,
-        chartData: generateChartData(groupId, totalInvested, totalProfit),
+        chartData: buildChartData(
+          activeInst.id,
+          activeInst.startedAt ?? activeInst.createdAt,
+          capital,
+          totalRealizedPnl,
+          activeInst.riskLevel,
+        ),
       };
     });
 
@@ -143,20 +170,22 @@ userRouter.get("/wallet/transactions", requireAuth, async (req, res) => {
       .orderBy(desc(walletTransactionsTable.createdAt))
       .limit(100);
 
-    res.json(rows.map(r => ({
-      id: r.id,
-      type: r.type,
-      direction: r.direction,
-      amount: parseFloat(String(r.amount)),
-      balanceBeforeAvailable: parseFloat(String(r.balanceBeforeAvailable)),
-      balanceAfterAvailable: parseFloat(String(r.balanceAfterAvailable)),
-      balanceBeforeLocked: parseFloat(String(r.balanceBeforeLocked)),
-      balanceAfterLocked: parseFloat(String(r.balanceAfterLocked)),
-      referenceType: r.referenceType,
-      referenceId: r.referenceId,
-      description: r.description,
-      createdAt: r.createdAt.toISOString(),
-    })));
+    res.json(
+      rows.map((r) => ({
+        id: r.id,
+        type: r.type,
+        direction: r.direction,
+        amount: parseFloat(String(r.amount)),
+        balanceBeforeAvailable: parseFloat(String(r.balanceBeforeAvailable)),
+        balanceAfterAvailable: parseFloat(String(r.balanceAfterAvailable)),
+        balanceBeforeLocked: parseFloat(String(r.balanceBeforeLocked)),
+        balanceAfterLocked: parseFloat(String(r.balanceAfterLocked)),
+        referenceType: r.referenceType,
+        referenceId: r.referenceId,
+        description: r.description,
+        createdAt: r.createdAt.toISOString(),
+      })),
+    );
   } catch {
     res.status(500).json({ error: "Server error" });
   }

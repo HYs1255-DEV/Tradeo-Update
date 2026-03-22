@@ -1,0 +1,188 @@
+I need you to fix a financial consistency bug across the platform.
+
+Right now there is a mismatch between Dashboard, Cash Out, and bot instance details.
+
+Observed problem:
+- Cash Out shows a withdrawable balance including a small profit amount
+- Dashboard does not show the same exact value
+- Realized P&L on Dashboard is not matching what the bot detail suggests
+- Unrealized P&L appears in bot details but is not being handled consistently in Dashboard/global calculations
+- There may also be inconsistent rounding between pages
+
+This must be fixed properly at the logic level, not patched visually.
+
+==================================================
+MAIN OBJECTIVE
+==================================================
+
+Make all financial values consistent across:
+- Dashboard
+- My Bots
+- Bot detail modal
+- Cash Out
+- Withdrawal History
+- any admin financial overview if affected
+
+All pages must use the same source of truth and the same calculation rules.
+
+==================================================
+WHAT MUST BE FIXED
+==================================================
+
+1. Withdrawable balance inconsistency
+The withdrawable balance shown on Dashboard must exactly match the real withdrawable balance shown in Cash Out.
+
+If withdrawable balance is based on available wallet funds, then BOTH pages must read the same exact source:
+- wallet.available_balance
+or one shared backend financial summary endpoint
+
+No page should recompute it differently.
+
+2. Realized vs Unrealized P&L separation
+You must clearly separate:
+- realized P&L
+- unrealized P&L
+
+Rules:
+- realized P&L = only closed / settled gains and losses
+- unrealized P&L = floating gains and losses on active instances
+- withdrawable balance must only include funds that are truly withdrawable according to the business logic
+- if unrealized profit is not withdrawable yet, it must NOT be included in withdrawable balance
+- if unrealized profit becomes withdrawable because the instance is closed and capital returned, then it must be moved properly into wallet.available_balance
+
+3. Dashboard metrics consistency
+Dashboard cards must be recalculated correctly:
+- Withdrawable
+- Active Bots
+- Realized P&L
+- Win Rate
+- any global balance values
+
+The Dashboard must not ignore valid realized gains.
+The Dashboard must not silently exclude cents or partial amounts if Cash Out includes them.
+
+4. Correct aggregation
+Check if the issue comes from:
+- wrong SQL aggregation
+- stale frontend state
+- using different endpoints
+- incorrect rounding strategy
+- mixing wallet balance with bot instance calculated values
+- including/excluding unrealized P&L inconsistently
+
+5. Rounding rules
+Apply a single rounding rule across the whole app:
+- calculations should be done with full precision in backend/database
+- formatting to 2 decimals should happen only for display
+- do not round intermediate values before aggregation
+- do not truncate cents on Dashboard while showing them in Cash Out
+
+==================================================
+REQUIRED LOGIC RULES
+==================================================
+
+Use these strict definitions:
+
+- wallet.available_balance:
+  funds immediately withdrawable / spendable
+
+- wallet.locked_balance:
+  funds locked in pending withdrawals, active allocations, or other reserved states
+
+- realized_pnl:
+  gains/losses from closed or settled bot activity only
+
+- unrealized_pnl:
+  floating P&L on active bot instances only
+
+- total_equity:
+  available_balance + locked_balance + unrealized_pnl
+  (only if this metric exists and is intentionally shown)
+
+Important:
+Do NOT mix up:
+- withdrawable balance
+- total equity
+- realized profit
+- current instance value
+
+==================================================
+WHAT I WANT YOU TO DO
+==================================================
+
+1. Audit all financial calculation paths used by:
+- Dashboard
+- Cash Out
+- My Bots
+- bot instance modal
+- withdrawals
+
+2. Identify exactly where the mismatch comes from.
+
+3. Refactor so all pages use a shared backend financial summary calculation.
+
+Create or centralize one authoritative financial summary function / service / endpoint that returns something like:
+- availableBalance
+- lockedBalance
+- withdrawableBalance
+- realizedPnl
+- unrealizedPnl
+- totalEquity
+- activeBotCount
+- activeInstanceCount
+
+Then make all UI pages use that shared summary instead of recalculating separately.
+
+4. Fix bot detail modal logic
+In bot instance details:
+- clearly label realized P&L
+- clearly label unrealized P&L
+- clearly label instance capital
+- clearly label current value
+- make it obvious what is withdrawable and what is not
+
+5. Fix Dashboard wording if needed
+If the dashboard card is showing withdrawable money, label it clearly:
+- Withdrawable Balance
+or
+- Available to Withdraw
+
+If another metric includes unrealized value, label it as:
+- Total Equity
+or
+- Portfolio Value
+
+6. Fix state refresh issues
+Make sure values refresh correctly after:
+- bot closing
+- capital release
+- realized pnl settlement
+- withdrawal request
+- withdrawal approval
+- pause / resume if financially relevant
+
+==================================================
+ACCEPTANCE CRITERIA
+==================================================
+
+After your fix:
+
+- Dashboard withdrawable balance must exactly match Cash Out withdrawable balance
+- realized pnl on Dashboard must match real settled pnl
+- unrealized pnl must not be silently mixed into realized pnl
+- no page should show different cents for the same balance
+- financial values must persist and remain correct after refresh
+- bot detail modal must clearly distinguish realized and unrealized pnl
+- no frontend-only patching
+- use one shared financial source of truth
+
+==================================================
+DELIVERABLE
+==================================================
+
+After implementation, give me:
+1. exact cause of the mismatch
+2. what calculation rules you standardized
+3. what backend functions/endpoints were changed
+4. what frontend components were updated
+5. confirmation of which values now include realized vs unrealized pnl

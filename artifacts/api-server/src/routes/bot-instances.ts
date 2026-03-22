@@ -3,6 +3,8 @@ import { db, botInstancesTable, userProfilesTable, notificationsTable, botInstan
 import { eq, and } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 import { simulateInstance, buildChartData } from "../lib/bot-simulation";
+import { refreshActiveInstance } from "../lib/financial-summary";
+import { creditAvailable, consumeLocked } from "../lib/wallet";
 
 const botInstancesRouter = Router();
 
@@ -142,12 +144,10 @@ botInstancesRouter.get("/", requireAuth, async (req, res) => {
     const userId = (req as any).user.id;
     const instances = await db.select().from(botInstancesTable).where(eq(botInstancesTable.userId, userId));
 
-    // Run simulation for each active instance
-    for (const inst of instances) {
-      if (inst.status === "Active") {
-        await runSimulationIfActive(inst);
-      }
-    }
+    // Run simulation for each active instance (uses shared utility)
+    await Promise.all(
+      instances.filter((i) => i.status === "Active").map(refreshActiveInstance),
+    );
 
     // Re-fetch updated instances
     const updated = await db.select().from(botInstancesTable).where(eq(botInstancesTable.userId, userId));
@@ -302,22 +302,60 @@ botInstancesRouter.delete("/:id", requireAuth, async (req, res) => {
       .where(and(eq(botInstancesTable.id, instId), eq(botInstancesTable.userId, userId)));
     if (!rows[0]) return res.status(404).json({ error: "Instance not found" });
 
-    const inst = rows[0];
+    let inst = rows[0];
+    if (inst.status === "Closed") {
+      return res.status(400).json({ error: "Instance is already closed" });
+    }
+
+    // Run simulation one last time to get the most up-to-date P&L before closing
+    if (inst.status === "Active") {
+      await refreshActiveInstance(inst);
+      const refreshed = await db.select().from(botInstancesTable).where(eq(botInstancesTable.id, instId));
+      if (refreshed[0]) inst = refreshed[0];
+    }
+
+    const realizedPnl = parseFloat(String(inst.realizedPnl));
+    const unrealizedPnl = parseFloat(String(inst.unrealizedPnl));
+
+    // returnValue = current market value (invested capital + all P&L)
     const returnValue = parseFloat(String(inst.currentValue));
 
-    const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, userId));
-    const profile = profiles[0];
-    const balance = profile ? parseFloat(String(profile.balance)) : 0;
-    const newBalance = parseFloat((balance + returnValue).toFixed(2));
+    // Settle: merge unrealized into realized so the closed instance has a
+    // single consistent realizedPnl figure and unrealizedPnl = 0
+    const finalRealizedPnl = parseFloat((realizedPnl + unrealizedPnl).toFixed(2));
 
-    await db.update(userProfilesTable).set({ balance: String(newBalance), updatedAt: new Date() })
-      .where(eq(userProfilesTable.userId, userId));
+    const investedAmount = parseFloat(String(inst.investedAmount));
 
+    // Step 1: release the locked allocation (removes it from lockedBalance)
+    await consumeLocked({
+      userId,
+      amount: investedAmount,
+      type: "instance_allocation_released",
+      refType: "bot_instance",
+      refId: String(instId),
+      description: `${inst.botName} #${inst.instanceNumber} — locked capital released`,
+    });
+
+    // Step 2: credit the current market value to available balance
+    const { available: newBalance } = await creditAvailable({
+      userId,
+      amount: returnValue,
+      type: "capital_returned",
+      refType: "bot_instance",
+      refId: String(instId),
+      description: `${inst.botName} #${inst.instanceNumber} closed — $${returnValue.toFixed(2)} returned to balance`,
+    });
+
+    // Mark instance as closed and settle the P&L figures
     await db.update(botInstancesTable).set({
       status: "Closed",
       closedAt: new Date(),
       lastActivity: new Date().toISOString().split("T")[0],
       updatedAt: new Date(),
+      realizedPnl: String(finalRealizedPnl) as any,
+      unrealizedPnl: "0" as any,
+      profit: String(finalRealizedPnl) as any,
+      openPositions: 0,
     }).where(eq(botInstancesTable.id, instId));
 
     await logEvent(instId, userId, "closed", `Instance #${inst.instanceNumber} closed. $${returnValue.toLocaleString()} returned to balance.`, { returnValue, newBalance });

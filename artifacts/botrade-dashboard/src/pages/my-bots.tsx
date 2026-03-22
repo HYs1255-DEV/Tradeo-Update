@@ -503,7 +503,9 @@ export default function MyBots() {
   const closedPortfolio = portfolio?.filter(g => g.instances.every((i: any) => i.status === "Closed")) ?? [];
 
   const totalCapital = activePortfolio.reduce((s: number, g: any) => s + g.totalCapital, 0);
-  const totalPnl = activePortfolio.reduce((s: number, g: any) => s + g.totalRealizedPnl, 0);
+  const totalPnl = activePortfolio.reduce((s: number, g: any) => s + g.totalRealizedPnl + g.totalUnrealizedPnl, 0);
+  const totalRealizedPnl = activePortfolio.reduce((s: number, g: any) => s + g.totalRealizedPnl, 0);
+  const totalUnrealizedPnl = activePortfolio.reduce((s: number, g: any) => s + g.totalUnrealizedPnl, 0);
   const totalActive = activePortfolio.reduce((s: number, g: any) => s + g.activeCount, 0);
 
   if (isLoading) {
@@ -530,7 +532,8 @@ export default function MyBots() {
             <div className="flex items-center gap-4 flex-wrap">
               {[
                 { label: "Capital deployed", value: formatCurrency(totalCapital), color: "text-white" },
-                { label: "Realized P&L", value: `${totalPnl >= 0 ? "+" : ""}${formatCurrency(totalPnl)}`, color: totalPnl >= 0 ? "text-green-400" : "text-red-400" },
+                { label: "Realized P&L", value: `${totalRealizedPnl >= 0 ? "+" : ""}${formatCurrency(totalRealizedPnl)}`, color: totalRealizedPnl >= 0 ? "text-green-400" : "text-red-400" },
+                { label: "Unrealized P&L", value: `${totalUnrealizedPnl >= 0 ? "+" : ""}${formatCurrency(totalUnrealizedPnl)}`, color: totalUnrealizedPnl >= 0 ? "text-green-400/70" : "text-red-400/70" },
                 { label: "Active instances", value: String(totalActive), color: "text-primary" },
               ].map(s => (
                 <div key={s.label} className="text-right">
