@@ -1,0 +1,184 @@
+We are now in final polish mode.
+
+The logic of My Bots is better, but the product is still not premium enough and some critical bugs are still not fixed.
+
+You must fix these issues completely:
+
+--------------------------------------------------
+1) FIX THE CURRENCY / TEXT OVERFLOW BUGS GLOBALLY
+--------------------------------------------------
+
+There are still UI bugs where:
+- dollar symbols overlap text
+- numbers are cut
+- search placeholders are cut
+- labels are misaligned
+- some text is visually “eaten” by the layout
+
+This happens across the site, including admin pages.
+
+Do a FULL global UI audit and fix:
+- all currency displays
+- all numeric fields
+- all search bars
+- all inputs
+- all cards
+- all table cells
+- all admin panels
+
+Rules:
+- no clipped text
+- no overlapping symbols
+- no truncated currency unless explicitly ellipsized
+- correct spacing between $ and amount
+- responsive widths
+- use flex/grid correctly
+- prevent overflow issues
+- ensure placeholder text is readable
+- ensure all monetary values render consistently
+
+--------------------------------------------------
+2) REDESIGN "MY BOTS" WITH PREMIUM CARDS
+--------------------------------------------------
+
+The current My Bots logic is okay, but the visual representation is still too flat and not premium enough.
+
+I want My Bots to look like a high-end private trading terminal.
+
+Redesign it using BEAUTIFUL PREMIUM BOT CARDS.
+
+Each bot card must clearly show:
+- bot name
+- pair
+- risk level
+- status badge (Active / Paused / Closed)
+- total allocated capital
+- realized P&L
+- unrealized P&L if active
+- win rate
+- active instances count
+- closed instances count
+- a short strategy description
+- primary action button: Manage
+- secondary action button: Buy Instance (only if bot already owned)
+- elegant mini visual element (performance strip / soft graph / signal bars)
+
+Visual requirements:
+- smooth rounded corners
+- premium dark glassmorphism
+- subtle 3D depth
+- layered gradients
+- strong hierarchy
+- elegant spacing
+- rich hover states
+- soft glow accents
+- no industrial/table feeling
+- it must feel luxurious, private and advanced
+
+Important:
+- keep the logic clean and readable
+- no useless clutter
+- no repeated metrics everywhere
+- cards must be more emotional and premium, but still clear
+
+--------------------------------------------------
+3) FIX "BUY INSTANCE" COMPLETELY
+--------------------------------------------------
+
+"Buy Instance" / "+ Instance" is still broken.
+This is a critical product issue.
+
+Fix the entire instance purchase flow.
+
+Expected behavior:
+- if the user already owns the bot, they can buy a new instance directly
+- clicking "Buy Instance" must always work
+- no dead buttons
+- no silent failures
+- no fake UI
+
+Required flow:
+1. Click Buy Instance
+2. Open proper premium modal
+3. Show:
+   - bot name
+   - pair
+   - minimum deposit
+   - current owned instances
+   - active / paused / closed counts
+   - monthly fee
+   - amount input
+   - available withdrawable balance
+4. Validate:
+   - user must have enough balance
+   - amount must respect minimum deposit
+5. Confirm purchase
+6. Create the instance correctly in database
+7. Instantly refresh UI everywhere:
+   - My Bots
+   - Dashboard
+   - Marketplace
+   - balance
+   - active instance count
+8. Add activity log / notification
+
+If user has insufficient balance:
+- show proper error state in the modal
+- no broken submit
+
+If bot is not owned:
+- button must be "Request Access", not Buy Instance
+
+--------------------------------------------------
+4) KEEP CLOSED INSTANCES CLOSED
+--------------------------------------------------
+
+Closed instances must remain closed.
+They should never behave like active ones.
+
+Rules:
+- closed instances are shown only in history or inside the bot card details
+- closed instances must not appear as active bots
+- closed instances must not appear in marketplace as active
+- closed instances must not affect active counters
+- closed means finished, locked, archived in history
+
+--------------------------------------------------
+5) MAKE THE WHOLE THING FEEL PREMIUM
+--------------------------------------------------
+
+This app must feel like:
+- a private trading terminal
+- luxury crypto infrastructure
+- not a cheap dashboard
+- not a plain admin panel
+- not industrial SaaS
+
+Design language:
+- rounded
+- fluid
+- premium
+- dark glass panels
+- cinematic gradients
+- subtle depth
+- premium spacing
+- elegant typography
+- smooth transitions
+- polished hover/focus states
+
+--------------------------------------------------
+6) IMPORTANT IMPLEMENTATION RULE
+--------------------------------------------------
+
+Do not only restyle one page.
+
+Apply these fixes consistently to:
+- My Bots
+- Marketplace
+- Dashboard metrics related to bots
+- Cash Out forms and amount fields
+- search bars
+- admin tables / admin fields where overflow bugs still exist
+
+Final goal:
+I want a clean, premium, functional bot ownership + instance purchase system with no text bugs, no broken actions, and beautiful premium cards.

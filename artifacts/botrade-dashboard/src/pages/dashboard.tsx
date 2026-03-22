@@ -81,7 +81,7 @@ export default function Dashboard() {
       label: `Bot access pending`, sub: r.botName,
     })),
     ...((portfolio ?? []) as any[]).filter((g) => g.pausedCount > 0 && g.totalCapital > 0).map((g: any): AlertItem => ({
-      label: `${g.name} paused`, sub: `${formatCurrency(g.totalCapital)} idle`, href: "/my-bots", cta: "Manage",
+      label: `${g.botName} paused`, sub: `${formatCurrency(g.totalCapital)} idle`, href: "/my-bots", cta: "Manage",
     })),
     ...(deletionRequests ?? []).filter((r: any) => r.status === "Pending").map((): AlertItem => ({
       label: "Deletion request pending", sub: "Under review",
@@ -205,10 +205,12 @@ export default function Dashboard() {
               {portfolioList.map((group, idx) => {
                 const isActive = group.activeCount > 0;
                 const isPaused = !isActive && group.pausedCount > 0;
-                const pnlPos   = group.totalPnl >= 0;
+                const pnl      = group.totalRealizedPnl ?? group.totalPnl ?? 0;
+                const pnlPos   = pnl >= 0;
                 const statusLabel = isActive ? "Live" : isPaused ? "Paused" : "Closed";
+                const displayName = group.botName ?? group.name ?? "—";
                 return (
-                  <motion.div key={group.id} variants={slideRight(0.18 + idx * 0.06)}>
+                  <motion.div key={group.id ?? group.botName} variants={slideRight(0.18 + idx * 0.06)}>
                     <div className={cn(
                       "grid grid-cols-[1fr_100px_110px_80px_24px] gap-4 items-center py-4",
                       "hover:bg-white/[0.025] transition-colors rounded-xl -mx-2 px-2",
@@ -219,14 +221,14 @@ export default function Dashboard() {
                           "w-1 h-5 rounded-full shrink-0",
                           isActive ? "bg-primary shadow-[0_0_6px_rgba(255,122,0,0.6)]" : isPaused ? "bg-yellow-400/50" : "bg-white/15"
                         )} />
-                        <span className="text-sm font-semibold text-white/90 truncate tracking-tight">{group.name}</span>
+                        <span className="text-sm font-semibold text-white/90 truncate tracking-tight">{displayName}</span>
                       </div>
                       <p className="text-[11px] font-mono text-white/55 tabular-nums">
                         {group.totalCapital > 0 ? formatCurrency(group.totalCapital) : <Minus size={10} className="text-white/15" />}
                       </p>
                       <p className={cn("text-[12px] font-mono font-bold tabular-nums", pnlPos ? "text-emerald-400/85" : "text-red-400/80")}>
-                        {group.totalPnl !== 0
-                          ? `${pnlPos ? "+" : ""}${formatCurrency(group.totalPnl)}`
+                        {pnl !== 0
+                          ? `${pnlPos ? "+" : ""}${formatCurrency(pnl)}`
                           : <span className="text-white/15">—</span>
                         }
                       </p>

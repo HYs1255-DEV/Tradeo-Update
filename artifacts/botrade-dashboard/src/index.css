@@ -723,14 +723,35 @@ input[type="number"]::-webkit-outer-spin-button {
 .alloc-bar-segment { border-radius: 999px; transition: width 1.2s cubic-bezier(0.34,1.56,0.64,1); }
 
 /* =====================================================
-   GLOBAL TEXT OVERFLOW DEFENCE
+   GLOBAL OVERFLOW & CURRENCY — COMPREHENSIVE FIX
    ===================================================== */
 
-/* Prevent any flex child from blowing out its container */
+/* 1. Root flex overflow fix: every flex child defaults to min-width 0
+      so it can shrink below its content size. Without this, text
+      containing children blow out their flex row parent. */
+* { box-sizing: border-box; }
 .flex > * { min-width: 0; }
-.flex-1 { min-width: 0; }
+.flex-1,
+.flex-auto { min-width: 0; }
+.grid > * { min-width: 0; }
 
-/* Utility: safe single-line truncation */
+/* 2. All text inside layout containers must respect boundaries */
+.glass-card,
+.stat-card,
+.glass-panel,
+.glass-modal,
+.card-premium {
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* 3. Truncation utility — works correctly with flexbox parents */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
 .truncate-safe {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -738,25 +759,91 @@ input[type="number"]::-webkit-outer-spin-button {
   min-width: 0;
 }
 
-/* All table/list-like structures clamp their text */
-.glass-card p,
-.stat-card p,
-.glass-panel p {
-  overflow-wrap: break-word;
-  word-break: break-word;
+/* 4. Currency / monetary value consistency:
+      All font-mono elements displaying numbers always tabular
+      so digit columns align correctly and don't reflow */
+.font-mono.tabular-nums,
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* 5. Dollar-prefix inputs: standardised left padding.
+      Any input that has a $ symbol absolutely positioned at left-4
+      must have pl-9 (36px) so the text never overlaps the symbol. */
+.input-dark {
+  text-overflow: ellipsis;
 }
 
-/* Ensure all flex row children in glass-cards never overflow horizontally */
-.glass-card .flex { min-width: 0; }
-.glass-card .flex > * { min-width: 0; }
+/* Inputs with $ absolute prefix always get this padding override */
+.amount-input-wrapper input,
+input.amount-prefixed {
+  padding-left: 2.25rem; /* 36px = pl-9 */
+}
 
-/* Prevent sidebar nav items from blowing out at small sizes */
+/* 6. Search inputs: ensure placeholder is always visible */
+input[type="search"]::placeholder,
+input[type="text"]::placeholder,
+input[type="number"]::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 7. Table-like grid rows: cells must never push out of their column */
+.table-row-premium > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* 8. Glass-card inner flex rows: all children get min-w-0 so text
+      inside them can truncate instead of overflowing */
+.glass-card .flex > *,
+.stat-card .flex > *,
+.card-premium .flex > * { min-width: 0; }
+
+/* 9. Panel and sidebar flex items */
+.glass-panel .flex > * { min-width: 0; }
 .sidebar-premium .flex > * { min-width: 0; }
 
-/* line-clamp-2 support (for card descriptions) */
+/* 10. Crypto wallet addresses and long hashes: allow breaking */
+.break-all { word-break: break-all; }
+.break-word { word-break: break-word; overflow-wrap: anywhere; }
+
+/* 11. Line-clamp utilities */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 12. Admin table cells: prevent long strings from expanding columns */
+th, td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* 13. Ensure all card metric values don't clip their $ sign */
+.metric-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.125rem;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

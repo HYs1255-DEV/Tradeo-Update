@@ -82,9 +82,32 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - `/admin/settings` — Platform settings, security config, notification preferences
 - `/admin/finance` — Finance ledger: full audit trail of all platform wallet transactions, filterable by user/direction/type with running balance snapshots
 
+**Design System** (all in `src/index.css`):
+- `.glass-card` — primary section container (glassmorphism), `.glass-modal` (dialogs), `.glass-panel` (side drawers)
+- `.stat-card` — metric card, `.card-premium` — premium hover-lift card
+- `.chip-filter` + `.chip-active` — pill filter toggles
+- `.input-dark` — dark form input with orange focus glow
+- `.btn-pill` — orange gradient primary CTA, `.btn-glass` — ghost secondary, `.btn-danger-premium` — destructive red
+- `.alloc-bar` — allocation bar visualization
+- Global overflow defence: `* { box-sizing: border-box }`, `.flex > * { min-width: 0 }`, line-clamp utilities
+
+**My Bots** (`src/pages/my-bots.tsx`):
+- Premium bot CARDS (not flat rows) — one card per strategy group
+- Card shows: name, pair, risk badge, live status, signal-bar visualization, capital/P&L/win-rate metrics, instance pills, description
+- Expandable instance list per card (Manage toggle)
+- "Buy Instance" modal — fully working with balance validation, min deposit check, instant UI refresh
+- Closed instances only appear in collapsed History section; never pollute active metrics
+- Side drawer for instance detail (overview + activity timeline)
+
+**Marketplace** (`src/pages/marketplace.tsx`):
+- Premium card grid (2-3 columns, not table rows)
+- Owned strategies section with live green pulse indicators
+- "+ Instance" / "Buy Instance" always works — finds best reference instance (active > paused > any)
+- 3-step Request Access modal, Payment modal, New Instance modal
+
 **Key files**:
 - `src/lib/fake-data.ts` — TypeScript type definitions only (no longer used as data source)
-- `src/hooks/use-dashboard-data.ts` — All React Query hooks (user + admin), all backed by real `/api/*` endpoints
+- `src/hooks/use-dashboard-data.ts` — All React Query hooks (user + admin), all backed by real `/api/*` endpoints; `invalidateUserData` refreshes My Bots + Dashboard + Marketplace + balance on any mutation
 - `src/components/sidebar-layout.tsx` — Sidebar navigation (adapts for user vs admin)
 - `src/components/ui/core.tsx` — Shared UI primitives (Card, Badge, Button, Input, etc.)
 
