@@ -6,18 +6,18 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, Button, Input, Label } from "@/components/ui/core";
 import { useAuth } from "@/context/auth-context";
-import { Lock } from "lucide-react";
+import { Lock, Shield, Eye, EyeOff } from "lucide-react";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Full name is required"),
   email: z.string().email("Please enter a valid email address"),
   password: z.string()
-    .min(8, "Password must be at least 8 characters")
+    .min(8, "Passphrase must be at least 8 characters")
     .regex(/[A-Z]/, "Must contain at least one uppercase letter")
     .regex(/[0-9]/, "Must contain at least one number"),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
+  message: "Passphrases don't match",
   path: ["confirmPassword"],
 });
 
@@ -28,6 +28,8 @@ export default function Register() {
   const [, setLocation] = useLocation();
   const [isPending, setIsPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
@@ -48,91 +50,170 @@ export default function Register() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
-      
+      <div className="bg-orb bg-orb-1" />
+      <div className="bg-orb bg-orb-2" />
+
+      <div className="absolute inset-0 pointer-events-none"
+        style={{ background: "radial-gradient(ellipse at 50% 40%, rgba(255,122,0,0.05) 0%, transparent 60%)" }}
+      />
+
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
+        transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
         className="w-full max-w-[420px] relative z-10"
       >
-        <div className="text-center mb-8">
-          <img 
-            src={`${import.meta.env.BASE_URL}images/tradeo-logo.png`} 
-            alt="Tradeo" 
-            className="w-12 h-12 mx-auto mb-6 drop-shadow-[0_0_15px_rgba(255,122,0,0.3)]" 
-          />
-          <h1 className="text-2xl font-display font-bold text-white mb-2">Create account</h1>
-          <p className="text-muted-foreground">Start trading smarter with Tradeo</p>
+        <div className="text-center mb-10">
+          <motion.div
+            initial={{ scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.1, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+            className="w-14 h-14 mx-auto mb-7 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center"
+            style={{ boxShadow: "0 0 30px rgba(255,122,0,0.12), 0 0 60px rgba(255,122,0,0.05)" }}
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}images/tradeo-logo.png`}
+              alt="Tradeo"
+              className="w-7 h-7"
+              onError={(e) => {
+                const el = e.target as HTMLImageElement;
+                el.style.display = "none";
+                el.parentElement!.innerHTML += '<span class="text-primary font-display font-bold text-lg">T</span>';
+              }}
+            />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+          >
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <div className="h-px flex-1 max-w-[60px]" style={{ background: "linear-gradient(90deg, transparent, rgba(255,122,0,0.3))" }} />
+              <span className="text-[10px] font-mono tracking-[0.2em] text-primary/60 uppercase">New Client</span>
+              <div className="h-px flex-1 max-w-[60px]" style={{ background: "linear-gradient(270deg, transparent, rgba(255,122,0,0.3))" }} />
+            </div>
+            <h1 className="text-2xl font-display font-bold text-white tracking-tight mb-2">Open Your Account</h1>
+            <p className="text-sm text-muted-foreground/60 tracking-wide">Join the Tradeo private network</p>
+          </motion.div>
         </div>
 
-        <Card className="p-8">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div>
-              <Label htmlFor="name">Full Name</Label>
-              <Input 
-                id="name" 
-                placeholder="Alex Morgan" 
-                {...register("name")}
-                className={errors.name ? "border-destructive focus-visible:ring-destructive" : ""}
-              />
-              {errors.name && <p className="text-destructive text-sm mt-1.5">{errors.name.message}</p>}
-            </div>
-
-            <div>
-              <Label htmlFor="email">Email</Label>
-              <Input 
-                id="email" 
-                placeholder="alex@tradeo.io" 
-                {...register("email")}
-                className={errors.email ? "border-destructive focus-visible:ring-destructive" : ""}
-              />
-              {errors.email && <p className="text-destructive text-sm mt-1.5">{errors.email.message}</p>}
-            </div>
-
-            <div>
-              <Label htmlFor="password">Password</Label>
-              <Input 
-                id="password" 
-                type="password" 
-                placeholder="••••••••" 
-                {...register("password")}
-                className={errors.password ? "border-destructive focus-visible:ring-destructive" : ""}
-              />
-              {errors.password && <p className="text-destructive text-sm mt-1.5">{errors.password.message}</p>}
-            </div>
-
-            <div>
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <Input 
-                id="confirmPassword" 
-                type="password" 
-                placeholder="••••••••" 
-                {...register("confirmPassword")}
-                className={errors.confirmPassword ? "border-destructive focus-visible:ring-destructive" : ""}
-              />
-              {errors.confirmPassword && <p className="text-destructive text-sm mt-1.5">{errors.confirmPassword.message}</p>}
-            </div>
-
-            {errorMsg && (
-              <div className="p-3 bg-destructive/[0.08] border border-destructive/20 rounded-xl text-xs text-destructive/90 flex items-center gap-2">
-                <Lock size={12} className="shrink-0" />
-                {errorMsg}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+        >
+          <Card className="p-8">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+              <div>
+                <Label htmlFor="name">Full Legal Name</Label>
+                <Input
+                  id="name"
+                  placeholder="Alex Morgan"
+                  {...register("name")}
+                  className={errors.name ? "border-destructive focus-visible:ring-destructive/40" : ""}
+                />
+                {errors.name && <p className="text-destructive/80 text-xs mt-1.5 tracking-wide">{errors.name.message}</p>}
               </div>
-            )}
 
-            <Button type="submit" className="w-full mt-4" disabled={isPending}>
-              {isPending ? "Creating Account..." : "Create Account"}
-            </Button>
-          </form>
-        </Card>
+              <div>
+                <Label htmlFor="email">Client Email</Label>
+                <Input
+                  id="email"
+                  placeholder="you@example.com"
+                  {...register("email")}
+                  className={errors.email ? "border-destructive focus-visible:ring-destructive/40" : ""}
+                />
+                {errors.email && <p className="text-destructive/80 text-xs mt-1.5 tracking-wide">{errors.email.message}</p>}
+              </div>
 
-        <p className="text-center mt-8 text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link href="/login" className="text-primary hover:text-primary/80 font-medium transition-colors">
-            Sign in
-          </Link>
-        </p>
+              <div>
+                <Label htmlFor="password">Passphrase</Label>
+                <div className="relative mt-1.5">
+                  <Input
+                    id="password"
+                    type={showPw ? "text" : "password"}
+                    placeholder="••••••••"
+                    {...register("password")}
+                    className={errors.password ? "border-destructive focus-visible:ring-destructive/40 pr-10" : "pr-10"}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white transition-colors"
+                  >
+                    {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+                {errors.password && <p className="text-destructive/80 text-xs mt-1.5 tracking-wide">{errors.password.message}</p>}
+              </div>
+
+              <div>
+                <Label htmlFor="confirmPassword">Confirm Passphrase</Label>
+                <div className="relative mt-1.5">
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirm ? "text" : "password"}
+                    placeholder="••••••••"
+                    {...register("confirmPassword")}
+                    className={errors.confirmPassword ? "border-destructive focus-visible:ring-destructive/40 pr-10" : "pr-10"}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirm(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white transition-colors"
+                  >
+                    {showConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+                {errors.confirmPassword && <p className="text-destructive/80 text-xs mt-1.5 tracking-wide">{errors.confirmPassword.message}</p>}
+              </div>
+
+              {errorMsg && (
+                <motion.div
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="p-3 bg-destructive/[0.08] border border-destructive/20 rounded-xl text-xs text-destructive/90 flex items-center gap-2"
+                  style={{ boxShadow: "0 0 16px rgba(239,68,68,0.08)" }}
+                >
+                  <Lock size={12} className="shrink-0" />
+                  {errorMsg}
+                </motion.div>
+              )}
+
+              <p className="text-xs text-muted-foreground/50">Min. 8 characters · 1 uppercase · 1 number</p>
+
+              <div className="pt-1">
+                <Button type="submit" className="w-full" disabled={isPending}>
+                  {isPending ? (
+                    <span className="flex items-center gap-2">
+                      <span className="w-3.5 h-3.5 border-2 border-black/40 border-t-black rounded-full animate-spin" />
+                      Creating account…
+                    </span>
+                  ) : "Create Client Account"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.45, duration: 0.5 }}
+          className="mt-8 space-y-3"
+        >
+          <p className="text-center text-xs text-muted-foreground/50 tracking-wide">
+            Already a client?{" "}
+            <Link href="/login" className="text-primary/70 hover:text-primary font-medium transition-colors">
+              Sign in
+            </Link>
+          </p>
+          <div className="flex items-center justify-center gap-2">
+            <Shield size={10} className="text-muted-foreground/30" />
+            <span className="text-[10px] text-muted-foreground/30 font-mono tracking-widest uppercase">Tradeo Private System — Restricted</span>
+          </div>
+        </motion.div>
       </motion.div>
     </div>
   );

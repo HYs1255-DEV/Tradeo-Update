@@ -91,8 +91,9 @@ export default function Contact() {
       className="space-y-8 pb-12 max-w-6xl mx-auto"
     >
       <div>
+        <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Support</p>
         <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">Contact & Bot Access</h1>
-        <p className="text-[10px] text-muted-foreground/40 mt-1 tracking-widest uppercase font-medium">Request access · Manual review</p>
+        <p className="text-sm text-muted-foreground/60 mt-1">Request access to strategies or reach our support team.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

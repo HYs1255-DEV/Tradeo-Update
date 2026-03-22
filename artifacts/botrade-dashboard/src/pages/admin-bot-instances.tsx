@@ -244,9 +244,8 @@ export default function AdminBotInstances() {
         </motion.div>
         <motion.div variants={iv} className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight flex items-center gap-3">
-              <ShieldAlert className="text-primary w-6 h-6" /> Bot Instances
-            </h1>
+            <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Admin Terminal</p>
+            <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">Bot Instances</h1>
             <p className="text-xs text-muted-foreground/50 mt-1">Manage all user bot instances platform-wide</p>
           </div>
           <button onClick={() => refetch()} className="flex items-center gap-2 px-3 py-2 rounded-xl border border-white/[0.07] bg-white/[0.02] text-xs text-muted-foreground hover:text-white hover:border-white/12 transition-all">

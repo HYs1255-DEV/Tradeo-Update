@@ -88,9 +88,8 @@ export default function AdminUsers() {
   return (
     <motion.div variants={cv} initial="hidden" animate="show" className="space-y-8 pb-12 max-w-7xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight flex items-center gap-3">
-          <Users className="text-primary w-7 h-7" /> Users
-        </h1>
+        <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Admin Terminal</p>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">Manage Users</h1>
         <p className="text-muted-foreground mt-1">Manage users, access levels, and account finances.</p>
       </div>
 

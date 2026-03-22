@@ -109,10 +109,9 @@ export default function AdminBotRequests() {
   return (
     <motion.div variants={cv} initial="hidden" animate="show" className="space-y-8 pb-12 max-w-7xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight flex items-center gap-3">
-          <Bot className="text-primary w-7 h-7" /> Bot Requests
-        </h1>
-        <p className="text-muted-foreground mt-1">Review bot access requests and manage payment flows.</p>
+        <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Admin Terminal</p>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">Bot Requests</h1>
+        <p className="text-sm text-muted-foreground/60 mt-1">Review bot access requests and manage payment flows.</p>
       </div>
 
       {/* Stats */}

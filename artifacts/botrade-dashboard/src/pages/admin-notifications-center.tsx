@@ -40,10 +40,9 @@ export default function AdminNotificationsCenter() {
   return (
     <motion.div variants={cv} initial="hidden" animate="show" className="space-y-8 pb-12 max-w-6xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight flex items-center gap-3">
-          <Bell className="text-primary w-7 h-7" /> Notifications Center
-        </h1>
-        <p className="text-muted-foreground mt-1">Send notifications to all users or individual accounts.</p>
+        <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Admin Terminal</p>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">Notifications Center</h1>
+        <p className="text-sm text-muted-foreground/60 mt-1">Send targeted alerts to all users or individual accounts.</p>
       </div>
 
       <motion.div variants={iv}>

@@ -214,9 +214,8 @@ export default function WithdrawalHistory() {
   return (
     <motion.div variants={cv} initial="hidden" animate="show" className="space-y-8 pb-12 max-w-6xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight flex items-center gap-3">
-          <History className="text-primary w-7 h-7" /> Withdrawal History
-        </h1>
+        <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Transaction Ledger</p>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">Withdrawal History</h1>
         <p className="text-muted-foreground mt-1">All your crypto withdrawal requests and their status.</p>
       </div>
 

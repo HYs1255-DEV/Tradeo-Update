@@ -55,10 +55,9 @@ export default function AdminDashboard() {
   return (
     <motion.div variants={cv} initial="hidden" animate="show" className="space-y-8 pb-12 max-w-7xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight flex items-center gap-3">
-          <ShieldAlert className="text-primary w-7 h-7" /> Admin Dashboard
-        </h1>
-        <p className="text-muted-foreground mt-1">Overview of the Tradeo platform. Manage users, requests, and notifications.</p>
+        <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Admin Terminal</p>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">System Overview</h1>
+        <p className="text-sm text-muted-foreground/60 mt-1">Platform management, monitoring, and control.</p>
       </div>
 
       <motion.div variants={iv} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -76,7 +75,7 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <motion.div variants={iv} className="lg:col-span-1">
           <Card className="p-5 h-full">
-            <h2 className="text-sm font-semibold text-white mb-4">Quick Actions</h2>
+            <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase mb-4">Quick Actions</p>
             <div className="space-y-2">
               {quickActions.map(a => (
                 <Link key={a.href} href={a.href}>
@@ -96,7 +95,7 @@ export default function AdminDashboard() {
         <motion.div variants={iv} className="lg:col-span-2 space-y-6">
           <Card className="overflow-hidden">
             <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2"><Clock size={15} className="text-yellow-400" /> Pending Withdrawals</h2>
+              <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase">Pending Withdrawals</p>
               <Link href="/admin/withdrawals"><span className="text-xs text-primary hover:underline cursor-pointer">View all</span></Link>
             </div>
             {recentWithdrawals.length === 0 ? (
@@ -121,7 +120,7 @@ export default function AdminDashboard() {
 
           <Card className="overflow-hidden">
             <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2"><Bot size={15} className="text-primary" /> Pending Bot Requests</h2>
+              <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase">Pending Bot Requests</p>
               <Link href="/admin/bot-requests"><span className="text-xs text-primary hover:underline cursor-pointer">View all</span></Link>
             </div>
             {recentBotRequests.length === 0 ? (
@@ -148,9 +147,7 @@ export default function AdminDashboard() {
         <motion.div variants={iv}>
           <Card className="p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                <Wallet size={15} className="text-primary" /> Platform Wallet Totals
-              </h2>
+              <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase">Platform Wallet Totals</p>
               <Link href="/admin/finance"><span className="text-xs text-primary hover:underline cursor-pointer">View ledger →</span></Link>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -182,7 +179,7 @@ export default function AdminDashboard() {
 
       <motion.div variants={iv}>
         <Card className="p-5">
-          <h2 className="text-sm font-semibold text-white mb-3">Platform Summary</h2>
+          <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase mb-3">Platform Summary</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
             <div className="p-3 rounded-lg bg-white/[0.03] border border-white/5">
               <p className="text-muted-foreground text-xs mb-1">Total Withdrawal Volume</p>

@@ -351,8 +351,9 @@ export default function Settings() {
   return (
     <motion.div variants={containerVariants} initial="hidden" animate="show" className="max-w-4xl mx-auto space-y-8 pb-12">
       <div>
+        <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Account Configuration</p>
         <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">Settings</h1>
-        <p className="text-muted-foreground mt-1">Manage your account and security preferences.</p>
+        <p className="text-sm text-muted-foreground/60 mt-1">Manage your profile, security, and account preferences.</p>
       </div>
 
       {/* Profile */}
