@@ -68,6 +68,12 @@ function getMarketConditionLabel(): string {
   return "Ranging";
 }
 
+function forceEntry(bot: Bot, price: number): void {
+  bot.position = Math.random() > 0.5 ? "long" : "short";
+  bot.entryPrice = price;
+  bot.lastAction = `Auto entry ${bot.position} at $${price.toFixed(0)}`;
+}
+
 export function updateBots(price: number, prevPrice: number): void {
   const priceChange = (price - prevPrice) / prevPrice;
   const conditionLabel = getMarketConditionLabel();
@@ -85,6 +91,10 @@ export function updateBots(price: number, prevPrice: number): void {
       case "blackwave":  updateBlackWave(bot, price, priceChange); break;
     }
 
+    if (!bot.position) {
+      forceEntry(bot, price);
+    }
+
     if (bot.position && bot.entryPrice !== null) {
       const mult = bot.position === "long" ? 1 : -1;
       bot.unrealizedPnl = bot.capital * ((price - bot.entryPrice) / bot.entryPrice) * mult;
@@ -94,31 +104,35 @@ export function updateBots(price: number, prevPrice: number): void {
   }
 }
 
+function closePosition(bot: Bot, price: number, label: string): void {
+  if (!bot.position || bot.entryPrice === null) return;
+  const pctMove = (price - bot.entryPrice) / bot.entryPrice;
+  const dir = bot.position === "long" ? 1 : -1;
+  const realized = bot.capital * pctMove * dir;
+  bot.pnl += realized;
+  bot.trades++;
+  bot.lastAction = `${label} P&L: ${realized >= 0 ? "+" : ""}$${realized.toFixed(2)}`;
+  bot.position = null;
+  bot.entryPrice = null;
+}
+
 function updateTitanFlow(bot: Bot, price: number, change: number): void {
   const { trend, mode } = state;
   const trendStrength = Math.abs(trend);
   const isTrending = mode === "bull" || mode === "bear";
 
   if (!bot.position) {
-    const entryProb = isTrending ? 0.20 + trendStrength * 0.3 : 0.05;
-    if (Math.abs(change) > 0.001 && Math.random() < entryProb) {
-      bot.position = trend > 0 ? "long" : "short";
-      bot.entryPrice = price;
-      bot.lastAction = `Trend entry ${bot.position} at $${price.toFixed(0)} (strength: ${(trendStrength * 100).toFixed(0)}%)`;
-    }
+    bot.position = trend > 0 ? "long" : (trend < 0 ? "short" : (Math.random() > 0.5 ? "long" : "short"));
+    bot.entryPrice = price;
+    bot.lastAction = `Trend entry ${bot.position} at $${price.toFixed(0)} (strength: ${(trendStrength * 100).toFixed(0)}%)`;
   } else {
     const pctMove = bot.entryPrice ? (price - bot.entryPrice) / bot.entryPrice : 0;
     const dir = bot.position === "long" ? 1 : -1;
     const profit = pctMove * dir;
     const target = isTrending ? 0.008 + trendStrength * 0.01 : 0.004;
     const stop = -0.005;
-    if (profit > target || profit < stop || (!isTrending && Math.random() < 0.06)) {
-      const realized = bot.capital * profit;
-      bot.pnl += realized;
-      bot.trades++;
-      bot.lastAction = `Closed ${bot.position} P&L: ${realized >= 0 ? "+" : ""}$${realized.toFixed(2)}`;
-      bot.position = null;
-      bot.entryPrice = null;
+    if (profit > target || profit < stop || (!isTrending && Math.random() < 0.03)) {
+      closePosition(bot, price, `Trend closed ${bot.position}`);
     }
   }
 }
@@ -126,24 +140,18 @@ function updateTitanFlow(bot: Bot, price: number, change: number): void {
 function updateNovaGrid(bot: Bot, price: number, _change: number): void {
   const { mode, volatility } = state;
   const isRanging = mode === "range" || (volatility < 0.4 && mode !== "chaos");
-  const entryProb = isRanging ? 0.10 + (0.4 - Math.min(volatility, 0.4)) * 0.15 : 0.03;
   const gridSpacing = 0.002 + volatility * 0.003;
 
-  if (!bot.position && Math.random() < entryProb) {
+  if (!bot.position) {
     bot.position = Math.random() > 0.5 ? "long" : "short";
     bot.entryPrice = price;
     bot.lastAction = `Grid level ${bot.position} at $${price.toFixed(0)} (spacing: ${(gridSpacing * 100).toFixed(2)}%)`;
-  } else if (bot.position && bot.entryPrice !== null) {
+  } else if (bot.entryPrice !== null) {
     const pctMove = (price - bot.entryPrice) / bot.entryPrice;
     const dir = bot.position === "long" ? 1 : -1;
     const profit = pctMove * dir;
-    if (Math.abs(profit) > gridSpacing || (!isRanging && Math.random() < 0.06)) {
-      const realized = bot.capital * profit;
-      bot.pnl += realized;
-      bot.trades++;
-      bot.lastAction = `Grid closed P&L: ${realized >= 0 ? "+" : ""}$${realized.toFixed(2)}`;
-      bot.position = null;
-      bot.entryPrice = null;
+    if (Math.abs(profit) > gridSpacing || (!isRanging && Math.random() < 0.03)) {
+      closePosition(bot, price, "Grid closed");
     }
   }
 }
@@ -151,26 +159,18 @@ function updateNovaGrid(bot: Bot, price: number, _change: number): void {
 function updateVoltaEdge(bot: Bot, price: number, change: number): void {
   const { volatility, mode } = state;
   const isMomentum = Math.abs(change) > 0.002 || mode === "bull" || mode === "bear";
-  const breakoutThreshold = 0.003 - volatility * 0.001;
 
   if (!bot.position) {
-    if (Math.abs(change) > breakoutThreshold && Math.random() < (isMomentum ? 0.22 : 0.08)) {
-      bot.position = change > 0 ? "long" : "short";
-      bot.entryPrice = price;
-      bot.lastAction = `Breakout ${bot.position} at $${price.toFixed(0)} (impulse: ${(Math.abs(change) * 100).toFixed(2)}%)`;
-    }
+    bot.position = change > 0 ? "long" : "short";
+    bot.entryPrice = price;
+    bot.lastAction = `Breakout ${bot.position} at $${price.toFixed(0)} (impulse: ${(Math.abs(change) * 100).toFixed(2)}%)`;
   } else {
     const pctMove = bot.entryPrice ? (price - bot.entryPrice) / bot.entryPrice : 0;
     const dir = bot.position === "long" ? 1 : -1;
     const profit = pctMove * dir;
     const target = 0.006 + volatility * 0.004;
-    if (profit > target || profit < -0.004 || Math.random() < 0.04) {
-      const realized = bot.capital * profit;
-      bot.pnl += realized;
-      bot.trades++;
-      bot.lastAction = `Momentum exit P&L: ${realized >= 0 ? "+" : ""}$${realized.toFixed(2)}`;
-      bot.position = null;
-      bot.entryPrice = null;
+    if (profit > target || profit < -0.004 || Math.random() < 0.02) {
+      closePosition(bot, price, "Momentum exit");
     }
   }
 }
@@ -180,24 +180,15 @@ function updateApexSniper(bot: Bot, price: number, change: number): void {
   const isHighVol = volatility > 0.3;
 
   if (!bot.position) {
-    const threshold = isHighVol ? 0.002 : 0.004;
-    const entryProb = isHighVol ? 0.30 : 0.15;
-    if (Math.abs(change) > threshold && Math.random() < entryProb) {
-      bot.position = change > 0 ? "long" : "short";
-      bot.entryPrice = price;
-      bot.lastAction = `Sniper entry ${bot.position} at $${price.toFixed(0)}`;
-    }
+    bot.position = change > 0 ? "long" : "short";
+    bot.entryPrice = price;
+    bot.lastAction = `Sniper entry ${bot.position} at $${price.toFixed(0)}`;
   } else {
     const pctMove = bot.entryPrice ? (price - bot.entryPrice) / bot.entryPrice : 0;
     const dir = bot.position === "long" ? 1 : -1;
     const profit = pctMove * dir;
-    if (profit > 0.003 || profit < -0.002 || Math.random() < 0.08) {
-      const realized = bot.capital * profit;
-      bot.pnl += realized;
-      bot.trades++;
-      bot.lastAction = `Scalp exit P&L: ${realized >= 0 ? "+" : ""}$${realized.toFixed(2)}`;
-      bot.position = null;
-      bot.entryPrice = null;
+    if (profit > 0.003 || profit < -0.002 || Math.random() < 0.04) {
+      closePosition(bot, price, "Scalp exit");
     }
   }
 }
@@ -208,27 +199,19 @@ function updateOrbitReversal(bot: Bot, price: number, _change: number): void {
     ? history.slice(-20).reduce((s, h) => s + h.price, 0) / 20
     : price;
   const deviation = (price - ma) / ma;
-  const isOverextended = Math.abs(deviation) > 0.005 + volatility * 0.005;
 
   if (!bot.position) {
-    if (isOverextended && Math.random() < 0.18) {
-      bot.position = deviation > 0 ? "short" : "long";
-      bot.entryPrice = price;
-      bot.lastAction = `Reversion ${bot.position} at $${price.toFixed(0)} (dev: ${(deviation * 100).toFixed(2)}%)`;
-    }
+    bot.position = deviation > 0 ? "short" : "long";
+    bot.entryPrice = price;
+    bot.lastAction = `Reversion ${bot.position} at $${price.toFixed(0)} (dev: ${(deviation * 100).toFixed(2)}%)`;
   } else {
     const pctMove = bot.entryPrice ? (price - bot.entryPrice) / bot.entryPrice : 0;
     const dir = bot.position === "long" ? 1 : -1;
     const profit = pctMove * dir;
     const newDeviation = (price - ma) / ma;
     const isReverted = Math.abs(newDeviation) < 0.002;
-    if (profit > 0.005 || profit < -0.004 || isReverted || Math.random() < 0.03) {
-      const realized = bot.capital * profit;
-      bot.pnl += realized;
-      bot.trades++;
-      bot.lastAction = `Reversion exit P&L: ${realized >= 0 ? "+" : ""}$${realized.toFixed(2)}`;
-      bot.position = null;
-      bot.entryPrice = null;
+    if (profit > 0.005 || profit < -0.004 || isReverted || Math.random() < 0.02) {
+      closePosition(bot, price, "Reversion exit");
     }
   }
 }
@@ -239,27 +222,18 @@ function updateBlackWave(bot: Bot, price: number, change: number): void {
   const isHighVol = volatility > 0.5 || mode === "chaos";
 
   if (!bot.position) {
-    const entryProb = isEventDriven ? 0.35 : (isHighVol ? 0.20 : 0.05);
-    const threshold = isEventDriven ? 0.001 : 0.003;
-    if (Math.abs(change) > threshold && Math.random() < entryProb) {
-      bot.position = change > 0 ? "long" : "short";
-      bot.entryPrice = price;
-      const label = isEventDriven ? `Event-driven ${bot.position}` : `Regime ${bot.position}`;
-      bot.lastAction = `${label} at $${price.toFixed(0)}`;
-    }
+    bot.position = change > 0 ? "long" : "short";
+    bot.entryPrice = price;
+    const label = isEventDriven ? `Event-driven ${bot.position}` : `Regime ${bot.position}`;
+    bot.lastAction = `${label} at $${price.toFixed(0)}`;
   } else {
     const pctMove = bot.entryPrice ? (price - bot.entryPrice) / bot.entryPrice : 0;
     const dir = bot.position === "long" ? 1 : -1;
     const profit = pctMove * dir;
     const target = isEventDriven ? 0.010 : 0.006;
     const stop = isEventDriven ? -0.008 : -0.005;
-    if (profit > target || profit < stop || Math.random() < 0.04) {
-      const realized = bot.capital * profit;
-      bot.pnl += realized;
-      bot.trades++;
-      bot.lastAction = `Closed ${bot.position} P&L: ${realized >= 0 ? "+" : ""}$${realized.toFixed(2)}`;
-      bot.position = null;
-      bot.entryPrice = null;
+    if (profit > target || profit < stop || Math.random() < 0.02) {
+      closePosition(bot, price, `Closed ${bot.position}`);
     }
   }
 }

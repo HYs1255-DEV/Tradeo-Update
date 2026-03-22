@@ -312,8 +312,8 @@ const EVENT_ICONS: Record<string, ReactElement> = {
   default: <Clock size={11} className="text-white/30" />,
 };
 
-function InstancePanel({ instance, botName, availableBalance, onClose }: {
-  instance: any; botName: string; availableBalance: number; onClose: () => void;
+function InstancePanel({ instance, botName, availableBalance, onClose, liveBots }: {
+  instance: any; botName: string; availableBalance: number; onClose: () => void; liveBots: LiveBot[];
 }) {
   const [tab, setTab] = useState<"overview" | "events">("overview");
   const [inner, setInner] = useState<"addFunds" | "close" | null>(null);
@@ -336,7 +336,11 @@ function InstancePanel({ instance, botName, availableBalance, onClose }: {
   }, [portfolio, instance.instanceId, instance.status]);
 
   const realizedPnl = instance.realizedPnl ?? instance.profit ?? 0;
-  const unrealizedPnl = instance.unrealizedPnl ?? 0;
+  const engineId = BOT_NAME_TO_ENGINE_ID[botName];
+  const liveBot = engineId ? liveBots.find(b => b.id === engineId) : null;
+  const unrealizedPnl = (liveBot && liveStatus === "Active")
+    ? (instance.capital ?? 0) * liveBot.pnlRate
+    : (instance.unrealizedPnl ?? 0);
   const isActive = liveStatus === "Active";
   const isClosed = liveStatus === "Closed";
   const isLocked = liveStatus === "Locked";
@@ -406,10 +410,10 @@ function InstancePanel({ instance, botName, availableBalance, onClose }: {
                   {realizedPnl >= 0 ? "+" : ""}{formatCurrency(realizedPnl)}
                 </p>
               </div>
-              {unrealizedPnl !== 0 && (
+              {isActive && (
                 <div className="text-right shrink-0">
                   <RL>Unrealized</RL>
-                  <p className={cn("text-sm font-mono font-bold mt-1.5 tabular-nums",
+                  <p className={cn("text-sm font-mono font-bold mt-1.5 tabular-nums transition-colors duration-300",
                     unrealizedPnl >= 0 ? "text-emerald-400/60" : "text-red-400/60")}>
                     {unrealizedPnl >= 0 ? "+" : ""}{formatCurrency(unrealizedPnl)}
                   </p>
@@ -721,8 +725,9 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance, liveBots 
                     <RL>Active Instances</RL>
                   </div>
                   {liveInstances.map((inst, i) => {
-                    const pnl = inst.realizedPnl ?? inst.profit ?? 0;
                     const isActive = inst.status === "Active";
+                    const instLivePnl = (liveBot && isActive) ? (inst.capital ?? 0) * liveBot.pnlRate : 0;
+                    const pnl = isActive ? instLivePnl : (inst.realizedPnl ?? inst.profit ?? 0);
                     const botName = group.name ?? group.botName;
                     return (
                       <div key={inst.instanceId}>
@@ -1022,6 +1027,7 @@ export default function MyBots() {
             botName={selectedInstance.botName}
             availableBalance={availableBalance}
             onClose={() => setSelectedInstance(null)}
+            liveBots={market.bots}
           />
         )}
       </AnimatePresence>
