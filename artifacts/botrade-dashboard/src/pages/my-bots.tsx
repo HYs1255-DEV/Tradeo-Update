@@ -596,7 +596,7 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
 
   return (
     <>
-      <motion.div layout className="card-premium card-sweep relative rounded-2xl overflow-hidden" style={glowStyle}>
+      <div className="card-premium card-sweep relative rounded-2xl overflow-hidden" style={glowStyle}>
 
         {/* Top accent line */}
         <div className="absolute top-0 left-0 right-0 h-px pointer-events-none" style={{
@@ -851,7 +851,7 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
             </button>
           )}
         </div>
-      </motion.div>
+      </div>
 
       <AnimatePresence>
         {buyModal && (
