@@ -26,9 +26,10 @@ const RISK_BG: Record<string, string>    = { Low: "bg-emerald-400/[0.09]", Mediu
 const RISK_BR: Record<string, string>    = { Low: "border-emerald-400/20", Medium: "border-yellow-400/20", High: "border-red-400/20" };
 
 /* deterministic signal bars based on bot name seed */
-function signalBars(seed: string, n = 14): number[] {
+function signalBars(seed: string | null | undefined, n = 14): number[] {
+  const s = seed ?? "";
   let h = 0;
-  for (const c of seed) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
+  for (const c of s) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
   return Array.from({ length: n }, (_, i) => 20 + (Math.abs((h >> i) & 0x7f) / 127) * 80);
 }
 
@@ -560,7 +561,7 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
     (STATUS_PRIO[b.status] ?? 0) - (STATUS_PRIO[a.status] ?? 0)
   )[0];
 
-  const bars = useMemo(() => signalBars(group.botName, 16), [group.botName]);
+  const bars = useMemo(() => signalBars(group.botName ?? group.name, 16), [group.botName, group.name]);
   const pnlPositive = totalRealizedPnl >= 0;
 
   // Card glow class
@@ -781,14 +782,7 @@ export default function MyBots() {
 
   const availableBalance = stats?.availableBalance ?? 0;
 
-  if (portLoading) return (
-    <div className="animate-pulse space-y-5 pb-12">
-      <div className="glass-card h-14" />
-      <div className="grid grid-cols-3 gap-3">{[0,1,2].map(i => <div key={i} className="stat-card h-20" />)}</div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">{[0,1,2,3].map(i => <div key={i} className="card-premium h-72 rounded-2xl" />)}</div>
-    </div>
-  );
-
+  // ALL hooks must be called before any early return — Rules of Hooks
   const groups: any[] = portfolio ?? [];
 
   // Join with available-bots for extra info
@@ -808,6 +802,15 @@ export default function MyBots() {
   // Separate live groups (with at least one non-closed instance) from fully-closed groups
   const liveGroups = groups.filter(g => (g.instances ?? []).some((i: any) => i.status !== "Closed"));
   const closedGroups = groups.filter(g => (g.instances ?? []).every((i: any) => i.status === "Closed"));
+
+  // Early return AFTER all hooks
+  if (portLoading) return (
+    <div className="animate-pulse space-y-5 pb-12">
+      <div className="glass-card h-14" />
+      <div className="grid grid-cols-3 gap-3">{[0,1,2].map(i => <div key={i} className="stat-card h-20" />)}</div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">{[0,1,2,3].map(i => <div key={i} className="card-premium h-72 rounded-2xl" />)}</div>
+    </div>
+  );
 
   return (
     <motion.div initial="hidden" animate="show"
@@ -855,7 +858,7 @@ export default function MyBots() {
         <motion.div variants={rise(0.08)}>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {liveGroups.map((group, i) => (
-              <motion.div key={group.botName} variants={rise(0.1 + i * 0.06)}>
+              <motion.div key={group.id ?? group.botName ?? i} variants={rise(0.1 + i * 0.06)}>
                 <BotCard
                   group={group}
                   botInfo={botInfoMap[group.botName]}
@@ -889,7 +892,7 @@ export default function MyBots() {
                   {closedGroups.map((group, i) => {
                     const closedPnl = (group.instances ?? []).reduce((s: number, inst: any) => s + (inst.realizedPnl ?? inst.profit ?? 0), 0);
                     return (
-                      <div key={group.botName}>
+                      <div key={group.id ?? group.botName ?? i}>
                         <div className="flex items-center justify-between px-5 py-4 opacity-50">
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-8 h-8 rounded-xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-center shrink-0">
