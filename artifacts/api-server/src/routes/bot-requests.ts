@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, botRequestsTable, notificationsTable, botsTable, userProfilesTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
+import { lockFunds } from "../lib/wallet";
 
 const botRequestsRouter = Router();
 
@@ -54,8 +55,25 @@ botRequestsRouter.post("/", requireAuth, async (req, res) => {
 
     // Check for duplicate pending request
     const existing = await db.select().from(botRequestsTable).where(eq(botRequestsTable.userId, user.id));
-    const dupPending = existing.find(r => r.botName === botName && r.requestType === requestType && r.status === "Pending");
+    const dupPending = existing.find(r => r.botName === botName && r.requestType === requestType && (r.status === "Pending" || r.status === "AwaitingPayment"));
     if (dupPending) return res.status(409).json({ error: "A pending request already exists for this bot." });
+
+    const parsedCapital = capitalAmount ? parseFloat(capitalAmount) : 0;
+
+    if (parsedCapital > 0) {
+      try {
+        await lockFunds({
+          userId: user.id,
+          amount: parsedCapital,
+          type: "instance_allocation_locked",
+          refType: "bot_request",
+          refId: botName,
+          description: `$${parsedCapital.toLocaleString()} locked for ${botName} request — pending admin review`,
+        });
+      } catch (err: any) {
+        return res.status(400).json({ error: err.message || "Insufficient balance to lock funds for this request." });
+      }
+    }
 
     const result = await db.insert(botRequestsTable).values({
       userId: user.id,
@@ -68,8 +86,8 @@ botRequestsRouter.post("/", requireAuth, async (req, res) => {
     await db.insert(notificationsTable).values({
       userId: user.id,
       message: requestType === "instance"
-        ? `New instance request submitted for ${botName}${capitalAmount ? ` ($${parseFloat(capitalAmount).toLocaleString()} capital)` : ""}. Pending admin review.`
-        : `Bot access request submitted: ${botName} is under review by our team.`,
+        ? `New instance request submitted for ${botName}${parsedCapital > 0 ? ` ($${parsedCapital.toLocaleString()} capital locked)` : ""}. Pending admin review.`
+        : `Bot access request submitted: ${botName} is under review by our team.${parsedCapital > 0 ? ` $${parsedCapital.toLocaleString()} has been locked from your balance.` : ""}`,
       type: "info",
       read: false,
     });

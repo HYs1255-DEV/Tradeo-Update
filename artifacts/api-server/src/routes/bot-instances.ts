@@ -5,6 +5,7 @@ import { requireAuth } from "../middleware/auth";
 import { simulateInstance, buildChartData } from "../lib/bot-simulation";
 import { refreshActiveInstance } from "../lib/financial-summary";
 import { creditAvailable, consumeLocked } from "../lib/wallet";
+import { getPnlRateForBot } from "../engine/botEngine.js";
 
 const botInstancesRouter = Router();
 
@@ -319,36 +320,18 @@ botInstancesRouter.delete("/:id", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Instance is already closed" });
     }
 
-    // Run simulation one last time to get the most up-to-date P&L before closing
-    if (inst.status === "Active") {
-      await refreshActiveInstance(inst);
-      const refreshed = await db.select().from(botInstancesTable).where(eq(botInstancesTable.id, instId));
-      if (refreshed[0]) inst = refreshed[0];
-    }
-
     const realizedPnl = parseFloat(String(inst.realizedPnl));
-    const unrealizedPnl = parseFloat(String(inst.unrealizedPnl));
 
-    // returnValue = current market value (invested capital + all P&L)
-    const returnValue = parseFloat(String(inst.currentValue));
+    const investedAmountVal = parseFloat(String(inst.investedAmount));
+    const livePnlRate = getPnlRateForBot(inst.botName);
+    const liveUnrealizedPnl = inst.status === "Active"
+      ? parseFloat((investedAmountVal * livePnlRate).toFixed(2))
+      : parseFloat(String(inst.unrealizedPnl));
 
-    // Settle: merge unrealized into realized so the closed instance has a
-    // single consistent realizedPnl figure and unrealizedPnl = 0
-    const finalRealizedPnl = parseFloat((realizedPnl + unrealizedPnl).toFixed(2));
+    const returnValue = parseFloat((investedAmountVal + realizedPnl + liveUnrealizedPnl).toFixed(2));
 
-    const investedAmount = parseFloat(String(inst.investedAmount));
+    const finalRealizedPnl = parseFloat((realizedPnl + liveUnrealizedPnl).toFixed(2));
 
-    // Step 1: release the locked allocation (removes it from lockedBalance)
-    await consumeLocked({
-      userId,
-      amount: investedAmount,
-      type: "instance_allocation_released",
-      refType: "bot_instance",
-      refId: String(instId),
-      description: `${inst.botName} #${inst.instanceNumber} — locked capital released`,
-    });
-
-    // Step 2: credit the current market value to available balance
     const { available: newBalance } = await creditAvailable({
       userId,
       amount: returnValue,

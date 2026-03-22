@@ -71,6 +71,17 @@ function getMarketConditionLabel(): string {
   return "Ranging";
 }
 
+const BOT_NAME_TO_ID: Record<string, string> = {};
+for (const def of BOT_DEFS) BOT_NAME_TO_ID[def.name] = def.id;
+
+export function getPnlRateForBot(botName: string): number {
+  const botId = BOT_NAME_TO_ID[botName];
+  if (!botId) return 0;
+  const bot = bots.find(b => b.id === botId);
+  if (!bot || bot.capital <= 0) return 0;
+  return bot.unrealizedPnl / bot.capital;
+}
+
 export function updateBots(price: number, _prevPrice: number): void {
   const conditionLabel = getMarketConditionLabel();
 

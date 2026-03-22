@@ -326,6 +326,14 @@ adminRouter.patch("/bot-requests/:id", async (req, res) => {
     const { status, adminNote } = req.body;
     const assignedDate = status === "Approved" ? new Date().toISOString().split("T")[0] : null;
 
+    const beforeRows = await db.select().from(botRequestsTable).where(eq(botRequestsTable.id, id));
+    if (!beforeRows[0]) return res.status(404).json({ error: "Bot request not found" });
+    const previousStatus = beforeRows[0].status;
+
+    if ((status === "Approved" || status === "Rejected") && previousStatus !== "Pending" && previousStatus !== "AwaitingPayment") {
+      return res.json({ success: true });
+    }
+
     await db.update(botRequestsTable).set({
       status, adminNote: adminNote ?? null,
       assignedDate: assignedDate ?? undefined, updatedAt: new Date(),
@@ -334,6 +342,7 @@ adminRouter.patch("/bot-requests/:id", async (req, res) => {
     const rows = await db.select().from(botRequestsTable).where(eq(botRequestsTable.id, id));
     if (rows[0]) {
       const br = rows[0];
+
       const users = await db.select().from(usersTable).where(eq(usersTable.id, br.userId));
       const u = users[0];
       if (u) {
@@ -346,6 +355,20 @@ adminRouter.patch("/bot-requests/:id", async (req, res) => {
         if (status === "Approved") {
           const bots = await db.select().from(botsTable).where(eq(botsTable.name, br.botName));
           const bot = bots[0];
+
+          const capitalAmount = br.capitalAmount ? parseFloat(String(br.capitalAmount)) : 0;
+
+          if (capitalAmount > 0) {
+            await consumeLocked({
+              userId: u.id,
+              amount: capitalAmount,
+              type: "access_payment_confirmed",
+              refType: "bot_request",
+              refId: String(br.id),
+              description: `$${capitalAmount.toLocaleString()} consumed for ${br.botName} — request approved`,
+              adminId: admin.id,
+            });
+          }
 
           if (bot) {
             const existingInstances = await db.select().from(botInstancesTable)
@@ -361,7 +384,6 @@ adminRouter.patch("/bot-requests/:id", async (req, res) => {
               instanceNumber = 1;
             }
 
-            const capitalAmount = br.capitalAmount ? parseFloat(String(br.capitalAmount)) : 0;
             const today = new Date().toISOString().split("T")[0];
             const now = new Date();
 
@@ -394,7 +416,20 @@ adminRouter.patch("/bot-requests/:id", async (req, res) => {
         }
 
         if (status === "Rejected") {
-          await notifyUser(u.id, `Your bot access request for ${br.botName} has been rejected.${adminNote ? " " + adminNote : ""}`, "error");
+          const capitalAmount = br.capitalAmount ? parseFloat(String(br.capitalAmount)) : 0;
+          if (capitalAmount > 0) {
+            await unlockFunds({
+              userId: u.id,
+              amount: capitalAmount,
+              type: "access_payment_rejected",
+              refType: "bot_request",
+              refId: String(br.id),
+              description: `$${capitalAmount.toLocaleString()} unlocked — ${br.botName} request rejected`,
+              adminId: admin.id,
+            });
+          }
+
+          await notifyUser(u.id, `Your bot access request for ${br.botName} has been rejected.${adminNote ? " " + adminNote : ""} ${capitalAmount > 0 ? `$${capitalAmount.toLocaleString()} has been returned to your available balance.` : ""}`, "error");
           await logActivity(admin.id, admin.email, "Bot Request Rejected", u.displayName, String(u.id), "Rejected", `${br.botName} (${br.requestType})`);
         }
       }
