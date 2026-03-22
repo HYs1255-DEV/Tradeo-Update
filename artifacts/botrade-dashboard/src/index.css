@@ -663,8 +663,20 @@ input[type="number"]::-webkit-outer-spin-button {
   border: 1px solid rgba(255,255,255,0.08);
   border-radius: 12px; color: white;
   transition: all 0.3s cubic-bezier(0.23,1,0.32,1);
-  padding: 10px 14px; font-size: 13px;
+  /* Use individual padding props so Tailwind pl-* can win via two-class specificity */
+  padding-top: 10px; padding-right: 14px; padding-bottom: 10px; padding-left: 14px;
+  font-size: 13px;
+  text-overflow: ellipsis;
 }
+/* Two-class specificity overrides so Tailwind pl-* work on .input-dark */
+.input-dark.pl-6  { padding-left: 1.5rem; }
+.input-dark.pl-7  { padding-left: 1.75rem; }
+.input-dark.pl-8  { padding-left: 2rem; }
+.input-dark.pl-9  { padding-left: 2.25rem; }
+.input-dark.pl-10 { padding-left: 2.5rem; }
+.input-dark.pl-11 { padding-left: 2.75rem; }
+.input-dark.pl-12 { padding-left: 3rem; }
+
 .input-dark::placeholder { color: rgba(255,255,255,0.25); font-family: monospace; }
 .input-dark:focus {
   outline: none; border-color: rgba(255,122,0,0.48);
@@ -672,6 +684,17 @@ input[type="number"]::-webkit-outer-spin-button {
   box-shadow: 0 0 0 3px rgba(255,122,0,0.07), 0 0 20px rgba(255,122,0,0.06), inset 0 0 0 1px rgba(255,122,0,0.08);
 }
 .input-dark:hover:not(:focus) { border-color: rgba(255,255,255,0.12); background: rgba(255,255,255,0.045); }
+
+/* Remove native number-input spinner buttons — they show as ugly artefacts in dark UI */
+.input-dark[type="number"]::-webkit-outer-spin-button,
+.input-dark[type="number"]::-webkit-inner-spin-button,
+input[type="number"].input-dark::-webkit-outer-spin-button,
+input[type="number"].input-dark::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.input-dark[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+/* Also globally suppress spinners on any number input in the app */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 /* =====================================================
    BTN PILL — ROUNDED PRIMARY CTA
@@ -765,23 +788,9 @@ input[type="number"]::-webkit-outer-spin-button {
 .font-mono.tabular-nums,
 .tabular-nums { font-variant-numeric: tabular-nums; }
 
-/* 5. Dollar-prefix inputs: standardised left padding.
-      Any input that has a $ symbol absolutely positioned at left-4
-      must have pl-9 (36px) so the text never overlaps the symbol. */
-.input-dark {
-  text-overflow: ellipsis;
-}
-
-/* Inputs with $ absolute prefix always get this padding override */
-.amount-input-wrapper input,
-input.amount-prefixed {
-  padding-left: 2.25rem; /* 36px = pl-9 */
-}
-
-/* 6. Search inputs: ensure placeholder is always visible */
-input[type="search"]::placeholder,
-input[type="text"]::placeholder,
-input[type="number"]::placeholder {
+/* 5. Placeholder text: always clipped cleanly, never wraps */
+input::placeholder,
+textarea::placeholder {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
