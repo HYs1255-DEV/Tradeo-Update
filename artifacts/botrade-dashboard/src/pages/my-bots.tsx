@@ -536,8 +536,18 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
   const [expanded, setExpanded] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [buyModal, setBuyModal] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const { toast } = useToast();
   const pauseResume = usePauseResumeInstance();
+
+  const handleCardToggle = (inst: any) => {
+    if (togglingId) return;
+    setTogglingId(inst.instanceId);
+    pauseResume.mutate({ id: inst.instanceId }, {
+      onSettled: () => setTogglingId(null),
+      onError: () => toast({ title: "Failed to update", description: "Could not change instance status.", variant: "destructive" }),
+    });
+  };
 
   const instances: any[] = group.instances ?? [];
 
@@ -729,6 +739,24 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
                             pnl >= 0 ? "text-emerald-400" : "text-red-400")}>
                             {pnl >= 0 ? "+" : ""}{formatCurrency(pnl)}
                           </span>
+                          {inst.status !== "Locked" && (
+                            <button
+                              onClick={() => handleCardToggle(inst)}
+                              disabled={!!togglingId}
+                              title={isActive ? "Pause" : "Resume"}
+                              className={cn(
+                                "w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-all",
+                                isActive
+                                  ? "border-yellow-500/25 text-yellow-400/70 hover:bg-yellow-500/[0.08] hover:border-yellow-500/40"
+                                  : "border-emerald-500/25 text-emerald-400/70 hover:bg-emerald-500/[0.08] hover:border-emerald-500/40",
+                                togglingId === inst.instanceId && "opacity-60"
+                              )}
+                            >
+                              {togglingId === inst.instanceId
+                                ? <Loader2 size={9} className="animate-spin" />
+                                : isActive ? <Pause size={9} /> : <Play size={9} />}
+                            </button>
+                          )}
                           <button onClick={() => onSelectInstance({ instance: inst, botName })}
                             className="text-[9px] font-mono text-white/20 hover:text-primary transition-colors px-2 py-1 rounded-lg hover:bg-primary/[0.07] shrink-0">
                             Open →
