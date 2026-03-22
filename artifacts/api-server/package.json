@@ -16,7 +16,8 @@
     "cors": "^2",
     "drizzle-orm": "catalog:",
     "express": "^5",
-    "nodemailer": "^8.0.2"
+    "nodemailer": "^8.0.2",
+    "ws": "^8.19.0"
   },
   "devDependencies": {
     "@types/bcryptjs": "^3.0.0",
@@ -25,6 +26,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "catalog:",
     "@types/nodemailer": "^7.0.11",
+    "@types/ws": "^8.18.1",
     "esbuild": "^0.27.3",
     "tsx": "catalog:"
   }

@@ -11,6 +11,8 @@ import paymentRequestsRouter from "./payment-requests";
 import deletionRequestsRouter from "./deletion-requests";
 import transactionsRouter from "./transactions";
 import adminRouter from "./admin";
+import marketRouter from "./market";
+import marketAdminRouter from "./market-admin";
 
 const router: IRouter = Router();
 
@@ -26,5 +28,7 @@ router.use("/payment-requests", paymentRequestsRouter);
 router.use("/deletion-requests", deletionRequestsRouter);
 router.use("/transactions", transactionsRouter);
 router.use("/admin", adminRouter);
+router.use(marketRouter);
+router.use("/admin", marketAdminRouter);
 
 export default router;

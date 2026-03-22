@@ -1,0 +1,190 @@
+You are building a COMPLETE simulated trading market engine with full control and realism.
+
+This is NOT a simple script.
+This is a full system with structured architecture.
+
+You must generate a working Node.js + Express backend with modular code.
+
+━━━━━━━━━━━━━━━━━━━━
+PROJECT GOAL
+━━━━━━━━━━━━━━━━━━━━
+
+Create a fully controllable simulated market system with:
+
+- dynamic price engine
+- multiple market modes (trend, range, crash, pump)
+- event system (manual + automatic)
+- bot interaction support
+- admin control panel API
+- real-time updates (WebSocket)
+
+This system will be used to simulate a realistic trading environment.
+
+━━━━━━━━━━━━━━━━━━━━
+TECH STACK
+━━━━━━━━━━━━━━━━━━━━
+
+- Node.js
+- Express
+- WebSocket (ws)
+- Simple in-memory storage (no database required yet)
+- Clean modular architecture
+
+━━━━━━━━━━━━━━━━━━━━
+PROJECT STRUCTURE
+━━━━━━━━━━━━━━━━━━━━
+
+Create the following files:
+
+/server.js
+/engine/marketEngine.js
+/engine/eventEngine.js
+/engine/state.js
+/engine/botEngine.js
+/routes/admin.js
+/routes/market.js
+/utils/random.js
+
+━━━━━━━━━━━━━━━━━━━━
+CORE SYSTEMS
+━━━━━━━━━━━━━━━━━━━━
+
+1) MARKET ENGINE
+
+- maintains current price
+- updates price every X ms (e.g. 500ms)
+- uses:
+  - base random movement
+  - trend factor
+  - volatility factor
+  - event impact
+
+Price formula:
+price += price * (random + trend + eventImpact)
+
+━━━━━━━━━━━━━━━━━━━━
+2) MARKET STATE
+
+Store global state:
+
+- price
+- trend (-1 to +1)
+- volatility (0 to 1)
+- speed (update interval)
+- eventImpact
+- mode (bull, bear, range, chaos)
+
+━━━━━━━━━━━━━━━━━━━━
+3) EVENT ENGINE
+
+Allow events:
+
+- pump
+- crash
+- volatility spike
+- freeze
+- trend shift
+
+Each event must:
+- modify state
+- have duration
+- auto-reset after duration
+
+━━━━━━━━━━━━━━━━━━━━
+4) BOT ENGINE (basic version)
+
+Simulate bots reacting to price:
+
+Each bot:
+- capital
+- strategy type (sniper, trend, grid)
+- position
+- pnl
+
+Bots should:
+- randomly open/close positions based on price movement
+- update PnL dynamically
+
+━━━━━━━━━━━━━━━━━━━━
+5) ADMIN CONTROL API
+
+Create endpoints:
+
+POST /admin/set-trend
+POST /admin/set-volatility
+POST /admin/set-speed
+POST /admin/trigger-event
+POST /admin/set-mode
+
+Example:
+{ "trend": 0.5 }
+
+━━━━━━━━━━━━━━━━━━━━
+6) MARKET DATA API
+
+GET /market/price
+GET /market/state
+GET /market/history
+
+━━━━━━━━━━━━━━━━━━━━
+7) REAL-TIME SYSTEM
+
+Use WebSocket to broadcast:
+
+- price updates
+- events
+- bot updates
+
+Clients can subscribe to:
+- price feed
+- bot activity
+
+━━━━━━━━━━━━━━━━━━━━
+8) RANDOM UTILS
+
+Create helper functions:
+
+- controlled randomness
+- gaussian distribution if possible
+- smooth transitions
+
+━━━━━━━━━━━━━━━━━━━━
+9) REALISM RULES
+
+- price must NEVER move linearly
+- must include noise
+- must include reversals
+- must include fake breakouts
+- must include calm periods
+
+━━━━━━━━━━━━━━━━━━━━
+10) OPTIONAL ADVANCED FEATURES
+
+If possible add:
+
+- market cycles (auto switching modes)
+- whale events
+- mini flash crashes
+- adaptive volatility
+
+━━━━━━━━━━━━━━━━━━━━
+OUTPUT REQUIREMENT
+━━━━━━━━━━━━━━━━━━━━
+
+You must output FULL CODE for ALL FILES.
+
+No explanations.
+No summaries.
+
+Only clean, working code.
+
+━━━━━━━━━━━━━━━━━━━━
+FINAL GOAL
+━━━━━━━━━━━━━━━━━━━━
+
+A fully controllable simulated trading engine that:
+
+- feels real
+- is dynamic
+- can be manipulated via admin
+- supports future integration with UI and bots
