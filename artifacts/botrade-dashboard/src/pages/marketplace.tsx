@@ -273,8 +273,9 @@ function NewInstanceModal({ bot, existingInstanceId, balance, onClose }: { bot: 
   const { toast } = useToast();
   const duplicate = useDuplicateInstance();
 
+  const minDeposit = bot.minDeposit ?? 100;
   const parsed = parseFloat(capital);
-  const valid = !isNaN(parsed) && parsed >= 100;
+  const valid = !isNaN(parsed) && parsed >= minDeposit;
   const exceeds = valid && parsed > balance;
 
   if (done) {
@@ -313,10 +314,10 @@ function NewInstanceModal({ bot, existingInstanceId, balance, onClose }: { bot: 
           <RL>Capital Allocation</RL>
           <div className="relative mt-2">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 font-mono text-sm pointer-events-none">$</span>
-            <input type="number" value={capital} onChange={e => setCapital(e.target.value)} min={100} step="100"
-              className="input-dark pl-9" placeholder="Min. $100" />
+            <input type="number" value={capital} onChange={e => setCapital(e.target.value)} min={minDeposit} step="100"
+              className="input-dark pl-9" placeholder={`Min. ${formatCurrency(minDeposit)}`} />
           </div>
-          {capital && !valid && <p className="text-[10px] text-red-400 font-mono mt-1.5">Minimum $100</p>}
+          {capital && !valid && <p className="text-[10px] text-red-400 font-mono mt-1.5">Minimum {formatCurrency(minDeposit)}</p>}
           {exceeds && <p className="text-[10px] text-red-400 font-mono mt-1.5">Insufficient balance</p>}
           {valid && !exceeds && <p className="text-[10px] text-emerald-400 font-mono mt-1.5">Deducted from balance immediately</p>}
         </div>
@@ -528,7 +529,7 @@ export default function Marketplace() {
               const accessState = getAccessState(bot);
               // API returns `name` on groups (not `botName`)
               const ownedGroup = portfolio?.find((g: any) => (g.name ?? g.botName) === bot.name);
-              const payReq = paymentRequests?.find((p: any) => p.botName === bot.name && p.status === "Pending");
+              const payReq = paymentRequests?.find((p: any) => p.botName === bot.name && p.status === "AwaitingPayment");
               // Pick best reference instance: Active > Paused > Locked > any
               const instances = ownedGroup?.instances ?? [];
               const STATUS_PRIO: Record<string, number> = { Active: 4, Paused: 3, Locked: 2, Closed: 1 };
@@ -563,7 +564,7 @@ export default function Marketplace() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {available.map((bot: any) => {
               const accessState = getAccessState(bot);
-              const payReq = paymentRequests?.find((p: any) => p.botName === bot.name && p.status === "Pending");
+              const payReq = paymentRequests?.find((p: any) => p.botName === bot.name && p.status === "AwaitingPayment");
               const ar = accessRequests?.find((r: any) => r.botName === bot.name);
               return (
                 <BotCard
