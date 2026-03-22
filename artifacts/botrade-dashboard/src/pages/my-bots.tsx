@@ -6,11 +6,12 @@ import {
   useDeleteInstance, useDuplicateInstance, useInstanceEvents,
   useAvailableBots, useDashboardStats,
 } from "@/hooks/use-dashboard-data";
+import { useMarketWebSocket } from "@/hooks/use-market-ws";
 import { useToast } from "@/hooks/use-toast";
 import {
   Bot, Plus, X, Play, Pause, AlertTriangle, Copy, CheckCircle2,
   Loader2, RefreshCw, History, Clock, ShieldAlert, ChevronDown,
-  ChevronUp, Archive, TrendingUp, Zap,
+  ChevronUp, Archive, TrendingUp, Zap, Activity,
 } from "lucide-react";
 
 /* ─── helpers ─── */
@@ -874,6 +875,7 @@ export default function MyBots() {
   const { data: portfolio, isLoading: portLoading } = useBotPortfolio();
   const { data: availableBots } = useAvailableBots();
   const { data: stats } = useDashboardStats();
+  const market = useMarketWebSocket();
   const [selectedInstance, setSelectedInstance] = useState<{ instance: any; botName: string } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -915,7 +917,7 @@ export default function MyBots() {
       className="pb-16">
 
       {/* Header */}
-      <motion.div variants={rise(0)} className="flex items-end justify-between mb-8">
+      <motion.div variants={rise(0)} className="flex items-end justify-between mb-6">
         <div>
           <RL>Portfolio</RL>
           <h1 className="text-4xl font-bold text-white tracking-tight mt-1.5">My Bots</h1>
@@ -924,6 +926,41 @@ export default function MyBots() {
           {activeInstances.length} active · {liveGroups.length} strategies
         </p>
       </motion.div>
+
+      {market.connected && market.price && (
+        <motion.div variants={rise(0.02)} className="glass-card px-5 py-3 flex items-center gap-4 mb-8">
+          <div className="flex items-center gap-2">
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-[9px] font-mono text-emerald-400/50 uppercase tracking-wider">Market</span>
+          </div>
+          <div className="w-px h-4 bg-white/[0.06]" />
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono text-white/30">BTC/USDT</span>
+            <span className="text-sm font-mono font-bold text-white tabular-nums">
+              ${market.price.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+            <span className={cn(
+              "text-[10px] font-mono font-bold tabular-nums",
+              market.price.change >= 0 ? "text-emerald-400" : "text-red-400"
+            )}>
+              {market.price.change >= 0 ? "+" : ""}{(market.price.change * 100).toFixed(3)}%
+            </span>
+          </div>
+          {market.price.event && (
+            <>
+              <div className="w-px h-4 bg-white/[0.06]" />
+              <span className="text-[8px] font-mono px-1.5 py-0.5 bg-yellow-400/10 text-yellow-400/70 border border-yellow-400/15 rounded uppercase tracking-wider">
+                <Zap size={7} className="inline mr-0.5" />{market.price.event}
+              </span>
+            </>
+          )}
+          <div className="ml-auto flex items-center gap-2 text-[9px] font-mono text-white/20">
+            {market.bots.length > 0 && (
+              <span>{market.bots[0].marketCondition}</span>
+            )}
+          </div>
+        </motion.div>
+      )}
 
       {/* Summary stats */}
       <motion.div variants={rise(0.05)} className="grid grid-cols-3 gap-3 mb-8">

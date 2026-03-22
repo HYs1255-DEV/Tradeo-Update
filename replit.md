@@ -106,9 +106,15 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - "+ Instance" / "Buy Instance" always works — finds best reference instance (active > paused > any)
 - 3-step Request Access modal, Payment modal, New Instance modal
 
+**Live Market WebSocket** (`src/hooks/use-market-ws.ts`):
+- `useMarketWebSocket()` hook — connects to `/ws` via Vite proxy, auto-reconnects on disconnect
+- Provides: `connected` (boolean), `price` (LivePrice with price/volume/change/event), `priceHistory` (120 ticks), `bots` (LiveBot[] with position/pnl/trades/marketCondition)
+- Used on: Dashboard (live market panel + bot activity feed), Marketplace (price ticker + per-bot live status), My Bots (market ticker strip), Admin Market Control (live bot positions table)
+
 **Key files**:
 - `src/lib/fake-data.ts` — TypeScript type definitions only (no longer used as data source)
 - `src/hooks/use-dashboard-data.ts` — All React Query hooks (user + admin), all backed by real `/api/*` endpoints; `invalidateUserData` refreshes My Bots + Dashboard + Marketplace + balance on any mutation
+- `src/hooks/use-market-ws.ts` — WebSocket hook for live market data (price, bots, events)
 - `src/components/sidebar-layout.tsx` — Sidebar navigation (adapts for user vs admin)
 - `src/components/ui/core.tsx` — Shared UI primitives (Card, Badge, Button, Input, etc.)
 
@@ -131,7 +137,7 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 - `marketEngine.ts` — Price tick engine (default 500ms): Gaussian noise + trend + event impact + mean reversion + calm periods + reversal candles. Starts on server boot, seeds 50 warmup ticks.
 - `eventEngine.ts` — 7 event types (pump, crash, volatilitySpike, freeze, trendShift, whale, flashCrash). Events have durations, auto-reset, and per-mode auto-triggering. Timer-safe with token guards.
 - `botEngine.ts` — 6 premium simulated bots with live-market-aware strategies: TitanFlow (BTC trend), NovaGrid X (ETH adaptive grid), VoltaEdge (SOL momentum), Apex Sniper (BTC precision scalper), Orbit Reversal (BNB mean reversion), BlackWave VIP (ETH chaos/AI). Each reads market state (trend, volatility, mode, active event) for context-aware trading decisions.
-- `wsServer.ts` — WebSocket server on `/ws`. Broadcasts `price` every tick, `bots` every 5 ticks. Clients can subscribe/unsubscribe to channels.
+- `wsServer.ts` — WebSocket server on `/ws`. Broadcasts `price` every tick, `bots` every 5 ticks. Clients can subscribe/unsubscribe to channels. Vite proxy forwards `/ws` from dashboard to API server.
 
 **Market REST endpoints** (public, no auth):
 - `GET /api/market/price` — live price, volume, 24h change

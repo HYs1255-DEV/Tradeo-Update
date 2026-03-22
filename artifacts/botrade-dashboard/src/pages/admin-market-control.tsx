@@ -11,6 +11,7 @@ import {
   useTriggerMarketEvent,
   useClearMarketEvent,
 } from "@/hooks/use-dashboard-data";
+import { useMarketWebSocket } from "@/hooks/use-market-ws";
 import { useToast } from "@/hooks/use-toast";
 import {
   Shield,
@@ -61,6 +62,7 @@ const MODE_META: Record<string, { label: string; color: string; icon: any }> = {
 
 export default function AdminMarketControl() {
   const { data: status } = useMarketStatus();
+  const market = useMarketWebSocket();
   const setTrend = useSetMarketTrend();
   const setVolatility = useSetMarketVolatility();
   const setSpeed = useSetMarketSpeed();
@@ -377,6 +379,7 @@ export default function AdminMarketControl() {
                 { label: "History Buffer", value: `${status?.historyLen ?? 0} / 500 ticks` },
                 { label: "Event Impact", value: status ? status.eventImpact.toFixed(4) : "0" },
                 { label: "Engine Speed", value: `${status?.speed ?? 500}ms / tick` },
+                { label: "WS Clients", value: market.connected ? "Connected" : "Disconnected" },
               ].map(item => (
                 <div key={item.label} className="flex items-center justify-between">
                   <span className="text-[10px] text-white/30 font-mono">{item.label}</span>
@@ -387,6 +390,65 @@ export default function AdminMarketControl() {
           </div>
         </motion.div>
       </div>
+
+      {market.bots.length > 0 && (
+        <motion.div variants={rise(0.1)} className="mt-6">
+          <div className="glass-card overflow-hidden">
+            <div className="px-5 py-4 border-b border-white/[0.055] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Activity size={14} className="text-emerald-400/60" />
+                <RL>Live Bot Positions</RL>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-[9px] font-mono text-emerald-400/50">
+                  {market.bots.filter(b => b.position).length}/{market.bots.length} in position
+                </span>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-white/[0.05]">
+                    {["Bot", "Pair", "Position", "P&L", "Unrealized", "Trades", "Condition", "Last Action"].map(h => (
+                      <th key={h} className="px-4 py-3 text-left text-[8px] font-mono tracking-[0.2em] text-white/20 uppercase">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {market.bots.map(bot => (
+                    <tr key={bot.id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors">
+                      <td className="px-4 py-3 text-xs font-semibold text-white/80">{bot.name}</td>
+                      <td className="px-4 py-3 text-[10px] font-mono text-white/40">{bot.pair}</td>
+                      <td className="px-4 py-3">
+                        {bot.position ? (
+                          <span className={cn(
+                            "text-[9px] font-mono font-bold px-2 py-0.5 rounded uppercase",
+                            bot.position === "long" ? "bg-emerald-400/10 text-emerald-400 border border-emerald-400/20" : "bg-red-400/10 text-red-400 border border-red-400/20"
+                          )}>
+                            {bot.position}
+                          </span>
+                        ) : (
+                          <span className="text-[9px] font-mono text-white/15">idle</span>
+                        )}
+                      </td>
+                      <td className={cn("px-4 py-3 text-[11px] font-mono font-bold tabular-nums", bot.pnl >= 0 ? "text-emerald-400/80" : "text-red-400/70")}>
+                        {bot.pnl >= 0 ? "+" : ""}${bot.pnl.toFixed(2)}
+                      </td>
+                      <td className={cn("px-4 py-3 text-[11px] font-mono tabular-nums", bot.unrealizedPnl >= 0 ? "text-emerald-400/50" : "text-red-400/50")}>
+                        {bot.unrealizedPnl >= 0 ? "+" : ""}${bot.unrealizedPnl.toFixed(2)}
+                      </td>
+                      <td className="px-4 py-3 text-[11px] font-mono text-white/40 tabular-nums">{bot.trades}</td>
+                      <td className="px-4 py-3 text-[9px] font-mono text-white/30">{bot.marketCondition}</td>
+                      <td className="px-4 py-3 text-[9px] font-mono text-white/25 max-w-[200px] truncate">{bot.lastAction}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </motion.div>
+      )}
     </motion.div>
   );
 }

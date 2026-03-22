@@ -4,11 +4,12 @@ import {
   useAvailableBots, useBotPortfolio, useBotAccessRequests,
   usePaymentRequests, useSubmitBotRequest, useDuplicateInstance, useDashboardStats,
 } from "@/hooks/use-dashboard-data";
+import { useMarketWebSocket, type LiveBot } from "@/hooks/use-market-ws";
 import { formatCurrency, cn } from "@/lib/utils";
 import {
   Lock, CheckCircle2, Bot, X, ChevronRight, ChevronLeft, Copy, Check,
   AlertTriangle, Loader2, Plus, Search, TrendingUp, Zap, Shield,
-  Clock, CreditCard,
+  Clock, CreditCard, Activity,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { PaymentRequest } from "@/lib/fake-data";
@@ -339,9 +340,9 @@ function NewInstanceModal({ bot, existingInstanceId, balance, onClose }: { bot: 
 }
 
 /* ─── Bot Card ─── */
-function BotCard({ bot, accessState, pendingRequest, ownedGroup, balance, onRequestAccess, onPaymentDetails, onNewInstance }: {
+function BotCard({ bot, accessState, pendingRequest, ownedGroup, balance, liveBot, onRequestAccess, onPaymentDetails, onNewInstance }: {
   bot: any; accessState: BotAccessState; pendingRequest?: any; ownedGroup?: any;
-  balance: number; onRequestAccess: () => void; onPaymentDetails: () => void; onNewInstance: () => void;
+  balance: number; liveBot?: LiveBot; onRequestAccess: () => void; onPaymentDetails: () => void; onNewInstance: () => void;
 }) {
   const isOwned = accessState === "owned";
   const isPending = accessState === "pending";
@@ -384,9 +385,29 @@ function BotCard({ bot, accessState, pendingRequest, ownedGroup, balance, onRequ
           </span>
         </div>
 
-        {/* Description */}
         {bot.description && (
           <p className="text-[10px] text-white/25 leading-relaxed line-clamp-2">{bot.description}</p>
+        )}
+
+        {liveBot && (
+          <div className="mt-3 flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+            <Activity size={9} className="text-primary/60 shrink-0" />
+            <span className="text-[9px] font-mono text-white/35 truncate">{liveBot.marketCondition}</span>
+            {liveBot.position && (
+              <span className={cn(
+                "ml-auto text-[8px] font-mono px-1.5 py-0.5 rounded shrink-0 uppercase",
+                liveBot.position === "long" ? "bg-emerald-400/10 text-emerald-400/70" : "bg-red-400/10 text-red-400/70"
+              )}>
+                {liveBot.position}
+              </span>
+            )}
+            <span className={cn(
+              "text-[9px] font-mono font-bold tabular-nums shrink-0",
+              (liveBot.pnl + liveBot.unrealizedPnl) >= 0 ? "text-emerald-400/60" : "text-red-400/60"
+            )}>
+              {(liveBot.pnl + liveBot.unrealizedPnl) >= 0 ? "+" : ""}${Math.abs(liveBot.pnl + liveBot.unrealizedPnl).toFixed(2)}
+            </span>
+          </div>
         )}
       </div>
 
@@ -441,12 +462,22 @@ function BotCard({ bot, accessState, pendingRequest, ownedGroup, balance, onRequ
 }
 
 /* ─── Page ─── */
+const BOT_NAME_TO_ENGINE_ID: Record<string, string> = {
+  "TitanFlow": "bot-titanflow",
+  "NovaGrid X": "bot-novagrid",
+  "VoltaEdge": "bot-voltaedge",
+  "Apex Sniper": "bot-apex",
+  "Orbit Reversal": "bot-orbit",
+  "BlackWave VIP": "bot-blackwave",
+};
+
 export default function Marketplace() {
   const { data: bots, isLoading: botsLoading } = useAvailableBots();
   const { data: portfolio } = useBotPortfolio();
   const { data: accessRequests } = useBotAccessRequests();
   const { data: paymentRequests } = usePaymentRequests();
   const { data: stats } = useDashboardStats();
+  const market = useMarketWebSocket();
 
   const [search, setSearch] = useState("");
   const [riskFilter, setRiskFilter] = useState("All");
@@ -492,13 +523,48 @@ export default function Marketplace() {
     <motion.div initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }} className="pb-16">
 
       {/* Header */}
-      <motion.div variants={rise(0)} className="flex items-end justify-between mb-8">
+      <motion.div variants={rise(0)} className="flex items-end justify-between mb-6">
         <div>
           <RL>Strategy Marketplace</RL>
           <h1 className="text-4xl font-bold text-white tracking-tight mt-1.5">Strategies</h1>
         </div>
         <p className="text-[9px] font-mono text-white/20">{bots?.length ?? 0} available</p>
       </motion.div>
+
+      {market.connected && market.price && (
+        <motion.div variants={rise(0.02)} className="glass-card px-5 py-3 flex items-center gap-4 mb-8">
+          <div className="flex items-center gap-2">
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-[9px] font-mono text-emerald-400/50 uppercase tracking-wider">Live</span>
+          </div>
+          <div className="w-px h-4 bg-white/[0.06]" />
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono text-white/30">BTC/USDT</span>
+            <span className="text-sm font-mono font-bold text-white tabular-nums">
+              ${market.price.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+            <span className={cn(
+              "text-[10px] font-mono font-bold tabular-nums",
+              market.price.change >= 0 ? "text-emerald-400" : "text-red-400"
+            )}>
+              {market.price.change >= 0 ? "+" : ""}{(market.price.change * 100).toFixed(3)}%
+            </span>
+          </div>
+          {market.price.event && (
+            <>
+              <div className="w-px h-4 bg-white/[0.06]" />
+              <span className="text-[8px] font-mono px-1.5 py-0.5 bg-yellow-400/10 text-yellow-400/70 border border-yellow-400/15 rounded uppercase tracking-wider">
+                <Zap size={7} className="inline mr-0.5" />{market.price.event}
+              </span>
+            </>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            <span className="text-[9px] font-mono text-white/15">
+              {market.bots.filter(b => b.position !== null).length}/{market.bots.length} bots in position
+            </span>
+          </div>
+        </motion.div>
+      )}
 
       {/* Search + Filters */}
       <motion.div variants={rise(0.04)} className="flex flex-col sm:flex-row gap-3 mb-8">
@@ -540,10 +606,11 @@ export default function Marketplace() {
                 <BotCard
                   key={bot.id}
                   bot={bot} accessState={accessState} ownedGroup={ownedGroup} balance={balance}
+                  liveBot={market.bots.find(lb => lb.id === BOT_NAME_TO_ENGINE_ID[bot.name])}
                   onRequestAccess={() => setAccessModal(bot)}
                   onPaymentDetails={() => payReq && setPaymentModal(payReq)}
                   onNewInstance={() => {
-                    if (!refInstance) return; // no source instance yet — admin hasn't set up first instance
+                    if (!refInstance) return;
                     setInstanceModal({ bot, instanceId: refInstance.instanceId });
                   }}
                 />
@@ -570,6 +637,7 @@ export default function Marketplace() {
                 <BotCard
                   key={bot.id}
                   bot={bot} accessState={accessState} pendingRequest={ar} balance={balance}
+                  liveBot={market.bots.find(lb => lb.id === BOT_NAME_TO_ENGINE_ID[bot.name])}
                   onRequestAccess={() => setAccessModal(bot)}
                   onPaymentDetails={() => payReq && setPaymentModal(payReq)}
                   onNewInstance={() => {}}
