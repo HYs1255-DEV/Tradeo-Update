@@ -1,0 +1,336 @@
+STOP.
+
+This is a FULL PLATFORM REDESIGN.
+Not an update. Not a visual tweak. Not a style improvement.
+
+You must REBUILD the ENTIRE frontend system of Tradeo.
+
+The current issue:
+- Only the dashboard has been redesigned
+- The rest of the platform still uses old layouts and styles
+- This creates a broken, inconsistent, low-credibility experience
+
+This is unacceptable.
+
+The goal is to transform Tradeo into a PREMIUM PRIVATE TRADING TERMINAL.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CORE PRINCIPLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Tradeo must feel like:
+- a private wealth management system
+- a restricted-access financial terminal
+- a high-trust capital control interface
+
+NOT:
+- a crypto template
+- a generic SaaS dashboard
+- a flashy UI
+- a gaming interface
+
+This is a serious product.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MANDATORY RULES (NON-NEGOTIABLE)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. DO NOT reuse old layouts
+2. DO NOT reuse old components
+3. DO NOT mix old and new styles
+4. DO NOT “improve” existing pages
+5. DELETE AND REBUILD FROM SCRATCH
+
+If any page still looks like the old version → FAILURE.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GLOBAL DESIGN SYSTEM (APPLY EVERYWHERE)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+COLORS:
+- Background: deep black (#050507 range)
+- Secondary surfaces: very dark blue/black glass panels
+- Primary accent: warm amber / burnt orange (premium, not flashy)
+- Positive: controlled emerald green
+- Negative: deep red (not bright)
+- Text:
+  - primary: near-white
+  - secondary: muted gray
+  - tertiary: very soft gray
+
+NO random colors.
+NO inconsistent palettes.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TYPOGRAPHY:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Clean modern sans-serif
+- Strong hierarchy:
+
+  Titles → large, bold
+  Sections → medium uppercase / spaced
+  Data → clear numeric emphasis
+  Labels → small, subtle
+
+- Numbers must feel important (financial focus)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMPONENT STYLE:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Cards:
+- Dark glass panels
+- Subtle border or glow
+- Clean padding
+- No clutter
+
+Buttons:
+- Solid, premium
+- Clear primary / secondary hierarchy
+- No cheap gradients
+
+Inputs:
+- Clean, minimal
+- Strong focus state
+- High trust feel
+
+Tables:
+- Clean rows
+- Good spacing
+- No dense clutter
+- Elegant hover states
+
+Badges:
+- Subtle, informative
+- Color-coded (green, red, amber)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+LAYOUT RULES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Use more horizontal space
+- Reduce empty dead zones
+- Clear grouping of sections
+- Strong alignment
+- Better spacing rhythm
+
+NO:
+- random spacing
+- misaligned blocks
+- repeated information
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ANIMATIONS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Smooth transitions
+- Soft hover effects
+- Subtle glow interactions
+- Micro updates (numbers, status)
+
+NO:
+- flashy effects
+- gaming animations
+- distracting motion
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GLOBAL UX RULES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- One information = one place
+- No duplication
+- Fast readability (2–3 seconds)
+- Clear hierarchy always
+- Remove useless elements
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FULL PLATFORM REDESIGN REQUIRED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+AUTH SYSTEM:
+
+1. LOGIN PAGE
+- Must feel like entering a private terminal
+- Centered, minimal, powerful
+- Strong brand presence
+- Clean inputs
+- No clutter
+
+2. REGISTER PAGE
+- Same style as login
+- Step-based or structured layout
+- Premium feel
+
+3. FORGOT PASSWORD
+- Simple, clean, minimal
+
+4. RESET PASSWORD
+- Secure, structured, reassuring
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MAIN APP PAGES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. DASHBOARD
+(Already redesigned → use as REFERENCE ONLY)
+
+Must be:
+- clean
+- powerful
+- not cluttered
+- not repetitive
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+2. MY BOTS
+
+Transform into:
+→ a portfolio control interface
+
+Each bot must feel:
+- valuable
+- active
+- important
+
+Show:
+- name
+- capital
+- P&L
+- status
+- manage action
+
+Clear separation:
+- active
+- paused
+- closed
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+3. BOT MARKETPLACE
+
+Must feel like:
+→ curated premium strategy catalog
+
+NOT:
+→ cheap card grid
+
+Each bot card:
+- clean layout
+- clear value
+- strong hierarchy
+- premium presentation
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+4. CASH OUT
+
+Must feel like:
+→ secure withdrawal desk
+
+- clean form
+- strong validation
+- clear review step
+- serious tone
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+5. WITHDRAWAL HISTORY
+
+- clean table
+- readable
+- clear statuses
+- expandable rows if needed
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+6. BOT ACCESS HISTORY
+
+- timeline or structured table
+- clear events
+- premium readability
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+7. NOTIFICATIONS
+
+- inbox-style layout
+- clear message hierarchy
+- no clutter
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+8. SETTINGS
+
+- segmented sections
+- clean forms
+- security-focused layout
+
+Sections:
+- profile
+- security
+- preferences
+- danger zone
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ADMIN PANEL (FULL REDESIGN):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Must feel like:
+→ command center
+
+Pages:
+- Admin dashboard
+- Users
+- Withdrawals
+- Bot requests
+- Logs
+- Notifications
+- Settings
+
+Clean tables, strong actions, no clutter.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GLOBAL COMPONENTS (ALL MUST MATCH)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Sidebar
+- Navigation
+- Headers
+- Cards
+- Tables
+- Modals
+- Dropdowns
+- Toggles
+- Buttons
+- Inputs
+- Loaders
+- Empty states
+- Error states
+
+Everything must follow ONE design system.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FINAL REQUIREMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The entire platform must feel like:
+
+- one product
+- one system
+- one identity
+
+If any page feels different → redesign failed.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DELIVERABLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Rebuild ALL pages and ALL components using this system.
+
+Do not partially update.
+Do not mix styles.
+Do not reuse old layouts.
+
+This must feel like a completely new product.
