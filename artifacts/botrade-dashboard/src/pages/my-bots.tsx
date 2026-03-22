@@ -974,7 +974,7 @@ export default function MyBots() {
               <motion.div key={group.id ?? group.botName ?? i} variants={rise(0.1 + i * 0.06)}>
                 <BotCard
                   group={group}
-                  botInfo={botInfoMap[group.botName]}
+                  botInfo={botInfoMap[group.name] ?? botInfoMap[group.botName]}
                   availableBalance={availableBalance}
                   onSelectInstance={({ instance, botName }) => setSelectedInstance({ instance, botName })}
                   liveBots={market.bots}
