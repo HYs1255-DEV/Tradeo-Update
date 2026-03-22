@@ -1,0 +1,136 @@
+STOP.
+
+You are not allowed to explain, summarize, or describe.
+
+You MUST produce REAL OUTPUT.
+
+If you do not generate actual code and new layouts → you failed.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OBJECTIVE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+FULL REBUILD of the entire Tradeo platform UI.
+
+This is NOT a redesign suggestion.
+This is NOT a concept.
+
+You MUST generate:
+→ actual frontend code
+→ real components
+→ real layouts
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CRITICAL PROBLEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Previous attempts FAILED because:
+- Only dashboard was modified
+- Other pages remained unchanged
+- Old UI was reused
+- No real rebuild happened
+
+This time:
+YOU MUST REBUILD EVERYTHING FROM SCRATCH.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MANDATORY OUTPUT FORMAT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+You MUST return:
+
+1. A COMPLETE DESIGN SYSTEM (CSS or Tailwind config)
+
+2. FULL PAGE CODE for EACH of these pages:
+
+- Login page
+- Register page
+- Dashboard (new version, not reused)
+- My Bots page
+- Bot Marketplace
+- Cash Out
+- Withdrawal History
+- Bot Access History
+- Notifications
+- Settings
+- Admin Dashboard
+
+Each page must be:
+- fully structured
+- styled
+- usable
+- NOT placeholder
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STRICT RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- DO NOT reuse old classes
+- DO NOT reuse old layout
+- DO NOT say “same as dashboard”
+- DO NOT skip pages
+- DO NOT give partial output
+
+If even ONE page is missing → FAILURE
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DESIGN STYLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Premium Private Trading Terminal
+
+- Dark ultra clean UI
+- Minimal but powerful
+- No clutter
+- No duplication
+- Strong hierarchy
+- Financial seriousness
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+UI REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Each page MUST include:
+
+- Proper layout (grid / sections)
+- Cards
+- Buttons
+- Inputs (if needed)
+- Data display
+- States (active / inactive / error)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+INTERACTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Include:
+
+- Hover states
+- Active states
+- Toggle states
+- Loading placeholders
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FORBIDDEN OUTPUT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+You are NOT allowed to:
+
+- explain what you will do
+- describe UI in words
+- give pseudo-code
+- give partial snippets
+- skip pages
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+EXPECTED RESULT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A FULL NEW FRONTEND SYSTEM.
+
+Not an improvement.
+Not a tweak.
+
+A NEW PRODUCT.
+
+START NOW.

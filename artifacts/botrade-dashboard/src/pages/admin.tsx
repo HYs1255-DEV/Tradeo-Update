@@ -1,12 +1,12 @@
-import { motion } from "framer-motion";
 import { useAdminUsers, useAllWithdrawals, useAllBotRequests, useDeletionRequests, useAdminStats, useAdminBotInstances } from "@/hooks/use-dashboard-data";
-import { Card } from "@/components/ui/core";
 import { Link } from "wouter";
-import { Users, ArrowDownCircle, Bot, Trash2, ShieldAlert, Bell, Activity, Settings, TrendingUp, Clock, CheckCircle, Layers, Wallet, Lock, BarChart2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { Users, ArrowDownCircle, Bot, Trash2, Bell, Activity, Settings, Layers, Wallet, Lock, BarChart2, ChevronRight } from "lucide-react";
 
-const cv = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.07 } } };
-const iv = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } } };
+const RL = ({ children }: { children: React.ReactNode }) => (
+  <span className="text-[9px] font-mono tracking-[0.28em] text-white/20 uppercase select-none">{children}</span>
+);
+const Hr = () => <div className="w-full h-px bg-white/[0.055]" />;
 
 export default function AdminDashboard() {
   const { data: users } = useAdminUsers();
@@ -18,188 +18,173 @@ export default function AdminDashboard() {
 
   const totalUsers = users?.length || 0;
   const activeUsers = users?.filter(u => u.status === "Active" || u.status === "VIP").length || 0;
-  const activeBots = users?.reduce((sum, u) => sum + u.activeBots, 0) || 0;
-  const pendingWithdrawals = withdrawals?.filter(w => w.status === "Pending").length || 0;
+  const pendingWithdrawals = withdrawals?.filter(w => w.status === "Pending" || w.status === "Submitted" || w.status === "Under Review").length || 0;
   const pendingBotRequests = botRequests?.filter(r => r.status === "Pending").length || 0;
   const pendingDeletions = deletions?.filter(d => d.status === "Pending").length || 0;
-  const totalWithdrawalAmount = withdrawals?.filter(w => w.status === "Pending").reduce((sum, w) => sum + w.amount, 0) || 0;
-
   const activeInstanceCount = adminStats?.activeInstances ?? botInstances?.filter((i: any) => i.status === "Active").length ?? 0;
+  const totalWithdrawalAmount = withdrawals?.filter(w => ["Submitted", "Under Review", "Pending"].includes(w.status)).reduce((s, w) => s + w.amount, 0) || 0;
+  const totalWithdrawalVolume = withdrawals?.filter(w => w.status === "Approved" || w.status === "Sent").reduce((s, w) => s + w.amount, 0) || 0;
 
-  const statCards = [
-    { label: "Total Users", value: totalUsers, icon: <Users size={18} />, color: "text-blue-400", bg: "bg-blue-500/10" },
-    { label: "Active Users", value: activeUsers, icon: <TrendingUp size={18} />, color: "text-green-400", bg: "bg-green-500/10" },
-    { label: "Active Instances", value: activeInstanceCount, icon: <Layers size={18} />, color: "text-primary", bg: "bg-primary/10" },
-    { label: "Pending Withdrawals", value: pendingWithdrawals, icon: <Clock size={18} />, color: "text-yellow-400", bg: "bg-yellow-500/10" },
-    { label: "Pending Bot Requests", value: pendingBotRequests, icon: <ArrowDownCircle size={18} />, color: "text-orange-400", bg: "bg-orange-500/10" },
-    { label: "Deletion Requests", value: pendingDeletions, icon: <Trash2 size={18} />, color: "text-red-400", bg: "bg-red-500/10" },
-    { label: "Notifications Today", value: adminStats?.notificationsToday ?? 0, icon: <Bell size={18} />, color: "text-purple-400", bg: "bg-purple-500/10" },
-    { label: "System Status", value: "Online", icon: <Activity size={18} />, color: "text-green-400", bg: "bg-green-500/10" },
-  ];
+  const recentWithdrawals = withdrawals?.filter(w => ["Submitted", "Under Review"].includes(w.status)).slice(0, 5) || [];
+  const recentBotRequests = botRequests?.filter(r => r.status === "Pending").slice(0, 5) || [];
 
   const quickActions = [
-    { label: "Review Withdrawals", href: "/admin/withdrawals", icon: <ArrowDownCircle size={16} />, badge: pendingWithdrawals },
-    { label: "Review Bot Requests", href: "/admin/bot-requests", icon: <Bot size={16} />, badge: pendingBotRequests },
-    { label: "Manage Bot Instances", href: "/admin/bot-instances", icon: <Layers size={16} />, badge: activeInstanceCount },
-    { label: "Deletion Requests", href: "/admin/deletions", icon: <Trash2 size={16} />, badge: pendingDeletions },
-    { label: "Finance Ledger", href: "/admin/finance", icon: <Wallet size={16} /> },
-    { label: "Send Notification", href: "/admin/notifications-center", icon: <Bell size={16} /> },
-    { label: "Manage Users", href: "/admin/users", icon: <Users size={16} /> },
-    { label: "Activity Log", href: "/admin/activity-log", icon: <Activity size={16} /> },
-    { label: "Admin Settings", href: "/admin/settings", icon: <Settings size={16} /> },
+    { label: "Review Withdrawals", href: "/admin/withdrawals", badge: pendingWithdrawals, accent: "text-yellow-400" },
+    { label: "Review Bot Requests", href: "/admin/bot-requests", badge: pendingBotRequests, accent: "text-orange-400" },
+    { label: "Manage Bot Instances", href: "/admin/bot-instances", badge: activeInstanceCount, accent: "text-green-400" },
+    { label: "Deletion Requests", href: "/admin/deletions", badge: pendingDeletions, accent: "text-red-400" },
+    { label: "Finance Ledger", href: "/admin/finance", badge: 0, accent: "text-white/60" },
+    { label: "Notifications Center", href: "/admin/notifications-center", badge: 0, accent: "text-white/60" },
+    { label: "Manage Users", href: "/admin/users", badge: 0, accent: "text-white/60" },
+    { label: "Activity Log", href: "/admin/activity-log", badge: 0, accent: "text-white/60" },
+    { label: "Platform Settings", href: "/admin/settings", badge: 0, accent: "text-white/60" },
   ];
 
-  const recentWithdrawals = withdrawals?.filter(w => w.status === "Pending").slice(0, 4) || [];
-  const recentBotRequests = botRequests?.filter(r => r.status === "Pending").slice(0, 4) || [];
-
   return (
-    <motion.div variants={cv} initial="hidden" animate="show" className="space-y-8 pb-12 max-w-7xl mx-auto">
-      <div>
-        <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Admin Terminal</p>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">System Overview</h1>
-        <p className="text-sm text-muted-foreground/60 mt-1">Platform management, monitoring, and control.</p>
+    <div className="pb-16">
+      {/* Header */}
+      <div className="px-6 pt-8 pb-6">
+        <RL>Admin Terminal</RL>
+        <h1 className="text-2xl font-bold text-white mt-2 tracking-tight">System Overview</h1>
+        <p className="text-[11px] text-white/25 mt-1">Platform management, monitoring, and control.</p>
       </div>
+      <Hr />
 
-      <motion.div variants={iv} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {statCards.map(s => (
-          <Card key={s.label} className="p-5 flex items-start gap-4">
-            <div className={`w-10 h-10 rounded-xl ${s.bg} flex items-center justify-center flex-shrink-0 ${s.color}`}>{s.icon}</div>
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground mb-1 leading-tight">{s.label}</p>
-              <p className={`text-2xl font-display font-bold ${s.color}`}>{s.value}</p>
-            </div>
-          </Card>
+      {/* Stats strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4">
+        {[
+          { label: "Total Users", value: totalUsers, sub: `${activeUsers} active` },
+          { label: "Active Instances", value: activeInstanceCount, sub: "running bots" },
+          { label: "Pending Withdrawals", value: pendingWithdrawals, sub: formatCurrency(totalWithdrawalAmount) + " pending" },
+          { label: "Pending Bot Req.", value: pendingBotRequests, sub: `${pendingDeletions} deletions` },
+        ].map((s, i) => (
+          <div key={s.label} className={`px-6 py-5 ${i > 0 ? "border-l border-white/[0.055]" : ""} ${i >= 2 ? "border-t border-white/[0.055]" : ""}`}>
+            <RL>{s.label}</RL>
+            <p className="text-3xl font-mono font-bold text-white mt-2">{s.value}</p>
+            <p className="text-[10px] text-white/20 mt-1 font-mono">{s.sub}</p>
+          </div>
         ))}
-      </motion.div>
+      </div>
+      <Hr />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <motion.div variants={iv} className="lg:col-span-1">
-          <Card className="p-5 h-full">
-            <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase mb-4">Quick Actions</p>
-            <div className="space-y-2">
-              {quickActions.map(a => (
-                <Link key={a.href} href={a.href}>
-                  <div className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors cursor-pointer group">
-                    <div className="flex items-center gap-3 text-sm text-muted-foreground group-hover:text-white transition-colors">
-                      <span className="text-primary">{a.icon}</span>
-                      {a.label}
-                    </div>
-                    {a.badge ? <span className="bg-primary text-white text-xs font-bold px-2 py-0.5 rounded-full">{a.badge}</span> : null}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </Card>
-        </motion.div>
+      <div className="grid grid-cols-1 lg:grid-cols-3">
+        {/* Quick Actions */}
+        <div className="border-r border-white/[0.055]">
+          <div className="px-6 py-4 border-b border-white/[0.055]">
+            <RL>Quick Actions</RL>
+          </div>
+          {quickActions.map((a, i) => (
+            <Link key={a.href} href={a.href}>
+              <div className={`flex items-center justify-between px-6 py-3.5 hover:bg-white/[0.02] transition-colors cursor-pointer group border-b border-white/[0.03]`}>
+                <span className="text-sm text-white/50 group-hover:text-white/80 transition-colors">{a.label}</span>
+                <div className="flex items-center gap-2">
+                  {a.badge > 0 && (
+                    <span className={`text-[10px] font-mono font-bold ${a.accent} bg-white/[0.04] px-2 py-0.5`}>{a.badge}</span>
+                  )}
+                  <ChevronRight size={12} className="text-white/15 group-hover:text-white/30 transition-colors" />
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
 
-        <motion.div variants={iv} className="lg:col-span-2 space-y-6">
-          <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between">
-              <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase">Pending Withdrawals</p>
-              <Link href="/admin/withdrawals"><span className="text-xs text-primary hover:underline cursor-pointer">View all</span></Link>
+        {/* Right column: pending tables */}
+        <div className="lg:col-span-2 flex flex-col">
+          {/* Pending Withdrawals */}
+          <div className="border-b border-white/[0.055]">
+            <div className="px-6 py-4 border-b border-white/[0.055] flex items-center justify-between">
+              <RL>Pending Withdrawals</RL>
+              <Link href="/admin/withdrawals">
+                <span className="text-[10px] font-mono text-white/20 hover:text-white/50 transition-colors cursor-pointer tracking-widest uppercase">View all →</span>
+              </Link>
             </div>
             {recentWithdrawals.length === 0 ? (
-              <div className="p-6 text-center text-sm text-muted-foreground"><CheckCircle size={20} className="mx-auto mb-2 text-green-400" />No pending withdrawals</div>
+              <div className="px-6 py-8 text-center text-[11px] text-white/15 font-mono">No pending withdrawals</div>
             ) : (
-              <div className="divide-y divide-white/5">
-                {recentWithdrawals.map(w => (
-                  <div key={w.id} className="px-5 py-3 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-white">{w.userName}</p>
-                      <p className="text-xs text-muted-foreground">{w.method} · {w.date}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-semibold text-white">${w.amount.toLocaleString()}</p>
-                      <span className="text-xs text-yellow-400">Pending</span>
-                    </div>
+              recentWithdrawals.map((w, i) => (
+                <div key={w.id} className={`flex items-center justify-between px-6 py-3.5 ${i < recentWithdrawals.length - 1 ? "border-b border-white/[0.03]" : ""}`}>
+                  <div>
+                    <p className="text-sm text-white/80">{w.userName}</p>
+                    <p className="text-[10px] font-mono text-white/25">{w.method} · {w.date}</p>
                   </div>
-                ))}
-              </div>
+                  <div className="text-right">
+                    <p className="text-sm font-mono font-bold text-white">{formatCurrency(w.amount)}</p>
+                    <p className="text-[10px] font-mono text-yellow-400/60">{w.status}</p>
+                  </div>
+                </div>
+              ))
             )}
-          </Card>
+          </div>
 
-          <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between">
-              <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase">Pending Bot Requests</p>
-              <Link href="/admin/bot-requests"><span className="text-xs text-primary hover:underline cursor-pointer">View all</span></Link>
+          {/* Pending Bot Requests */}
+          <div>
+            <div className="px-6 py-4 border-b border-white/[0.055] flex items-center justify-between">
+              <RL>Pending Bot Requests</RL>
+              <Link href="/admin/bot-requests">
+                <span className="text-[10px] font-mono text-white/20 hover:text-white/50 transition-colors cursor-pointer tracking-widest uppercase">View all →</span>
+              </Link>
             </div>
             {recentBotRequests.length === 0 ? (
-              <div className="p-6 text-center text-sm text-muted-foreground"><CheckCircle size={20} className="mx-auto mb-2 text-green-400" />No pending bot requests</div>
+              <div className="px-6 py-8 text-center text-[11px] text-white/15 font-mono">No pending requests</div>
             ) : (
-              <div className="divide-y divide-white/5">
-                {recentBotRequests.map(r => (
-                  <div key={r.id} className="px-5 py-3 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-white">{r.userName}</p>
-                      <p className="text-xs text-muted-foreground">{r.botName} · {r.requestDate}</p>
-                    </div>
-                    <span className="text-xs text-yellow-400">Pending</span>
+              recentBotRequests.map((r, i) => (
+                <div key={r.id} className={`flex items-center justify-between px-6 py-3.5 ${i < recentBotRequests.length - 1 ? "border-b border-white/[0.03]" : ""}`}>
+                  <div>
+                    <p className="text-sm text-white/80">{r.userName}</p>
+                    <p className="text-[10px] font-mono text-white/25">{r.botName} · {r.requestDate}</p>
                   </div>
-                ))}
-              </div>
+                  <span className="text-[10px] font-mono text-yellow-400/60">Pending</span>
+                </div>
+              ))
             )}
-          </Card>
-        </motion.div>
+          </div>
+        </div>
       </div>
+      <Hr />
 
       {/* Platform Wallet Stats */}
       {adminStats && (adminStats as any).platformTotalBalance !== undefined && (
-        <motion.div variants={iv}>
-          <Card className="p-5">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase">Platform Wallet Totals</p>
-              <Link href="/admin/finance"><span className="text-xs text-primary hover:underline cursor-pointer">View ledger →</span></Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-primary/5 border border-primary/15">
-                <div className="flex items-center gap-2 mb-2">
-                  <Wallet size={13} className="text-primary" />
-                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Available (all users)</p>
-                </div>
-                <p className="text-xl font-display font-bold text-primary">{formatCurrency((adminStats as any).platformAvailableBalance ?? 0)}</p>
+        <>
+          <div className="px-6 py-4 border-b border-white/[0.055] flex items-center justify-between">
+            <RL>Platform Wallet Totals</RL>
+            <Link href="/admin/finance">
+              <span className="text-[10px] font-mono text-white/20 hover:text-white/50 transition-colors cursor-pointer tracking-widest uppercase">View ledger →</span>
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3">
+            {[
+              { label: "Available (all users)", value: formatCurrency((adminStats as any).platformAvailableBalance ?? 0), color: "text-white" },
+              { label: "Locked (processing)", value: formatCurrency((adminStats as any).platformLockedBalance ?? 0), color: "text-yellow-400" },
+              { label: "Total on platform", value: formatCurrency((adminStats as any).platformTotalBalance ?? 0), color: "text-white/60" },
+            ].map((s, i) => (
+              <div key={s.label} className={`px-6 py-5 ${i > 0 ? "border-l border-white/[0.055]" : ""}`}>
+                <RL>{s.label}</RL>
+                <p className={`text-xl font-mono font-bold mt-2 ${s.color}`}>{s.value}</p>
               </div>
-              <div className="p-4 rounded-xl bg-yellow-500/5 border border-yellow-500/15">
-                <div className="flex items-center gap-2 mb-2">
-                  <Lock size={13} className="text-yellow-500/70" />
-                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Locked (processing)</p>
-                </div>
-                <p className="text-xl font-display font-bold text-yellow-400">{formatCurrency((adminStats as any).platformLockedBalance ?? 0)}</p>
-              </div>
-              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                <div className="flex items-center gap-2 mb-2">
-                  <BarChart2 size={13} className="text-muted-foreground/50" />
-                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold">Total on platform</p>
-                </div>
-                <p className="text-xl font-display font-bold text-white">{formatCurrency((adminStats as any).platformTotalBalance ?? 0)}</p>
-              </div>
-            </div>
-          </Card>
-        </motion.div>
+            ))}
+          </div>
+          <Hr />
+        </>
       )}
 
-      <motion.div variants={iv}>
-        <Card className="p-5">
-          <p className="text-[10px] font-mono tracking-[0.15em] text-muted-foreground/50 uppercase mb-3">Platform Summary</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-            <div className="p-3 rounded-lg bg-white/[0.03] border border-white/5">
-              <p className="text-muted-foreground text-xs mb-1">Total Withdrawal Volume</p>
-              <p className="text-white font-semibold">${withdrawals?.filter(w => w.status === "Approved").reduce((s, w) => s + w.amount, 0).toLocaleString() || 0}</p>
-            </div>
-            <div className="p-3 rounded-lg bg-white/[0.03] border border-white/5">
-              <p className="text-muted-foreground text-xs mb-1">Pending Value</p>
-              <p className="text-yellow-400 font-semibold">${totalWithdrawalAmount.toLocaleString()}</p>
-            </div>
-            <div className="p-3 rounded-lg bg-white/[0.03] border border-white/5">
-              <p className="text-muted-foreground text-xs mb-1">Bots Approved</p>
-              <p className="text-white font-semibold">{botRequests?.filter(r => r.status === "Approved").length || 0}</p>
-            </div>
-            <div className="p-3 rounded-lg bg-white/[0.03] border border-white/5">
-              <p className="text-muted-foreground text-xs mb-1">VIP Users</p>
-              <p className="text-primary font-semibold">{users?.filter(u => u.accessLevel === "VIP").length || 0}</p>
-            </div>
+      {/* Platform Summary */}
+      <div className="px-6 py-4 border-b border-white/[0.055]">
+        <RL>Platform Summary</RL>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4">
+        {[
+          { label: "Withdrawal Volume", value: formatCurrency(totalWithdrawalVolume), color: "text-white" },
+          { label: "Pending Value", value: formatCurrency(totalWithdrawalAmount), color: "text-yellow-400" },
+          { label: "Bots Approved", value: botRequests?.filter(r => r.status === "Approved").length || 0, color: "text-white" },
+          { label: "VIP Users", value: users?.filter(u => u.accessLevel === "VIP").length || 0, color: "text-white" },
+        ].map((s, i) => (
+          <div key={s.label} className={`px-6 py-5 ${i > 0 ? "border-l border-white/[0.055]" : ""}`}>
+            <RL>{s.label}</RL>
+            <p className={`text-xl font-mono font-bold mt-2 ${s.color}`}>{s.value}</p>
           </div>
-        </Card>
-      </motion.div>
-    </motion.div>
+        ))}
+      </div>
+      <Hr />
+    </div>
   );
 }

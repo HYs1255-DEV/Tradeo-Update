@@ -1,102 +1,112 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBotAccessRequests } from "@/hooks/use-dashboard-data";
-import { Card, Badge } from "@/components/ui/core";
 import { cn } from "@/lib/utils";
-import { ClipboardList, Bot, Search, X, CheckCircle2, Clock, XCircle } from "lucide-react";
+import { Bot, Search, X, CheckCircle2, Clock, XCircle, ChevronRight } from "lucide-react";
 import type { BotAccessRequest } from "@/lib/fake-data";
 
-const containerVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.08 } } };
-const itemVariants = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } } };
+const RL = ({ children }: { children: React.ReactNode }) => (
+  <p className="text-[9px] font-mono tracking-[0.28em] text-white/20 uppercase select-none">{children}</p>
+);
+const Hr = ({ className }: { className?: string }) => (
+  <div className={cn("w-full h-px bg-white/[0.055]", className)} />
+);
+const rise = (d = 0) => ({
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as any, delay: d } },
+});
 
+type ExtendedStatus = "Approved" | "Rejected" | "Pending" | "AwaitingPayment";
+const STATUS_COLOR: Record<string, string> = {
+  Approved: "text-emerald-400",
+  AwaitingPayment: "text-yellow-400",
+  Pending: "text-white/40",
+  Rejected: "text-red-400",
+};
 const BOT_COLORS: Record<string, string> = {
-  "Alpha Scalper": "text-orange-400",
-  "Momentum Pro": "text-blue-400",
-  "Grid Master": "text-green-400",
-  "Night Owl": "text-purple-400",
-  "Quantum Pulse": "text-cyan-400",
-  "Apex Trend": "text-yellow-400",
-  "VoltaEdge": "text-violet-400",
-  "TitanFlow": "text-amber-400",
-  "NovaGrid X": "text-teal-400",
+  "Alpha Scalper": "text-orange-400", "Momentum Pro": "text-blue-400",
+  "Grid Master": "text-emerald-400", "Night Owl": "text-purple-400",
+  "Quantum Pulse": "text-cyan-400", "Apex Trend": "text-yellow-400",
+  "VoltaEdge": "text-violet-400", "TitanFlow": "text-amber-400", "NovaGrid X": "text-teal-400",
 };
 
+/* ── Detail Panel ── */
 function DetailPanel({ request, onClose }: { request: BotAccessRequest; onClose: () => void }) {
-  const isAwaitingPayment = request.status === "AwaitingPayment";
-  const isApproved = request.status === "Approved";
-  const isRejected = request.status === "Rejected";
+  const status = request.status as ExtendedStatus;
+  const isApproved = status === "Approved";
+  const isRejected = status === "Rejected";
+  const isAwaiting = status === "AwaitingPayment";
 
   const timeline = [
     { step: "Submitted", done: true, date: request.requestDate },
-    { step: "Under Review", done: request.status !== "Pending", date: request.status !== "Pending" ? request.requestDate : null },
-    { step: "Awaiting Payment", done: isAwaitingPayment || isApproved, date: isAwaitingPayment || isApproved ? request.assignedDate || request.requestDate : null },
-    { step: "Payment Confirmed", done: isApproved || isRejected, date: request.assignedDate || null },
+    { step: "Under Review", done: status !== "Pending", date: status !== "Pending" ? request.requestDate : null },
+    { step: "Awaiting Payment", done: isAwaiting || isApproved, date: isAwaiting || isApproved ? (request.assignedDate || request.requestDate) : null },
+    { step: "Payment Confirmed", done: isApproved, date: isApproved ? request.assignedDate : null },
   ];
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: 40 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 40 }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="w-full lg:w-[380px] shrink-0"
+      initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed inset-y-0 right-0 z-50 w-full max-w-sm border-l border-white/[0.07] bg-[#07080D] flex flex-col"
     >
-      <Card className="p-5 h-full flex flex-col gap-5 sticky top-4">
-        <div className="flex justify-between items-start">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center">
-              <Bot size={18} className={BOT_COLORS[request.botName] || "text-primary"} />
-            </div>
-            <div>
-              <h3 className={cn("font-bold", BOT_COLORS[request.botName] || "text-white")}>{request.botName}</h3>
-              <p className="text-xs text-muted-foreground">Access Request</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-white transition-colors">
-            <X size={16} />
-          </button>
+      <div className="p-5 border-b border-white/[0.055] flex items-start justify-between sticky top-0 bg-[#07080D]">
+        <div>
+          <RL>Access Request</RL>
+          <p className={cn("font-bold mt-1", BOT_COLORS[request.botName] ?? "text-white")}>{request.botName}</p>
+        </div>
+        <button onClick={onClose} className="text-white/30 hover:text-white transition-colors mt-0.5"><X size={15} /></button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {/* Status */}
+        <div className="px-5 py-4 border-b border-white/[0.055]">
+          <RL>Status</RL>
+          <p className={cn("text-lg font-mono font-bold mt-1.5", STATUS_COLOR[status] ?? "text-white/60")}>
+            {status === "AwaitingPayment" ? "Awaiting Payment" :
+             status === "Approved" ? "Payment Confirmed" : status}
+          </p>
         </div>
 
-        <div className="space-y-2.5 text-sm">
-          {[
-            { label: "Status", value: <Badge variant={isApproved ? "success" : isRejected ? "destructive" : "pending"}>{isApproved ? "Payment Confirmed" : isAwaitingPayment ? "Awaiting Payment" : request.status}</Badge> },
-            { label: "Request Date", value: <span className="text-white">{request.requestDate}</span> },
-            { label: "Assigned Date", value: <span className="text-white">{request.assignedDate || "—"}</span> },
-          ].map(r => (
-            <div key={r.label} className="flex justify-between items-center py-2 border-b border-white/5">
-              <span className="text-muted-foreground">{r.label}</span>
-              {r.value}
+        {/* Dates */}
+        {[
+          { label: "Request Date", value: request.requestDate },
+          { label: "Assigned Date", value: request.assignedDate || "—" },
+        ].map((r, i, arr) => (
+          <div key={r.label}>
+            <div className="flex items-center justify-between px-5 py-3.5">
+              <RL>{r.label}</RL>
+              <span className="text-xs font-mono text-white/50">{r.value}</span>
             </div>
-          ))}
-        </div>
+            {i < arr.length - 1 && <Hr />}
+          </div>
+        ))}
+        <Hr />
 
         {/* Timeline */}
-        <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Timeline</p>
-          <div className="space-y-3">
+        <div className="px-5 py-4 border-b border-white/[0.055]">
+          <div className="mb-4"><RL>Timeline</RL></div>
+          <div className="space-y-0 mt-3">
             {timeline.map((t, i) => (
               <div key={t.step} className="flex items-start gap-3">
                 <div className="flex flex-col items-center">
-                  <div className={cn(
-                    "w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0",
+                  <div className={cn("w-5 h-5 border flex items-center justify-center shrink-0 transition-all",
                     t.done
-                      ? (request.status === "Rejected" && i === 2) ? "bg-red-500/20 border-red-500/50" : "bg-primary/20 border-primary/50"
-                      : "bg-white/5 border-white/15"
+                      ? (isRejected && i === 2) ? "bg-red-500/10 border-red-500/30" : "bg-primary/10 border-primary/40"
+                      : "bg-white/[0.03] border-white/10"
                   )}>
                     {t.done
-                      ? (request.status === "Rejected" && i === 2)
-                        ? <XCircle size={12} className="text-red-400" />
-                        : <CheckCircle2 size={12} className="text-primary" />
-                      : <Clock size={12} className="text-muted-foreground" />
+                      ? (isRejected && i === 2) ? <XCircle size={10} className="text-red-400" /> : <CheckCircle2 size={10} className="text-primary" />
+                      : <Clock size={10} className="text-white/15" />
                     }
                   </div>
                   {i < timeline.length - 1 && (
-                    <div className={cn("w-px h-6 mt-1", t.done ? "bg-primary/30" : "bg-white/10")} />
+                    <div className={cn("w-px h-8 mt-0.5", t.done ? "bg-primary/20" : "bg-white/[0.055]")} />
                   )}
                 </div>
-                <div className="flex-1 min-w-0 pt-0.5">
-                  <p className={cn("text-sm font-medium", t.done ? "text-white" : "text-muted-foreground")}>{t.step}</p>
-                  {t.date && <p className="text-xs text-muted-foreground mt-0.5">{t.date}</p>}
+                <div className="pb-4 min-w-0">
+                  <p className={cn("text-xs font-mono font-bold", t.done ? "text-white/70" : "text-white/20")}>{t.step}</p>
+                  {t.date && <p className="text-[9px] font-mono text-white/20 mt-0.5">{t.date}</p>}
                 </div>
               </div>
             ))}
@@ -105,25 +115,24 @@ function DetailPanel({ request, onClose }: { request: BotAccessRequest; onClose:
 
         {/* Admin note */}
         {request.adminNote && (
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Admin Note</p>
-            <div className="bg-white/[0.03] border border-white/8 rounded-lg p-3">
-              <p className="text-sm text-muted-foreground italic">"{request.adminNote}"</p>
-            </div>
+          <div className="px-5 py-4 border-b border-white/[0.055]">
+            <RL>Admin Note</RL>
+            <p className="text-[11px] text-white/35 mt-2 italic">"{request.adminNote}"</p>
           </div>
         )}
 
-        {request.status === "Rejected" && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3">
-            <p className="text-xs text-red-400 font-semibold mb-1">Access Denied</p>
-            <p className="text-xs text-muted-foreground">Your request was not approved. Contact support for more information.</p>
+        {isRejected && (
+          <div className="px-5 py-4 bg-red-500/[0.02]">
+            <RL>Access Denied</RL>
+            <p className="text-[11px] text-red-400/60 mt-2 leading-relaxed">Your request was not approved. Contact support for more information.</p>
           </div>
         )}
-      </Card>
+      </div>
     </motion.div>
   );
 }
 
+/* ── Page ── */
 export default function BotAccessHistory() {
   const { data: requests, isLoading } = useBotAccessRequests();
   const [search, setSearch] = useState("");
@@ -131,146 +140,137 @@ export default function BotAccessHistory() {
   const [selected, setSelected] = useState<BotAccessRequest | null>(null);
 
   if (isLoading) return (
-    <div className="flex items-center justify-center h-[60vh]">
-      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+    <div className="animate-pulse space-y-6 pb-12">
+      <div className="h-3 w-40 bg-white/[0.04]" />
+      <div className="h-px bg-white/[0.055]" />
+      {[0, 1, 2, 3].map(i => <div key={i} className="h-14 bg-white/[0.02]" />)}
     </div>
   );
 
+  const all = requests ?? [];
   const stats = {
-    total: requests?.length || 0,
-    approved: requests?.filter(r => r.status === "Approved").length || 0,
-    awaitingPayment: requests?.filter(r => r.status === "AwaitingPayment").length || 0,
-    pending: requests?.filter(r => r.status === "Pending").length || 0,
-    rejected: requests?.filter(r => r.status === "Rejected").length || 0,
+    total: all.length,
+    approved: all.filter(r => r.status === "Approved").length,
+    awaiting: all.filter(r => r.status === "AwaitingPayment").length,
+    pending: all.filter(r => r.status === "Pending").length,
+    rejected: all.filter(r => r.status === "Rejected").length,
   };
 
-  const filtered = requests?.filter(r => {
-    const matchSearch = r.botName.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === "All" || r.status === statusFilter;
+  const filtered = all.filter(r => {
+    const matchSearch = !search || r.botName.toLowerCase().includes(search.toLowerCase());
+    const matchStatus = statusFilter === "All" || (r.status as string) === statusFilter;
     return matchSearch && matchStatus;
   });
 
   return (
-    <motion.div variants={containerVariants} initial="hidden" animate="show" className="space-y-8 pb-12 max-w-7xl mx-auto">
-      <div>
-        <p className="text-[10px] font-mono tracking-[0.2em] text-primary/50 uppercase mb-2">Access Requests</p>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">Bot Access History</h1>
-        <p className="text-sm text-muted-foreground/60 mt-1">All your strategy access requests and their current status.</p>
-      </div>
+    <motion.div
+      initial="hidden" animate="show"
+      variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
+      className="pb-16"
+    >
+      {/* Header */}
+      <motion.div variants={rise(0)} className="mb-8">
+        <RL>Access Requests</RL>
+        <h1 className="text-4xl font-bold text-white tracking-tight mt-1.5">Bot Access History</h1>
+      </motion.div>
 
-      {/* Stats */}
-      <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {[
-          { label: "Total Requests", value: stats.total },
-          { label: "Active / Granted", value: stats.approved, color: "text-green-400" },
-          { label: "Awaiting Payment", value: stats.awaitingPayment, color: "text-primary" },
-          { label: "Pending Review", value: stats.pending, color: "text-yellow-400" },
-        ].map(s => (
-          <Card key={s.label} className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">{s.label}</p>
-            <p className={cn("text-2xl font-display font-bold", s.color || "text-white")}>{s.value}</p>
-          </Card>
+      {/* Stats strip */}
+      <motion.div variants={rise(0.04)}>
+        <Hr />
+        <div className="grid grid-cols-2 lg:grid-cols-4">
+          {[
+            { label: "Total Requests", value: String(stats.total), color: "text-white/80" },
+            { label: "Active / Granted", value: String(stats.approved), color: "text-emerald-400" },
+            { label: "Awaiting Payment", value: String(stats.awaiting), color: "text-primary" },
+            { label: "Pending Review", value: String(stats.pending), color: "text-yellow-400" },
+          ].map((m, i) => (
+            <div key={m.label} className={cn("py-5 px-5", i > 0 && "border-l border-white/[0.055]")}>
+              <RL>{m.label}</RL>
+              <p className={cn("text-3xl font-mono font-bold tabular-nums mt-1.5", m.color)}>{m.value}</p>
+            </div>
+          ))}
+        </div>
+        <Hr />
+      </motion.div>
+
+      {/* Filters */}
+      <motion.div variants={rise(0.07)} className="mt-6 flex flex-col sm:flex-row gap-3">
+        <div className="relative max-w-xs">
+          <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20" />
+          <input
+            value={search} onChange={e => setSearch(e.target.value)}
+            placeholder="Search by bot name..."
+            className="w-full bg-white/[0.03] border border-white/[0.07] pl-8 pr-4 py-2.5 text-white font-mono text-xs focus:outline-none focus:border-primary/50 transition-colors"
+          />
+        </div>
+        <div className="flex gap-1">
+          {["All", "Approved", "AwaitingPayment", "Pending", "Rejected"].map(s => (
+            <button key={s} onClick={() => setStatusFilter(s)}
+              className={cn("px-3 py-2 text-[10px] font-mono border transition-all whitespace-nowrap",
+                statusFilter === s ? "bg-primary text-black border-primary font-bold" : "text-white/25 border-white/[0.06] hover:border-white/15 hover:text-white/60"
+              )}>
+              {s === "AwaitingPayment" ? "Awaiting Payment" : s}
+            </button>
+          ))}
+        </div>
+      </motion.div>
+
+      {/* Table */}
+      <motion.div variants={rise(0.1)} className="mt-6">
+        <Hr />
+        {/* Header row */}
+        <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_32px] gap-4 px-5 py-3 bg-white/[0.015]">
+          {["Bot", "Request Date", "Status", "Assigned Date", "Admin Note", ""].map(h => (
+            <div key={h}><RL>{h}</RL></div>
+          ))}
+        </div>
+        <Hr />
+
+        {filtered.length === 0 ? (
+          <div className="flex flex-col items-center py-24 gap-3">
+            <Bot size={28} className="text-white/10" />
+            <p className="text-[10px] font-mono text-white/20">No requests found</p>
+          </div>
+        ) : filtered.map((r, i) => (
+          <div key={r.id}>
+            <div
+              className={cn(
+                "grid grid-cols-[2fr_1fr_1fr_1fr_1fr_32px] gap-4 px-5 py-4 cursor-pointer transition-colors items-center",
+                selected?.id === r.id ? "bg-primary/[0.03] border-l-2 border-l-primary" : "hover:bg-white/[0.02] border-l-2 border-l-transparent"
+              )}
+              onClick={() => setSelected(selected?.id === r.id ? null : r)}
+            >
+              <div className="flex items-center gap-2.5">
+                <Bot size={13} className={cn("shrink-0", BOT_COLORS[r.botName] ?? "text-white/30")} />
+                <span className={cn("text-sm font-bold truncate", BOT_COLORS[r.botName] ?? "text-white/70")}>{r.botName}</span>
+              </div>
+              <p className="text-[10px] font-mono text-white/30 whitespace-nowrap">{r.requestDate}</p>
+              <p className={cn("text-[10px] font-mono font-bold", STATUS_COLOR[r.status as string] ?? "text-white/30")}>
+                {(r.status as string) === "AwaitingPayment" ? "Awaiting" :
+                 r.status === "Approved" ? "Confirmed" : r.status}
+              </p>
+              <p className="text-[10px] font-mono text-white/25 whitespace-nowrap">{r.assignedDate || "—"}</p>
+              <p className="text-[10px] text-white/20 italic truncate">{r.adminNote || "—"}</p>
+              <ChevronRight size={12} className="text-white/15" />
+            </div>
+            <Hr />
+          </div>
         ))}
       </motion.div>
 
-      <div className={cn("flex gap-6 transition-all", selected ? "items-start" : "")}>
-        {/* Main table */}
-        <motion.div variants={itemVariants} className="flex-1 min-w-0">
-          <Card className="overflow-hidden">
-            {/* Search + Filters */}
-            <div className="p-4 border-b border-white/5 flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Search by bot name..."
-                  className="w-full bg-white/[0.04] border border-white/8 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/40 transition-colors"
-                />
-              </div>
-              <div className="flex gap-2">
-                {["All", "Approved", "AwaitingPayment", "Pending", "Rejected"].map(s => (
-                  <button
-                    key={s}
-                    onClick={() => setStatusFilter(s)}
-                    className={cn(
-                      "px-3 py-1.5 rounded-lg text-xs font-medium transition-all border whitespace-nowrap",
-                      statusFilter === s
-                        ? "bg-primary/15 text-primary border-primary/30"
-                        : "text-muted-foreground border-white/8 hover:text-white"
-                    )}
-                  >
-                    {s === "AwaitingPayment" ? "Awaiting Payment" : s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {(!filtered || filtered.length === 0) ? (
-              <div className="p-12 text-center">
-                <div className="w-14 h-14 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Bot size={24} className="text-muted-foreground" />
-                </div>
-                <h3 className="text-lg font-bold text-white mb-1">No requests found</h3>
-                <p className="text-muted-foreground text-sm">Try adjusting your search or filter.</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="text-xs uppercase text-muted-foreground bg-white/[0.02] border-b border-white/5">
-                    <tr>
-                      <th className="px-5 py-4 font-medium">Bot</th>
-                      <th className="px-5 py-4 font-medium">Request Date</th>
-                      <th className="px-5 py-4 font-medium">Status</th>
-                      <th className="px-5 py-4 font-medium">Assigned Date</th>
-                      <th className="px-5 py-4 font-medium">Admin Note</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {filtered.map((r) => (
-                      <tr
-                        key={r.id}
-                        onClick={() => setSelected(selected?.id === r.id ? null : r)}
-                        className={cn(
-                          "hover:bg-white/[0.03] transition-colors cursor-pointer",
-                          selected?.id === r.id ? "bg-primary/[0.05] border-l-2 border-l-primary" : ""
-                        )}
-                      >
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center shrink-0">
-                              <Bot size={14} className={BOT_COLORS[r.botName] || "text-primary"} />
-                            </div>
-                            <span className={cn("font-semibold", BOT_COLORS[r.botName] || "text-white")}>{r.botName}</span>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4 text-muted-foreground whitespace-nowrap">{r.requestDate}</td>
-                        <td className="px-5 py-4">
-                          <Badge variant={r.status === "Approved" ? "success" : r.status === "Rejected" ? "destructive" : "pending"}>
-                            {r.status === "AwaitingPayment" ? "Awaiting Payment" :
-                             r.status === "Approved" ? "Payment Confirmed" : r.status}
-                          </Badge>
-                        </td>
-                        <td className="px-5 py-4 text-muted-foreground whitespace-nowrap text-xs">{r.assignedDate || "—"}</td>
-                        <td className="px-5 py-4 text-muted-foreground text-xs max-w-[200px]">
-                          {r.adminNote ? <span className="italic">{r.adminNote}</span> : <span className="opacity-40">—</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-        </motion.div>
-
-        {/* Detail panel */}
-        <AnimatePresence>
-          {selected && (
+      {/* Side panel */}
+      <AnimatePresence>
+        {selected && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setSelected(null)}
+              className="fixed inset-0 bg-black/50 z-40"
+            />
             <DetailPanel request={selected} onClose={() => setSelected(null)} />
-          )}
-        </AnimatePresence>
-      </div>
+          </>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
