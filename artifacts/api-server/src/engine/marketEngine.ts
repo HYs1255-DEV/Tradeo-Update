@@ -89,8 +89,8 @@ function tick() {
     event: state.activeEvent ? state.activeEvent.label : null,
   });
 
-  // Broadcast bot P&L rates every 5 ticks (percentage-based for scaling to user capital)
-  if (t % 5 === 0) {
+  // Broadcast bot P&L rates every tick for fluid updates
+  {
     broadcast("bots", bots.map(b => ({
       id: b.id,
       name: b.name,

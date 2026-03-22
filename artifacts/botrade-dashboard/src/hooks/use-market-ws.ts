@@ -30,7 +30,7 @@ interface MarketWSState {
 }
 
 const MAX_HISTORY = 120;
-const POLL_INTERVAL = 2500;
+const POLL_INTERVAL = 1000;
 
 async function fetchBots(): Promise<LiveBot[]> {
   try {

@@ -1,6 +1,7 @@
 import { useState, useMemo, ReactElement } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatCurrency, cn } from "@/lib/utils";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import {
   useBotPortfolio, usePauseResumeInstance, useAddFundsToInstance,
   useDeleteInstance, useDuplicateInstance, useInstanceEvents,
@@ -413,10 +414,12 @@ function InstancePanel({ instance, botName, availableBalance, onClose, liveBots 
               {isActive && (
                 <div className="text-right shrink-0">
                   <RL>Unrealized</RL>
-                  <p className={cn("text-sm font-mono font-bold mt-1.5 tabular-nums transition-colors duration-300",
-                    unrealizedPnl >= 0 ? "text-emerald-400/60" : "text-red-400/60")}>
-                    {unrealizedPnl >= 0 ? "+" : ""}{formatCurrency(unrealizedPnl)}
-                  </p>
+                  <AnimatedNumber
+                    value={unrealizedPnl}
+                    format={(n) => `${n >= 0 ? "+" : ""}${formatCurrency(n)}`}
+                    className={cn("text-sm font-mono font-bold mt-1.5 tabular-nums block transition-colors duration-300",
+                      unrealizedPnl >= 0 ? "text-emerald-400/60" : "text-red-400/60")}
+                  />
                 </div>
               )}
             </div>
@@ -678,10 +681,12 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance, liveBots 
         {activeInstances.length > 0 && (
           <div className="border-t border-white/[0.055] px-4 py-3 flex items-center justify-between">
             <RL>Unrealized P&L</RL>
-            <span className={cn("text-xs font-mono font-bold tabular-nums transition-colors duration-300",
-              liveUnrealizedPnl >= 0 ? "text-emerald-400/70" : "text-red-400/70")}>
-              {liveUnrealizedPnl >= 0 ? "+" : ""}{formatCurrency(liveUnrealizedPnl)}
-            </span>
+            <AnimatedNumber
+              value={liveUnrealizedPnl}
+              format={(n) => `${n >= 0 ? "+" : ""}${formatCurrency(n)}`}
+              className={cn("text-xs font-mono font-bold tabular-nums transition-colors duration-300",
+                liveUnrealizedPnl >= 0 ? "text-emerald-400/70" : "text-red-400/70")}
+            />
           </div>
         )}
 
@@ -745,10 +750,12 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance, liveBots 
                               isActive ? "text-emerald-400" : inst.status === "Paused" ? "text-yellow-400" : "text-primary/60"
                             )}>{inst.status}</span>
                           </div>
-                          <span className={cn("text-[11px] font-mono font-bold tabular-nums shrink-0",
-                            pnl >= 0 ? "text-emerald-400" : "text-red-400")}>
-                            {pnl >= 0 ? "+" : ""}{formatCurrency(pnl)}
-                          </span>
+                          <AnimatedNumber
+                            value={pnl}
+                            format={(n) => `${n >= 0 ? "+" : ""}${formatCurrency(n)}`}
+                            className={cn("text-[11px] font-mono font-bold tabular-nums shrink-0",
+                              pnl >= 0 ? "text-emerald-400" : "text-red-400")}
+                          />
                           {inst.status !== "Locked" && (
                             <button
                               onClick={() => handleCardToggle(inst)}

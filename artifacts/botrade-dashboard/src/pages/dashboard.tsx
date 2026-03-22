@@ -10,6 +10,7 @@ import {
 } from "@/hooks/use-dashboard-data";
 import { formatCurrency, cn } from "@/lib/utils";
 import { useMarketWebSocket, LiveBot } from "@/hooks/use-market-ws";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { ArrowUpRight, Minus, Radio, TrendingUp, TrendingDown, Wallet, Bot } from "lucide-react";
 
 const BOT_NAME_TO_ENGINE_ID: Record<string, string> = {
@@ -307,11 +308,13 @@ export default function Dashboard() {
               <RuleLabel>Unrealized P&L</RuleLabel>
               <TrendingDown size={13} className={cn(unrealized < 0 ? "text-red-400/40" : "text-white/15")} />
             </div>
-            <p className={cn("text-xl font-mono font-bold mt-2 tabular-nums tracking-tight",
-              unrealized > 0 ? "text-emerald-400/80" : unrealized < 0 ? "text-red-400/70" : "text-white/20"
-            )}>
-              {unrealized !== 0 ? `${unrealized > 0 ? "+" : ""}${formatCurrency(unrealized)}` : "—"}
-            </p>
+            <AnimatedNumber
+              value={unrealized}
+              format={(n) => n !== 0 ? `${n > 0 ? "+" : ""}${formatCurrency(n)}` : "—"}
+              className={cn("text-xl font-mono font-bold mt-2 tabular-nums tracking-tight block",
+                unrealized > 0 ? "text-emerald-400/80" : unrealized < 0 ? "text-red-400/70" : "text-white/20"
+              )}
+            />
             <p className="text-[9px] text-white/20 font-mono mt-0.5">Open positions</p>
           </div>
 
