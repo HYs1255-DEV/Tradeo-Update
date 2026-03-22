@@ -324,7 +324,8 @@ botInstancesRouter.delete("/:id", requireAuth, async (req, res) => {
 
     const investedAmountVal = parseFloat(String(inst.investedAmount));
     const livePnlRate = getPnlRateForBot(inst.botName);
-    const liveUnrealizedPnl = inst.status === "Active"
+    const isRunning = inst.status === "Active" || inst.status === "Paused";
+    const liveUnrealizedPnl = isRunning
       ? parseFloat((investedAmountVal * livePnlRate).toFixed(2))
       : parseFloat(String(inst.unrealizedPnl));
 

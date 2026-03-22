@@ -261,9 +261,13 @@ function AddFundsModal({ instance, botName, balance, onConfirm, onClose }: {
 }
 
 /* ─── Close Modal ─── */
-function CloseModal({ instance, botName, onConfirm, onClose }: {
-  instance: any; botName: string; onConfirm: () => void; onClose: () => void;
+function CloseModal({ instance, botName, liveUnrealizedPnl, onConfirm, onClose }: {
+  instance: any; botName: string; liveUnrealizedPnl: number; onConfirm: () => void; onClose: () => void;
 }) {
+  const capital = instance.capital ?? 0;
+  const realizedPnl = instance.realizedPnl ?? 0;
+  const returnValue = capital + realizedPnl + liveUnrealizedPnl;
+  const totalPnl = realizedPnl + liveUnrealizedPnl;
   return (
     <ModalShell onClose={onClose}>
       <div className="p-6 space-y-5">
@@ -277,19 +281,19 @@ function CloseModal({ instance, botName, onConfirm, onClose }: {
         <div className="grid grid-cols-2 gap-3">
           <div className="glass-card p-4 rounded-xl">
             <RL>Capital</RL>
-            <p className="text-white font-mono font-bold text-sm mt-2">{formatCurrency(instance.capital)}</p>
+            <p className="text-white font-mono font-bold text-sm mt-2">{formatCurrency(capital)}</p>
           </div>
           <div className="glass-card p-4 rounded-xl">
             <RL>Return Value</RL>
-            <p className={cn("font-mono font-bold text-sm mt-2", (instance.realizedPnl ?? 0) >= 0 ? "text-emerald-400" : "text-red-400")}>
-              {formatCurrency(instance.currentValue ?? instance.capital)}
+            <p className={cn("font-mono font-bold text-sm mt-2", totalPnl >= 0 ? "text-emerald-400" : "text-red-400")}>
+              {formatCurrency(returnValue)}
             </p>
           </div>
         </div>
         <div className="flex items-start gap-2.5 p-3.5 rounded-xl border border-red-500/20 bg-red-500/[0.04]">
           <AlertTriangle size={13} className="text-red-400 mt-0.5 shrink-0" />
           <p className="text-[11px] text-red-400/80 leading-relaxed">
-            Closing permanently stops all trading. {formatCurrency(instance.currentValue ?? instance.capital)} will be returned to your available balance.
+            Closing permanently stops all trading. {formatCurrency(returnValue)} will be returned to your available balance.
           </p>
         </div>
         <div className="flex gap-2">
@@ -339,7 +343,8 @@ function InstancePanel({ instance, botName, availableBalance, onClose, liveBots 
   const realizedPnl = instance.realizedPnl ?? instance.profit ?? 0;
   const engineId = BOT_NAME_TO_ENGINE_ID[botName];
   const liveBot = engineId ? liveBots.find(b => b.id === engineId) : null;
-  const unrealizedPnl = (liveBot && liveStatus === "Active")
+  const isRunning = liveStatus === "Active" || liveStatus === "Paused";
+  const unrealizedPnl = (liveBot && isRunning)
     ? (instance.capital ?? 0) * liveBot.pnlRate
     : (instance.unrealizedPnl ?? 0);
   const isActive = liveStatus === "Active";
@@ -411,7 +416,7 @@ function InstancePanel({ instance, botName, availableBalance, onClose, liveBots 
                   {realizedPnl >= 0 ? "+" : ""}{formatCurrency(realizedPnl)}
                 </p>
               </div>
-              {isActive && (
+              {isRunning && (
                 <div className="text-right shrink-0">
                   <RL>Unrealized</RL>
                   <AnimatedNumber
@@ -541,7 +546,7 @@ function InstancePanel({ instance, botName, availableBalance, onClose, liveBots 
             onConfirm={handleAddFunds} onClose={() => setInner(null)} />
         )}
         {inner === "close" && (
-          <CloseModal instance={instance} botName={botName}
+          <CloseModal instance={instance} botName={botName} liveUnrealizedPnl={unrealizedPnl}
             onConfirm={handleClose} onClose={() => setInner(null)} />
         )}
       </AnimatePresence>
@@ -596,7 +601,8 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance, liveBots 
   const botName = group.name ?? group.botName ?? "";
   const engineId = BOT_NAME_TO_ENGINE_ID[botName];
   const liveBot = liveBots.find(b => b.id === engineId);
-  const liveUnrealizedPnl = liveBot ? activeInstances.reduce((s, i) => s + (i.capital ?? 0) * liveBot.pnlRate, 0) : totalUnrealizedPnl;
+  const runningInstances = instances.filter(i => i.status === "Active" || i.status === "Paused");
+  const liveUnrealizedPnl = liveBot ? runningInstances.reduce((s, i) => s + (i.capital ?? 0) * liveBot.pnlRate, 0) : totalUnrealizedPnl;
   const pnlPositive = totalRealizedPnl >= 0;
 
   // Card glow class
@@ -678,7 +684,7 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance, liveBots 
         </div>
 
         {/* Unrealized P&L (live from engine) */}
-        {activeInstances.length > 0 && (
+        {runningInstances.length > 0 && (
           <div className="border-t border-white/[0.055] px-4 py-3 flex items-center justify-between">
             <RL>Unrealized P&L</RL>
             <AnimatedNumber
@@ -731,8 +737,10 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance, liveBots 
                   </div>
                   {liveInstances.map((inst, i) => {
                     const isActive = inst.status === "Active";
-                    const instLivePnl = (liveBot && isActive) ? (inst.capital ?? 0) * liveBot.pnlRate : 0;
-                    const pnl = isActive ? instLivePnl : (inst.realizedPnl ?? inst.profit ?? 0);
+                    const isPaused = inst.status === "Paused";
+                    const instRunning = isActive || isPaused;
+                    const instLivePnl = (liveBot && instRunning) ? (inst.capital ?? 0) * liveBot.pnlRate : 0;
+                    const pnl = instRunning ? instLivePnl : (inst.realizedPnl ?? inst.profit ?? 0);
                     const botName = group.name ?? group.botName;
                     return (
                       <div key={inst.instanceId}>
