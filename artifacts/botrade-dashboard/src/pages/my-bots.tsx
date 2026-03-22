@@ -321,11 +321,23 @@ function InstancePanel({ instance, botName, availableBalance, onClose }: {
   const addFunds = useAddFundsToInstance();
   const closeInst = useDeleteInstance();
 
+  // Read live status from the portfolio cache so the panel reacts immediately
+  // when pause/resume is toggled (optimistic update) without a page reload.
+  const { data: portfolio } = useBotPortfolio();
+  const liveStatus: string = useMemo(() => {
+    if (!portfolio) return instance.status;
+    for (const g of portfolio as any[]) {
+      const hit = (g.instances ?? []).find((i: any) => i.instanceId === instance.instanceId);
+      if (hit) return hit.status;
+    }
+    return instance.status;
+  }, [portfolio, instance.instanceId, instance.status]);
+
   const realizedPnl = instance.realizedPnl ?? instance.profit ?? 0;
   const unrealizedPnl = instance.unrealizedPnl ?? 0;
-  const isActive = instance.status === "Active";
-  const isClosed = instance.status === "Closed";
-  const isLocked = instance.status === "Locked";
+  const isActive = liveStatus === "Active";
+  const isClosed = liveStatus === "Closed";
+  const isLocked = liveStatus === "Locked";
 
   const handleToggle = () =>
     pauseResume.mutate({ id: instance.instanceId }, {
@@ -363,15 +375,15 @@ function InstancePanel({ instance, botName, availableBalance, onClose }: {
               <div className="flex items-center gap-2.5 mt-1.5">
                 <div className={cn("w-1.5 h-1.5 rounded-full shrink-0",
                   isActive ? "bg-emerald-400 animate-pulse shadow-[0_0_6px_rgba(52,211,153,0.7)]"
-                    : instance.status === "Paused" ? "bg-yellow-400"
-                    : instance.status === "Locked" ? "bg-red-400"
+                    : liveStatus === "Paused" ? "bg-yellow-400"
+                    : liveStatus === "Locked" ? "bg-red-400"
                     : "bg-white/20"
                 )} />
                 <p className="text-white font-bold">#{instance.instanceNumber}</p>
                 <span className={cn("text-[10px] font-mono font-bold",
-                  isActive ? "text-emerald-400" : instance.status === "Paused" ? "text-yellow-400" : isClosed ? "text-white/25" : "text-red-400"
+                  isActive ? "text-emerald-400" : liveStatus === "Paused" ? "text-yellow-400" : isClosed ? "text-white/25" : "text-red-400"
                 )}>
-                  {instance.status}
+                  {liveStatus}
                 </span>
               </div>
             </div>
