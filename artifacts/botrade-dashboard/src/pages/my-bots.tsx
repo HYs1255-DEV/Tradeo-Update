@@ -343,10 +343,10 @@ function InstancePanel({ instance, botName, availableBalance, onClose, liveBots 
   const realizedPnl = instance.realizedPnl ?? instance.profit ?? 0;
   const engineId = BOT_NAME_TO_ENGINE_ID[botName];
   const liveBot = engineId ? liveBots.find(b => b.id === engineId) : null;
-  const isRunning = liveStatus === "Active" || liveStatus === "Paused";
-  const unrealizedPnl = (liveBot && isRunning)
+  const unrealizedPnl = (liveBot && liveStatus === "Active")
     ? (instance.capital ?? 0) * liveBot.pnlRate
     : (instance.unrealizedPnl ?? 0);
+  const isRunning = liveStatus === "Active" || liveStatus === "Paused";
   const isActive = liveStatus === "Active";
   const isClosed = liveStatus === "Closed";
   const isLocked = liveStatus === "Locked";
@@ -602,7 +602,9 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance, liveBots 
   const engineId = BOT_NAME_TO_ENGINE_ID[botName];
   const liveBot = liveBots.find(b => b.id === engineId);
   const runningInstances = instances.filter(i => i.status === "Active" || i.status === "Paused");
-  const liveUnrealizedPnl = liveBot ? runningInstances.reduce((s, i) => s + (i.capital ?? 0) * liveBot.pnlRate, 0) : totalUnrealizedPnl;
+  const activeLivePnl = liveBot ? activeInstances.reduce((s, i) => s + (i.capital ?? 0) * liveBot.pnlRate, 0) : activeInstances.reduce((s, i) => s + (i.unrealizedPnl ?? 0), 0);
+  const pausedFrozenPnl = pausedInstances.reduce((s, i) => s + (i.unrealizedPnl ?? 0), 0);
+  const liveUnrealizedPnl = activeLivePnl + pausedFrozenPnl;
   const pnlPositive = totalRealizedPnl >= 0;
 
   // Card glow class
@@ -739,8 +741,8 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance, liveBots 
                     const isActive = inst.status === "Active";
                     const isPaused = inst.status === "Paused";
                     const instRunning = isActive || isPaused;
-                    const instLivePnl = (liveBot && instRunning) ? (inst.capital ?? 0) * liveBot.pnlRate : 0;
-                    const pnl = instRunning ? instLivePnl : (inst.realizedPnl ?? inst.profit ?? 0);
+                    const instLivePnl = (liveBot && isActive) ? (inst.capital ?? 0) * liveBot.pnlRate : 0;
+                    const pnl = isActive ? instLivePnl : isPaused ? (inst.unrealizedPnl ?? 0) : (inst.realizedPnl ?? inst.profit ?? 0);
                     const botName = group.name ?? group.botName;
                     return (
                       <div key={inst.instanceId}>

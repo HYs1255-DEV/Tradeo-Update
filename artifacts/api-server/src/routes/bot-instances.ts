@@ -228,9 +228,17 @@ botInstancesRouter.patch("/:id/status", requireAuth, async (req, res) => {
       lastActivity: today,
       updatedAt: now,
     };
-    if (newStatus === "Paused") statusUpdate.pausedAt = now;
+    if (newStatus === "Paused") {
+      statusUpdate.pausedAt = now;
+      const capital = parseFloat(String(current.investedAmount));
+      const pnlRate = getPnlRateForBot(current.botName);
+      const frozenPnl = parseFloat((capital * pnlRate).toFixed(2));
+      statusUpdate.unrealizedPnl = String(frozenPnl) as any;
+      statusUpdate.currentValue = String(parseFloat((capital + parseFloat(String(current.realizedPnl)) + frozenPnl).toFixed(2))) as any;
+    }
     if (newStatus === "Active") {
       statusUpdate.pausedAt = null;
+      statusUpdate.unrealizedPnl = "0" as any;
       if (!current.startedAt) statusUpdate.startedAt = now;
     }
 
@@ -324,8 +332,7 @@ botInstancesRouter.delete("/:id", requireAuth, async (req, res) => {
 
     const investedAmountVal = parseFloat(String(inst.investedAmount));
     const livePnlRate = getPnlRateForBot(inst.botName);
-    const isRunning = inst.status === "Active" || inst.status === "Paused";
-    const liveUnrealizedPnl = isRunning
+    const liveUnrealizedPnl = inst.status === "Active"
       ? parseFloat((investedAmountVal * livePnlRate).toFixed(2))
       : parseFloat(String(inst.unrealizedPnl));
 
