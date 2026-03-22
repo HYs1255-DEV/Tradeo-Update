@@ -108,7 +108,7 @@ export function simulateInstance(opts: {
   instanceId: number;
   capital: number;
   riskLevel: string;
-  strategyType: string;
+  strategyType?: string;
   startedAt: Date;
   lastExecutionAt: Date | null;
   currentRealizedPnl: number;
@@ -215,7 +215,8 @@ export function simulateInstance(opts: {
   };
 }
 
-function normalizeStrategyKey(strategyType: string): string {
+function normalizeStrategyKey(strategyType: string | undefined | null): string {
+  if (!strategyType) return "titanflow";
   const normalized = strategyType.toLowerCase().replace(/[\s\-_]/g, "");
   if (normalized.includes("titanflow") || normalized.includes("multitimeframe") || normalized.includes("multitime")) return "titanflow";
   if (normalized.includes("novagrid") || normalized.includes("smartgrid") || normalized.includes("adaptivegrid")) return "novagrid";

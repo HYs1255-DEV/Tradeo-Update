@@ -15,18 +15,23 @@ export async function refreshActiveInstance(
   if (capital <= 0) return;
 
   let botWinRate = inst.winRate;
+  let strategyType: string | undefined;
   if (inst.botStrategyId) {
     const rows = await db
-      .select({ winRate: botsTable.winRate })
+      .select({ winRate: botsTable.winRate, strategy: botsTable.strategy })
       .from(botsTable)
       .where(eq(botsTable.id, inst.botStrategyId));
-    if (rows[0]) botWinRate = rows[0].winRate;
+    if (rows[0]) {
+      botWinRate = rows[0].winRate;
+      strategyType = rows[0].strategy ?? undefined;
+    }
   }
 
   const sim = simulateInstance({
     instanceId: inst.id,
     capital,
     riskLevel: inst.riskLevel,
+    strategyType: inst.strategyType ?? strategyType ?? inst.botName,
     startedAt: inst.startedAt ?? inst.createdAt,
     lastExecutionAt: inst.lastExecutionAt,
     currentRealizedPnl: parseFloat(String(inst.realizedPnl)),
