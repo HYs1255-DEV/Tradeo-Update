@@ -456,7 +456,8 @@ export default function Marketplace() {
   const balance = stats?.availableBalance ?? 0;
 
   const getAccessState = (bot: any): BotAccessState => {
-    const owned = portfolio?.find((g: any) => g.botName === bot.name);
+    // API returns `name` (not `botName`) on the group object
+    const owned = portfolio?.find((g: any) => (g.name ?? g.botName) === bot.name);
     if (owned) return "owned";
     const req = accessRequests?.find((r: any) => r.botName === bot.name && r.status !== "Rejected");
     if (!req) return "not_owned";
@@ -525,11 +526,15 @@ export default function Marketplace() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {owned.map((bot: any) => {
               const accessState = getAccessState(bot);
-              const ownedGroup = portfolio?.find((g: any) => g.botName === bot.name);
+              // API returns `name` on groups (not `botName`)
+              const ownedGroup = portfolio?.find((g: any) => (g.name ?? g.botName) === bot.name);
               const payReq = paymentRequests?.find((p: any) => p.botName === bot.name && p.status === "Pending");
-              // Find the best instance to duplicate from (prefer active, fallback to any)
+              // Pick best reference instance: Active > Paused > Locked > any
               const instances = ownedGroup?.instances ?? [];
-              const refInstance = instances.find((i: any) => i.status === "Active") ?? instances[0];
+              const STATUS_PRIO: Record<string, number> = { Active: 4, Paused: 3, Locked: 2, Closed: 1 };
+              const refInstance = [...instances].sort((a, b) =>
+                (STATUS_PRIO[b.status] ?? 0) - (STATUS_PRIO[a.status] ?? 0)
+              )[0];
               return (
                 <BotCard
                   key={bot.id}
@@ -537,7 +542,8 @@ export default function Marketplace() {
                   onRequestAccess={() => setAccessModal(bot)}
                   onPaymentDetails={() => payReq && setPaymentModal(payReq)}
                   onNewInstance={() => {
-                    if (refInstance) setInstanceModal({ bot, instanceId: refInstance.instanceId });
+                    if (!refInstance) return; // no source instance yet — admin hasn't set up first instance
+                    setInstanceModal({ bot, instanceId: refInstance.instanceId });
                   }}
                 />
               );
