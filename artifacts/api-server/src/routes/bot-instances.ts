@@ -389,6 +389,12 @@ botInstancesRouter.post("/:id/duplicate", requireAuth, async (req, res) => {
       .where(and(eq(botInstancesTable.id, instId), eq(botInstancesTable.userId, userId)));
     if (!rows[0]) return res.status(404).json({ error: "Instance not found" });
 
+    const botRows = await db.select().from(botsTable).where(eq(botsTable.name, rows[0].botName));
+    const botMinDeposit = botRows[0] ? parseFloat(String(botRows[0].minDeposit)) : 100;
+    if (amount < botMinDeposit) {
+      return res.status(400).json({ error: `Minimum capital for ${rows[0].botName} is $${botMinDeposit.toLocaleString()}` });
+    }
+
     const profiles = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, userId));
     const profile = profiles[0];
     const balance = profile ? parseFloat(String(profile.balance)) : 0;

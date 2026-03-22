@@ -60,6 +60,11 @@ botRequestsRouter.post("/", requireAuth, async (req, res) => {
 
     const parsedCapital = capitalAmount ? parseFloat(capitalAmount) : 0;
 
+    const botMinDeposit = bot ? parseFloat(String(bot.minDeposit)) : 100;
+    if (parsedCapital > 0 && parsedCapital < botMinDeposit) {
+      return res.status(400).json({ error: `Minimum capital for ${botName} is $${botMinDeposit.toLocaleString()}` });
+    }
+
     if (parsedCapital > 0) {
       try {
         await lockFunds({
