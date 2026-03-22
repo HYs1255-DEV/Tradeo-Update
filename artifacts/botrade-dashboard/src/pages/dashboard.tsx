@@ -1,409 +1,593 @@
 import { motion } from "framer-motion";
-import { BarChart, Bar, ResponsiveContainer, Tooltip } from "recharts";
-import { 
-  useDashboardStats, 
-  useTradingBots, 
-  useTransactions,
+import { Link } from "wouter";
+import {
+  useDashboardStats,
+  useBotPortfolio,
   useUserProfile,
+  usePaymentRequests,
+  useWithdrawalRequests,
+  useBotAccessRequests,
+  useUserDeletionRequests,
+  useNotifications,
 } from "@/hooks/use-dashboard-data";
-import { Card, Badge } from "@/components/ui/core";
-import { TiltCard } from "@/components/ui/tilt-card";
-import { useCountUp } from "@/hooks/use-count-up";
+import { Card, Badge, Button } from "@/components/ui/core";
 import { formatCurrency, cn } from "@/lib/utils";
-import { Wallet, Activity, TrendingUp, Percent, ArrowUpRight, ArrowDownRight, ShieldCheck, CheckCircle2, Signal, Lock, BarChart2 } from "lucide-react";
+import {
+  Wallet, TrendingUp, TrendingDown, Activity, DollarSign, Lock,
+  Bot, ShieldCheck, CheckCircle2, Signal, AlertTriangle, CreditCard,
+  ArrowRight, Clock, Target, BarChart3, ChevronRight, Bell, Layers,
+  Percent, ArrowUpRight, Zap,
+} from "lucide-react";
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.08 } }
+const cv = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.07 } } };
+const iv = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 320, damping: 28 } },
 };
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.23, 1, 0.32, 1] } }
+const RISK_COLOR: Record<string, string> = { Low: "text-green-400", Medium: "text-yellow-400", High: "text-red-400" };
+const RISK_BG: Record<string, string> = {
+  Low: "bg-green-500/10 border-green-500/20",
+  Medium: "bg-yellow-500/10 border-yellow-500/20",
+  High: "bg-red-500/10 border-red-500/20",
 };
 
-function StatCardSkeleton() {
+// ─── KPI Card ──────────────────────────────────────────────────────────────────
+type KpiAccent = "orange" | "green" | "red" | "blue" | "neutral";
+
+const ACCENT_MAP: Record<KpiAccent, { bg: string; border: string; icon: string; shadow: string }> = {
+  orange:  { bg: "bg-primary/10",     border: "border-primary/20",      icon: "text-primary",        shadow: "0 0 14px rgba(255,122,0,0.14)" },
+  green:   { bg: "bg-green-500/10",   border: "border-green-500/20",    icon: "text-green-400",      shadow: "0 0 14px rgba(16,185,129,0.12)" },
+  red:     { bg: "bg-red-500/10",     border: "border-red-500/20",      icon: "text-red-400",        shadow: "none" },
+  blue:    { bg: "bg-blue-500/10",    border: "border-blue-500/20",     icon: "text-blue-400",       shadow: "none" },
+  neutral: { bg: "bg-white/[0.04]",   border: "border-white/[0.07]",    icon: "text-muted-foreground", shadow: "none" },
+};
+
+function KpiCard({ label, value, sub, icon, accent = "neutral" }: {
+  label: string;
+  value: React.ReactNode;
+  sub?: React.ReactNode;
+  icon: React.ReactNode;
+  accent?: KpiAccent;
+}) {
+  const a = ACCENT_MAP[accent];
   return (
-    <div className="rounded-2xl card-premium p-6">
-      <div className="flex items-center justify-between mb-5">
-        <div className="skeleton h-2.5 w-28 rounded" />
-        <div className="skeleton w-9 h-9 rounded-xl" />
+    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <p className="text-[9px] font-semibold text-muted-foreground/45 uppercase tracking-widest">{label}</p>
+        <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center border shrink-0", a.bg, a.border, a.icon)}
+          style={{ boxShadow: a.shadow }}>
+          {icon}
+        </div>
       </div>
-      <div className="skeleton h-7 w-36 rounded mb-3" />
-      <div className="skeleton h-2.5 w-24 rounded" />
+      <div>
+        <div className="text-lg font-display font-bold text-white tracking-tight leading-none">{value}</div>
+        {sub && <div className="mt-1.5 text-[10px] text-muted-foreground/40 leading-snug">{sub}</div>}
+      </div>
     </div>
   );
 }
 
-function GradientBar({ data, activeColor }: { data: { value: number }[]; activeColor: string }) {
+// ─── Attention Item ────────────────────────────────────────────────────────────
+function AttentionItem({ icon, label, sub, badge, ctaHref, ctaLabel }: {
+  icon: React.ReactNode;
+  label: string;
+  sub: string;
+  badge?: React.ReactNode;
+  ctaHref?: string;
+  ctaLabel?: string;
+}) {
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} barCategoryGap="25%">
-        <defs>
-          <linearGradient id={`grad-${activeColor.replace("#","")}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={activeColor} stopOpacity={0.9} />
-            <stop offset="100%" stopColor={activeColor} stopOpacity={0.25} />
-          </linearGradient>
-        </defs>
-        <Tooltip
-          cursor={{ fill: "rgba(255, 255, 255, 0.03)", radius: 4 }}
-          contentStyle={{
-            backgroundColor: "#0F1320",
-            borderColor: "rgba(255,255,255,0.07)",
-            borderRadius: "10px",
-            color: "#EDEDF0",
-            fontSize: "11px",
-            padding: "6px 12px",
-          }}
-          itemStyle={{ color: activeColor }}
-        />
-        <Bar
-          dataKey="value"
-          fill={`url(#grad-${activeColor.replace("#","")})`}
-          radius={[3, 3, 0, 0]}
-          barSize={13}
-        />
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="flex items-center gap-3 px-3.5 py-3 rounded-xl border border-yellow-500/10 bg-yellow-500/[0.025] hover:bg-yellow-500/[0.05] transition-colors">
+      <div className="w-7 h-7 rounded-lg bg-yellow-500/10 border border-yellow-500/15 flex items-center justify-center text-yellow-400/80 shrink-0">
+        {icon}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[11px] font-semibold text-white/80 leading-tight">{label}</p>
+        <p className="text-[9px] text-muted-foreground/40 mt-0.5">{sub}</p>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        {badge}
+        {ctaHref && (
+          <Link href={ctaHref}>
+            <button className="flex items-center gap-0.5 text-[9px] font-bold text-primary/70 hover:text-primary transition-colors uppercase tracking-wider">
+              {ctaLabel ?? "View"} <ArrowRight size={9} />
+            </button>
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }
 
-export default function Dashboard() {
-  const { data: stats, isLoading: statsLoading } = useDashboardStats();
-  const { data: bots, isLoading: botsLoading } = useTradingBots();
-  const { data: transactions, isLoading: txLoading } = useTransactions();
-  const { data: profile } = useUserProfile();
-
-  // winRate and activeBots are integers — countup is safe
-  const winRateCount    = useCountUp(stats?.winRate ?? 0, 1200, 500);
-  const botsCount       = useCountUp(stats?.activeBots ?? 0, 900, 150);
-
-  if (statsLoading || botsLoading || txLoading) {
-    return (
-      <div className="space-y-8 pb-12">
-        <div className="skeleton h-8 w-40 rounded mb-2" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[0, 1, 2, 3].map(i => <StatCardSkeleton key={i} />)}
+// ─── Skeleton ──────────────────────────────────────────────────────────────────
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-6 pb-12">
+      <div className="skeleton h-7 w-40 rounded" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="col-span-2 lg:col-span-2 skeleton h-32 rounded-2xl" />
+        {[...Array(4)].map((_, i) => <div key={i} className="skeleton h-28 rounded-2xl" />)}
+      </div>
+      <div className="skeleton h-11 w-full rounded-xl" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-3">
+          {[...Array(3)].map((_, i) => <div key={i} className="skeleton h-28 rounded-xl" />)}
         </div>
-        <div className="skeleton h-14 w-full rounded-2xl" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {[0, 1, 2].map(i => <div key={i} className="skeleton h-52 rounded-2xl" />)}
+        <div className="space-y-4">
+          <div className="skeleton h-40 rounded-xl" />
+          <div className="skeleton h-36 rounded-xl" />
+          <div className="skeleton h-32 rounded-xl" />
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
+// ─── Main Page ─────────────────────────────────────────────────────────────────
+export default function Dashboard() {
+  const { data: stats, isLoading: statsLoading } = useDashboardStats();
+  const { data: portfolio, isLoading: portLoading } = useBotPortfolio();
+  const { data: profile } = useUserProfile();
+  const { data: paymentRequests } = usePaymentRequests();
+  const { data: withdrawals } = useWithdrawalRequests();
+  const { data: botRequests } = useBotAccessRequests();
+  const { data: userDeletionRequests } = useUserDeletionRequests();
+  const { data: notifications } = useNotifications();
+
+  if (statsLoading || portLoading) return <DashboardSkeleton />;
+
+  // ─── Computed values ────────────────────────────────────────────────────────
+  const availableBalance = stats?.availableBalance ?? 0;
   const lockedBalance = stats?.lockedBalance ?? 0;
-  const totalBalance = stats?.totalBalance ?? 0;
   const allocatedCapital = stats?.totalAllocatedCapital ?? 0;
+  const totalBalance = availableBalance + allocatedCapital + lockedBalance;
+  const realizedPnl = stats?.totalRealizedProfit ?? 0;
+  const unrealizedPnl = stats?.totalUnrealizedProfit ?? 0;
+  const activeBots = stats?.activeBots ?? 0;
+
+  // ─── Attention items ────────────────────────────────────────────────────────
+  const awaitingPayment = (paymentRequests ?? []).filter((r: any) => r.status === "AwaitingPayment");
+  const pendingWithdrawals = (withdrawals ?? []).filter((r: any) => r.status === "Pending" || r.status === "UnderReview");
+  const pendingBotRequests = (botRequests ?? []).filter((r: any) => r.status === "Pending");
+  const pausedWithCapital = (portfolio ?? []).filter((g: any) => g.pausedCount > 0 && g.totalCapital > 0);
+  const pendingDeletion = (userDeletionRequests ?? []).filter((r: any) => r.status === "Pending");
+
+  type AttentionDef = { icon: React.ReactNode; label: string; sub: string; badge?: React.ReactNode; ctaHref?: string; ctaLabel?: string };
+
+  const attentionItems: AttentionDef[] = [
+    ...awaitingPayment.map((r: any): AttentionDef => ({
+      icon: <CreditCard size={13} />,
+      label: `Payment instructions ready — ${r.botName}`,
+      sub: `$${r.monthlyPrice}/mo · expires ${r.expiryDate}`,
+      badge: <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-yellow-500/15 border border-yellow-500/25 text-yellow-400 uppercase tracking-wider">Action needed</span>,
+      ctaHref: "/marketplace", ctaLabel: "View",
+    })),
+    ...pendingWithdrawals.map((r: any): AttentionDef => ({
+      icon: <Clock size={13} />,
+      label: `Withdrawal ${r.id} under review`,
+      sub: `${formatCurrency(r.amount)} · submitted ${r.date}`,
+      badge: <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/25 text-blue-400 uppercase tracking-wider">Review</span>,
+      ctaHref: "/cash-out", ctaLabel: "Track",
+    })),
+    ...pendingBotRequests.map((r: any): AttentionDef => ({
+      icon: <Bot size={13} />,
+      label: `Bot access requested — ${r.botName}`,
+      sub: "Awaiting admin approval",
+      badge: <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/25 text-purple-400 uppercase tracking-wider">Pending</span>,
+    })),
+    ...pausedWithCapital.map((g: any): AttentionDef => ({
+      icon: <AlertTriangle size={13} />,
+      label: `${g.name} — paused, capital deployed`,
+      sub: `${formatCurrency(g.totalCapital)} allocated, not trading`,
+      badge: <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/25 text-orange-400 uppercase tracking-wider">Paused</span>,
+      ctaHref: "/my-bots", ctaLabel: "Manage",
+    })),
+    ...pendingDeletion.map((): AttentionDef => ({
+      icon: <AlertTriangle size={13} />,
+      label: "Account deletion request pending",
+      sub: "Your deletion request is under manual review",
+      badge: <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-red-500/15 border border-red-500/25 text-red-400 uppercase tracking-wider">Pending</span>,
+    })),
+  ];
+
+  // ─── Performance data ────────────────────────────────────────────────────────
+  const portWithData = (portfolio ?? []).filter((g: any) => g.totalPnl !== 0 || g.avgWinRate > 0);
+  const bestGroup = portWithData.length > 0
+    ? portWithData.reduce((b: any, g: any) => g.totalPnl > b.totalPnl ? g : b, portWithData[0])
+    : null;
+  const totalTrades = (portfolio ?? []).reduce((s: number, g: any) =>
+    s + g.instances.reduce((ss: number, i: any) => ss + (i.totalTrades ?? 0), 0), 0);
+  const avgWinRate = portWithData.length > 0
+    ? Math.round(portWithData.reduce((s: number, g: any) => s + g.avgWinRate, 0) / portWithData.length)
+    : 0;
+  const capitalUtilization = totalBalance > 0 && allocatedCapital > 0
+    ? Math.round((allocatedCapital / totalBalance) * 100)
+    : 0;
+
+  // ─── Latest events (top 5 notifications) ────────────────────────────────────
+  const recentEvents = (notifications ?? []).slice(0, 5);
+
+  // ─── Account strip pending counts ───────────────────────────────────────────
+  const pendingPaymentsCount = awaitingPayment.length;
+  const pendingWithdrawalsCount = pendingWithdrawals.length;
+  const pendingBotReqCount = pendingBotRequests.length;
+  const hasPendingItems = pendingPaymentsCount > 0 || pendingWithdrawalsCount > 0 || pendingBotReqCount > 0;
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-8 pb-14"
-    >
-      {/* Header */}
-      <motion.div variants={itemVariants} className="flex items-center justify-between">
+    <motion.div variants={cv} initial="hidden" animate="show" className="space-y-5 pb-14">
+
+      {/* ── Header ─────────────────────────────────────────────────────────── */}
+      <motion.div variants={iv} className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">Dashboard</h1>
-          <p className="text-xs text-muted-foreground/50 mt-1 tracking-widest uppercase font-medium">Private Client Terminal</p>
+          <p className="text-[10px] text-muted-foreground/40 mt-0.5 tracking-widest uppercase font-medium">Private Client Terminal</p>
         </div>
-        <div className="hidden sm:flex items-center gap-6">
-          <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.12em] text-muted-foreground/35 uppercase">
-            <Signal size={11} className="text-success/60" style={{ filter: "drop-shadow(0 0 5px rgba(16,185,129,0.6))" }} />
-            System Operational
-          </div>
-          <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.12em] text-muted-foreground/35 uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-success/60 inline-block" style={{ boxShadow: "0 0 5px rgba(16,185,129,0.6)" }} />
-            Latency: 12ms
-          </div>
+        <div className="hidden sm:flex items-center gap-1.5 text-[9px] font-mono tracking-[0.12em] text-muted-foreground/30 uppercase">
+          <Signal size={10} className="text-green-500/50" style={{ filter: "drop-shadow(0 0 4px rgba(16,185,129,0.5))" }} />
+          System Operational
         </div>
       </motion.div>
 
-      {/* Hero Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tilt-perspective">
+      {/* ── Section 1: KPI Grid ───────────────────────────────────────────── */}
+      <motion.div variants={iv} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
 
-        {/* Withdrawable Balance */}
-        <motion.div variants={itemVariants}>
-          <TiltCard className="p-6 hero-card-balance" intensity={5}>
-            <div className="flex items-center justify-between mb-5">
-              <p className="text-[10px] font-semibold text-muted-foreground/55 uppercase tracking-widest">Withdrawable</p>
-              <div className="w-9 h-9 rounded-xl bg-primary/12 border border-primary/18 flex items-center justify-center text-primary"
-                style={{ boxShadow: "0 0 18px rgba(255,122,0,0.15)" }}>
-                <Wallet size={15} />
-              </div>
+        {/* Total Balance — spans 2 cols, featured card */}
+        <div className="col-span-2 rounded-2xl border border-primary/18 bg-gradient-to-br from-primary/[0.06] via-transparent to-transparent p-5 flex flex-col gap-3"
+          style={{ boxShadow: "0 0 28px rgba(255,122,0,0.05)" }}>
+          <div className="flex items-center justify-between">
+            <p className="text-[9px] font-semibold text-muted-foreground/45 uppercase tracking-widest">Total Balance</p>
+            <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0"
+              style={{ boxShadow: "0 0 12px rgba(255,122,0,0.15)" }}>
+              <DollarSign size={13} />
             </div>
-            <h3 className="text-2xl font-display font-bold tracking-tight value-glow-primary" style={{ color: "#FF7A00" }}>
-              {formatCurrency(stats?.availableBalance ?? 0)}
-            </h3>
-            <div className="mt-2.5 flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground/45 tracking-wide">Available to withdraw</span>
-              {lockedBalance > 0 && (
-                <span className="flex items-center gap-1 text-[10px] text-yellow-500/60 font-mono">
-                  <Lock size={9} />
-                  ${lockedBalance.toLocaleString()} locked
-                </span>
-              )}
+          </div>
+          <div>
+            <div className="text-2xl font-display font-bold tracking-tight" style={{ color: "#FF7A00" }}>
+              {formatCurrency(totalBalance)}
             </div>
-          </TiltCard>
-        </motion.div>
+            <p className="mt-1 text-[10px] text-muted-foreground/40">Full account value</p>
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
+            <span className="flex items-center gap-1 text-[9px] text-muted-foreground/45">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary/60" />{formatCurrency(availableBalance)} free
+            </span>
+            {allocatedCapital > 0 && (
+              <span className="flex items-center gap-1 text-[9px] text-muted-foreground/45">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400/60" />{formatCurrency(allocatedCapital)} deployed
+              </span>
+            )}
+            {lockedBalance > 0 && (
+              <span className="flex items-center gap-1 text-[9px] text-muted-foreground/45">
+                <span className="w-1.5 h-1.5 rounded-full bg-yellow-400/60" />{formatCurrency(lockedBalance)} locked
+              </span>
+            )}
+          </div>
+        </div>
 
-        {/* Active Bots */}
-        <motion.div variants={itemVariants}>
-          <TiltCard className="p-6" intensity={5}>
-            <div className="flex items-center justify-between mb-5">
-              <p className="text-[10px] font-semibold text-muted-foreground/55 uppercase tracking-widest">Active Bots</p>
-              <div className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.07] flex items-center justify-center text-muted-foreground">
-                <Activity size={15} />
-              </div>
-            </div>
-            <h3 className="text-2xl font-display font-bold text-white tracking-tight">{botsCount}</h3>
-            <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
-              {allocatedCapital > 0 ? `${formatCurrency(allocatedCapital)} allocated` : "No capital deployed"}
-            </div>
-          </TiltCard>
-        </motion.div>
+        {/* Withdrawable */}
+        <KpiCard
+          label="Withdrawable"
+          value={<span style={{ color: "#FF7A00" }}>{formatCurrency(availableBalance)}</span>}
+          sub={lockedBalance > 0
+            ? <span className="flex items-center gap-1 text-yellow-500/60"><Lock size={8} />{formatCurrency(lockedBalance)} locked</span>
+            : "Available immediately"
+          }
+          icon={<Wallet size={13} />}
+          accent="orange"
+        />
 
-        {/* Realized Profit */}
-        <motion.div variants={itemVariants}>
-          <TiltCard className="p-6 hero-card-profit" intensity={5}>
-            <div className="flex items-center justify-between mb-5">
-              <p className="text-[10px] font-semibold text-muted-foreground/55 uppercase tracking-widest">Realized P&L</p>
-              <div className="w-9 h-9 rounded-xl bg-success/10 border border-success/18 flex items-center justify-center text-success"
-                style={{ boxShadow: "0 0 18px rgba(16,185,129,0.14)" }}>
-                <TrendingUp size={15} />
-              </div>
-            </div>
-            <h3 className={cn("text-2xl font-display font-bold tracking-tight", (stats?.totalRealizedProfit ?? 0) >= 0 ? "profit-glow" : "text-destructive")} style={{ color: (stats?.totalRealizedProfit ?? 0) >= 0 ? "#10B981" : undefined }}>
-              {(stats?.totalRealizedProfit ?? 0) >= 0 ? "+" : ""}{formatCurrency(Math.abs(stats?.totalRealizedProfit ?? 0))}
-            </h3>
-            <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
-              Closed trades, all time
-            </div>
-          </TiltCard>
-        </motion.div>
+        {/* Allocated Capital */}
+        <KpiCard
+          label="Allocated"
+          value={formatCurrency(allocatedCapital)}
+          sub="In strategies"
+          icon={<Layers size={13} />}
+          accent={allocatedCapital > 0 ? "blue" : "neutral"}
+        />
 
-        {/* Win Rate */}
-        <motion.div variants={itemVariants}>
-          <TiltCard className="p-6" intensity={5}>
-            <div className="flex items-center justify-between mb-5">
-              <p className="text-[10px] font-semibold text-muted-foreground/55 uppercase tracking-widest">Win Rate</p>
-              <div className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.07] flex items-center justify-center text-muted-foreground">
-                <Percent size={15} />
-              </div>
-            </div>
-            <h3 className="text-2xl font-display font-bold text-white tracking-tight">{winRateCount}%</h3>
-            <div className="mt-2.5 text-xs font-medium text-muted-foreground/45 tracking-wide">
-              Active instances average
-            </div>
-          </TiltCard>
-        </motion.div>
-      </div>
+        {/* Realized P&L */}
+        <KpiCard
+          label="Realized P&L"
+          value={
+            <span className={realizedPnl >= 0 ? "text-green-400" : "text-red-400"}>
+              {realizedPnl >= 0 ? "+" : ""}{formatCurrency(realizedPnl)}
+            </span>
+          }
+          sub="Closed performance"
+          icon={realizedPnl >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
+          accent={realizedPnl > 0 ? "green" : realizedPnl < 0 ? "red" : "neutral"}
+        />
 
-      {/* Balance Breakdown Bar */}
-      {(lockedBalance > 0 || allocatedCapital > 0) && (
-        <motion.div variants={itemVariants}>
-          <Card className="p-0 overflow-hidden">
-            <div className="flex flex-col md:flex-row md:items-stretch divide-y md:divide-y-0 md:divide-x divide-white/[0.04]">
-              <div className="flex items-center gap-4 p-4 md:px-6 flex-1">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/18 flex items-center justify-center">
-                  <Wallet size={14} className="text-primary" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-widest">Withdrawable</p>
-                  <p className="text-sm font-bold text-primary value-glow-primary">{formatCurrency(stats?.availableBalance ?? 0)}</p>
-                </div>
-              </div>
-              {lockedBalance > 0 && (
-                <div className="flex items-center gap-4 p-4 md:px-6 flex-1">
-                  <div className="w-8 h-8 rounded-lg bg-yellow-500/10 border border-yellow-500/18 flex items-center justify-center">
-                    <Lock size={14} className="text-yellow-500/70" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-widest">In Processing</p>
-                    <p className="text-sm font-bold text-yellow-400/80">{formatCurrency(lockedBalance)}</p>
-                  </div>
-                </div>
-              )}
-              {allocatedCapital > 0 && (
-                <div className="flex items-center gap-4 p-4 md:px-6 flex-1">
-                  <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/18 flex items-center justify-center">
-                    <BarChart2 size={14} className="text-blue-400/70" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-widest">In Strategies</p>
-                    <p className="text-sm font-bold text-blue-300/80">{formatCurrency(allocatedCapital)}</p>
-                  </div>
-                </div>
-              )}
-              <div className="flex items-center gap-4 p-4 md:px-6 flex-1">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.07] flex items-center justify-center">
-                  <BarChart2 size={14} className="text-muted-foreground/50" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-widest">Total Balance</p>
-                  <p className="text-sm font-bold text-white">{formatCurrency(totalBalance)}</p>
-                </div>
-              </div>
-            </div>
-          </Card>
-        </motion.div>
-      )}
+        {/* Unrealized P&L */}
+        <KpiCard
+          label="Unrealized P&L"
+          value={
+            <span className={unrealizedPnl >= 0 ? "text-green-400/80" : "text-red-400/80"}>
+              {unrealizedPnl !== 0 ? (unrealizedPnl >= 0 ? "+" : "") + formatCurrency(unrealizedPnl) : "—"}
+            </span>
+          }
+          sub="Live open performance"
+          icon={<Activity size={13} />}
+          accent={unrealizedPnl > 0 ? "green" : "neutral"}
+        />
 
-      {/* Account Status Bar */}
-      <motion.div variants={itemVariants}>
-        <Card className="p-0 overflow-hidden system-edge-top">
-          <div className="flex flex-col md:flex-row md:items-center divide-y md:divide-y-0 md:divide-x divide-white/[0.04]">
-            <div className="flex items-center gap-3 p-4 md:px-6 flex-1">
-              <span className="text-[10px] font-semibold text-muted-foreground/45 uppercase tracking-widest">Account Status</span>
-              <Badge variant={(profile?.status ?? "Active") === "Active" ? "approved" : "pending"}>
-                <CheckCircle2 size={10} className="mr-1.5" />
+        {/* Active Instances */}
+        <KpiCard
+          label="Active Instances"
+          value={<span className={activeBots > 0 ? "text-primary" : "text-white"}>{activeBots}</span>}
+          sub="Currently live"
+          icon={<Zap size={13} />}
+          accent={activeBots > 0 ? "orange" : "neutral"}
+        />
+      </motion.div>
+
+      {/* ── Section 2: Account Strip ──────────────────────────────────────── */}
+      <motion.div variants={iv}>
+        <div className="rounded-xl border border-white/[0.05] bg-white/[0.01] overflow-hidden">
+          <div className="flex flex-wrap divide-y sm:divide-y-0 sm:divide-x divide-white/[0.04]">
+            {/* Account Status */}
+            <div className="flex items-center gap-3 px-5 py-2.5 flex-1 min-w-[160px]">
+              <p className="text-[9px] font-semibold text-muted-foreground/35 uppercase tracking-widest">Account</p>
+              <Badge variant={(profile?.status ?? "Active") === "Active" ? "approved" : "pending"} className="text-[9px] ml-auto">
+                <CheckCircle2 size={8} className="mr-1" />
                 {profile?.status ?? "Active"}
               </Badge>
             </div>
-            <div className="flex items-center gap-3 p-4 md:px-6 flex-1">
-              <span className="text-[10px] font-semibold text-muted-foreground/45 uppercase tracking-widest">Access Level</span>
-              <Badge variant="vip">{profile?.accessLevel ?? "Standard"}</Badge>
+            {/* Access Level */}
+            <div className="flex items-center gap-3 px-5 py-2.5 flex-1 min-w-[140px]">
+              <p className="text-[9px] font-semibold text-muted-foreground/35 uppercase tracking-widest">Access</p>
+              <Badge variant="vip" className="text-[9px] ml-auto">{profile?.accessLevel ?? "Standard"}</Badge>
             </div>
-            <div className="flex items-center gap-3 p-4 md:px-6 flex-1">
-              <span className="text-[10px] font-semibold text-muted-foreground/45 uppercase tracking-widest">Active Bots</span>
-              <span className="text-base font-bold text-white">{stats?.activeBots ?? 0}</span>
+            {/* Verification */}
+            <div className="flex items-center gap-3 px-5 py-2.5 flex-1 min-w-[160px]">
+              <ShieldCheck size={10} className="text-green-400 shrink-0" style={{ filter: "drop-shadow(0 0 4px rgba(16,185,129,0.4))" }} />
+              <p className="text-[9px] font-semibold text-muted-foreground/35 uppercase tracking-widest">Verified</p>
+              <span className="ml-auto text-[9px] text-green-400/60 font-mono uppercase tracking-wider">Active</span>
             </div>
-            <div className="flex items-center gap-3 p-4 md:px-6 flex-1">
-              <ShieldCheck size={13} className="text-success" style={{ filter: "drop-shadow(0 0 5px rgba(16,185,129,0.5))" }} />
-              <span className="text-[10px] font-semibold text-muted-foreground/45 uppercase tracking-widest">Manual Review</span>
-              <span className="text-[10px] text-success/70 font-mono ml-auto tracking-widest">VERIFIED</span>
-            </div>
+            {/* Pending items badge */}
+            {hasPendingItems ? (
+              <div className="flex items-center gap-2.5 px-5 py-2.5 flex-1 min-w-[180px]">
+                <Bell size={10} className="text-yellow-400 shrink-0" />
+                <p className="text-[9px] font-semibold text-muted-foreground/35 uppercase tracking-widest">Pending</p>
+                <div className="flex items-center gap-1.5 ml-auto">
+                  {pendingPaymentsCount > 0 && (
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-yellow-500/15 text-yellow-400">{pendingPaymentsCount} pay</span>
+                  )}
+                  {pendingWithdrawalsCount > 0 && (
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400">{pendingWithdrawalsCount} wd</span>
+                  )}
+                  {pendingBotReqCount > 0 && (
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400">{pendingBotReqCount} bot</span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 px-5 py-2.5 flex-1 min-w-[160px]">
+                <CheckCircle2 size={10} className="text-green-400/60" />
+                <p className="text-[9px] text-muted-foreground/30 uppercase tracking-widest">No pending actions</p>
+              </div>
+            )}
           </div>
-        </Card>
+        </div>
       </motion.div>
 
-      {/* Bots Grid */}
-      <motion.section variants={itemVariants}>
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h2 className="text-lg font-display font-bold text-white tracking-tight">Active Trading Bots</h2>
-            <p className="text-[10px] text-muted-foreground/40 mt-0.5 tracking-widest uppercase">Internal review only</p>
-          </div>
-        </div>
-        <div className="sep-animated mb-5" />
-        {(!bots || bots.length === 0) ? (
-          <Card className="p-10 text-center">
-            <Activity size={28} className="text-muted-foreground/20 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground/50">No active bots yet. Visit the Marketplace to get started.</p>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 tilt-perspective">
-            {bots.map((bot, i) => (
-              <motion.div
-                key={bot.id}
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08, duration: 0.52, ease: [0.23, 1, 0.32, 1] }}
-              >
-                <TiltCard className="p-6 flex flex-col" intensity={4}>
-                  <div className="flex justify-between items-start mb-5">
-                    <div>
-                      <h3 className="text-base font-bold text-white tracking-tight group-hover:text-primary transition-colors duration-300">{bot.name}</h3>
-                      <p className="text-[10px] text-muted-foreground/50 font-medium mt-0.5 tracking-widest uppercase">{bot.pair}</p>
-                    </div>
-                    <Badge variant={bot.status === "Active" ? "active" : "paused"}>
-                      <Activity size={10} className="mr-1.5" />
-                      {bot.status}
-                    </Badge>
-                  </div>
+      {/* ── Main Body: 2-column ───────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-                  <div className="h-20 w-full mb-5 opacity-75 hover:opacity-100 transition-opacity duration-500">
-                    <GradientBar
-                      data={bot.chartData}
-                      activeColor={bot.status === "Active" ? "#FF7A00" : "#374151"}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/[0.04]">
-                    <div>
-                      <p className="text-[9px] text-muted-foreground/40 uppercase tracking-widest mb-1.5 font-semibold">Realized P&L</p>
-                      <p className={cn("text-sm font-bold flex items-center", bot.profit >= 0 && bot.status === "Active" ? "profit-glow text-success" : bot.profit < 0 ? "text-destructive" : "text-muted-foreground")}>
-                        {bot.profit >= 0 ? <ArrowUpRight size={13} className="mr-0.5" /> : <ArrowDownRight size={13} className="mr-0.5" />}
-                        {formatCurrency(Math.abs(bot.profit))}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[9px] text-muted-foreground/40 uppercase tracking-widest mb-1.5 font-semibold">Win Rate</p>
-                      <p className="text-sm font-bold text-white">{bot.winRate}%</p>
-                    </div>
-                  </div>
-                </TiltCard>
-              </motion.div>
-            ))}
+        {/* ── Left: Portfolio Overview (2/3) ────────────────────────────── */}
+        <motion.div variants={iv} className="lg:col-span-2 flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-white tracking-tight">Portfolio Overview</h2>
+              <p className="text-[9px] text-muted-foreground/35 uppercase tracking-widest mt-0.5">Owned strategies</p>
+            </div>
+            <Link href="/my-bots">
+              <button className="flex items-center gap-1 text-[9px] font-semibold text-primary/70 hover:text-primary transition-colors uppercase tracking-wider">
+                Manage all <ChevronRight size={10} />
+              </button>
+            </Link>
           </div>
-        )}
-      </motion.section>
 
-      {/* Recent Activity */}
-      <motion.section variants={itemVariants}>
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h2 className="text-lg font-display font-bold text-white tracking-tight">Recent Activity</h2>
-            <p className="text-[10px] text-muted-foreground/40 mt-0.5 tracking-widest uppercase">Restricted access log</p>
-          </div>
-        </div>
-        <div className="sep-animated mb-5" />
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground/40 border-b border-white/[0.04]">
-                <tr style={{ background: "linear-gradient(90deg, rgba(255,255,255,0.015) 0%, transparent 100%)" }}>
-                  <th className="px-6 py-4 font-semibold">Date/Time</th>
-                  <th className="px-6 py-4 font-semibold">Bot</th>
-                  <th className="px-6 py-4 font-semibold">Pair</th>
-                  <th className="px-6 py-4 font-semibold">Type</th>
-                  <th className="px-6 py-4 font-semibold">Amount</th>
-                  <th className="px-6 py-4 font-semibold text-right">P&L</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.035]">
-                {transactions?.map((tx, i) => (
-                  <motion.tr
-                    key={tx.id}
-                    className="table-row-premium"
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.04, duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
+          {!portfolio || portfolio.length === 0 ? (
+            <div className="rounded-2xl border border-white/[0.05] bg-white/[0.015] p-12 flex flex-col items-center gap-4 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center">
+                <Bot size={24} className="text-muted-foreground/25" />
+              </div>
+              <div>
+                <p className="font-bold text-white text-base">No active strategies</p>
+                <p className="text-sm text-muted-foreground/45 mt-1">Your portfolio is empty for now.</p>
+              </div>
+              <Link href="/marketplace">
+                <Button size="sm" className="mt-1">Open Marketplace</Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              {portfolio.map((group: any) => {
+                const isAllClosed = group.activeCount === 0 && group.pausedCount === 0;
+                const riskKey = group.riskLevel as keyof typeof RISK_COLOR;
+                const pnlIsPos = group.totalPnl >= 0;
+                return (
+                  <div
+                    key={group.id}
+                    className={cn(
+                      "rounded-xl border p-4 transition-all",
+                      isAllClosed
+                        ? "border-white/[0.04] bg-white/[0.01] opacity-55 hover:opacity-75"
+                        : "border-white/[0.06] bg-white/[0.02] hover:border-white/10 hover:bg-white/[0.03]"
+                    )}
                   >
-                    <td className="px-6 py-4 text-muted-foreground/45 font-mono text-[11px] tracking-wide">{tx.date}</td>
-                    <td className="px-6 py-4 text-white/88 font-medium tracking-tight text-sm">{tx.bot}</td>
-                    <td className="px-6 py-4 text-muted-foreground/45 font-mono text-[11px] tracking-widest">{tx.pair}</td>
-                    <td className="px-6 py-4">
-                      <span className={cn(
-                        "inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide",
-                        tx.type === "Buy" ? "text-success/90" : "text-destructive/90"
-                      )}>
-                        {tx.type === "Buy" ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-                        {tx.type}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-white/70 font-mono text-[11px]">{tx.amount}</td>
-                    <td className={cn(
-                      "px-6 py-4 text-right font-bold font-mono text-[11px] tracking-wide",
-                      tx.pnl.startsWith("+") ? "text-success profit-glow" : "text-destructive"
-                    )}>
-                      {tx.pnl}
-                    </td>
-                  </motion.tr>
+                    {/* Top row */}
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-primary/8 border border-primary/12 flex items-center justify-center shrink-0">
+                        <Bot size={14} className="text-primary/70" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-sm font-bold text-white">{group.name}</h3>
+                          <span className={cn("text-[8px] font-bold px-1.5 py-0.5 rounded border", RISK_COLOR[riskKey], RISK_BG[riskKey])}>
+                            {group.riskLevel}
+                          </span>
+                          {isAllClosed && (
+                            <span className="text-[8px] font-semibold text-muted-foreground/35 uppercase tracking-wider">All closed</span>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-muted-foreground/45 mt-0.5">{group.pair} · {group.strategyType}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className={cn("text-sm font-bold font-mono", pnlIsPos ? "text-green-400" : "text-red-400")}>
+                          {pnlIsPos ? "+" : ""}{formatCurrency(group.totalPnl)}
+                        </p>
+                        <p className="text-[8px] text-muted-foreground/35 mt-0.5 uppercase tracking-wider">Total P&L</p>
+                      </div>
+                    </div>
+
+                    {/* Stats row */}
+                    <div className="mt-3 pt-3 border-t border-white/[0.04] grid grid-cols-4 gap-3">
+                      <div>
+                        <p className="text-[8px] text-muted-foreground/35 uppercase tracking-wider mb-0.5">Status</p>
+                        <p className="text-[11px] font-semibold text-white">
+                          {isAllClosed
+                            ? <span className="text-muted-foreground/40">Archived</span>
+                            : <>{group.activeCount}A {group.pausedCount > 0 && <span className="text-muted-foreground/50">· {group.pausedCount}P</span>}</>
+                          }
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[8px] text-muted-foreground/35 uppercase tracking-wider mb-0.5">Capital</p>
+                        <p className="text-[11px] font-semibold text-white">
+                          {group.totalCapital > 0 ? formatCurrency(group.totalCapital) : <span className="text-muted-foreground/40">—</span>}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[8px] text-muted-foreground/35 uppercase tracking-wider mb-0.5">Realized</p>
+                        <p className={cn("text-[11px] font-semibold", group.totalRealizedPnl >= 0 ? "text-green-400" : "text-red-400")}>
+                          {group.totalRealizedPnl >= 0 ? "+" : ""}{formatCurrency(group.totalRealizedPnl)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[8px] text-muted-foreground/35 uppercase tracking-wider mb-0.5">Win Rate</p>
+                        <p className="text-[11px] font-semibold text-white">
+                          {group.avgWinRate > 0 ? `${group.avgWinRate}%` : <span className="text-muted-foreground/40">—</span>}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="mt-3 flex items-center justify-between">
+                      <Link href="/my-bots">
+                        <Button size="sm" variant="outline" className="h-7 text-[10px] px-3 font-semibold">
+                          Manage
+                        </Button>
+                      </Link>
+                      <Link href="/my-bots">
+                        <button className="flex items-center gap-1 text-[9px] text-muted-foreground/35 hover:text-white/50 transition-colors">
+                          Open in My Bots <ArrowRight size={9} />
+                        </button>
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </motion.div>
+
+        {/* ── Right Column ─────────────────────────────────────────────────── */}
+        <div className="flex flex-col gap-5">
+
+          {/* Attention Needed */}
+          <motion.div variants={iv}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-bold text-white">Attention Needed</h2>
+              {attentionItems.length > 0 && (
+                <span className="text-[9px] font-bold w-5 h-5 flex items-center justify-center rounded-full bg-yellow-500/20 border border-yellow-500/30 text-yellow-400">
+                  {attentionItems.length}
+                </span>
+              )}
+            </div>
+
+            {attentionItems.length === 0 ? (
+              <div className="rounded-xl border border-green-500/10 bg-green-500/[0.02] px-4 py-6 flex flex-col items-center gap-2 text-center">
+                <CheckCircle2 size={20} className="text-green-400/40" />
+                <p className="text-xs font-semibold text-white/60">No pending actions</p>
+                <p className="text-[10px] text-muted-foreground/35">Everything is operational</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {attentionItems.map((item, i) => (
+                  <AttentionItem key={i} {...item} />
                 ))}
-                {(!transactions || transactions.length === 0) && (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground/35 text-sm">No trading activity yet</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      </motion.section>
+              </div>
+            )}
+          </motion.div>
+
+          {/* Performance Snapshot */}
+          <motion.div variants={iv}>
+            <h2 className="text-sm font-bold text-white mb-3">Performance Snapshot</h2>
+            <div className="rounded-xl border border-white/[0.05] bg-white/[0.01] overflow-hidden divide-y divide-white/[0.04]">
+              {[
+                {
+                  label: "Best Strategy",
+                  value: bestGroup
+                    ? <div><p className="text-[11px] font-bold text-white">{bestGroup.name}</p><p className="text-[9px] text-green-400 font-mono">+{formatCurrency(bestGroup.totalPnl)}</p></div>
+                    : <span className="text-[11px] text-muted-foreground/40">—</span>,
+                  icon: <ArrowUpRight size={11} className="text-green-400" />,
+                },
+                {
+                  label: "Avg Win Rate",
+                  value: avgWinRate > 0
+                    ? <span className="text-[11px] font-bold text-white">{avgWinRate}%</span>
+                    : <span className="text-[11px] text-muted-foreground/40">—</span>,
+                  icon: <Target size={11} className="text-primary" />,
+                },
+                {
+                  label: "Total Trades",
+                  value: <span className="text-[11px] font-bold text-white">{totalTrades > 0 ? totalTrades : "—"}</span>,
+                  icon: <BarChart3 size={11} className="text-blue-400" />,
+                },
+                {
+                  label: "Capital Deployed",
+                  value: <span className="text-[11px] font-bold text-white">{capitalUtilization > 0 ? `${capitalUtilization}%` : "—"}</span>,
+                  icon: <Percent size={11} className="text-yellow-400" />,
+                },
+              ].map((m) => (
+                <div key={m.label} className="flex items-center gap-3 px-4 py-3">
+                  <div className="w-6 h-6 rounded-md bg-white/[0.03] border border-white/[0.06] flex items-center justify-center shrink-0">
+                    {m.icon}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[8px] text-muted-foreground/35 uppercase tracking-wider mb-0.5">{m.label}</p>
+                    {m.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Latest Events — only if data exists */}
+          {recentEvents.length > 0 && (
+            <motion.div variants={iv}>
+              <h2 className="text-sm font-bold text-white mb-3">Latest Events</h2>
+              <div className="flex flex-col gap-1.5">
+                {recentEvents.map((ev: any) => (
+                  <div key={ev.id} className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-white/[0.04] bg-white/[0.01]">
+                    <div className={cn("w-1.5 h-1.5 rounded-full mt-[3px] shrink-0",
+                      ev.type === "success" ? "bg-green-400/70" : ev.type === "error" ? "bg-red-400/70" : "bg-white/20"
+                    )} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[10px] text-white/65 leading-relaxed">{ev.message}</p>
+                      <p className="text-[8px] text-muted-foreground/30 mt-0.5 font-mono">{ev.date}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+
+        </div>
+      </div>
     </motion.div>
   );
 }

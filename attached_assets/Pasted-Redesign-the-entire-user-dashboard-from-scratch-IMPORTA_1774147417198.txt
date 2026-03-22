@@ -1,0 +1,304 @@
+Redesign the entire user dashboard from scratch.
+
+IMPORTANT:
+The current dashboard is structurally bad.
+Do NOT just tweak spacing or colors.
+Rebuild the dashboard with a new information hierarchy, better UX, and a more premium/private-terminal feel.
+
+==================================================
+CORE PROBLEM TO FIX
+==================================================
+
+The current dashboard feels weak because:
+
+1. “Recent Activity” is mostly useless and empty
+2. “Active Trading Bots” does not belong in this oversized card layout here
+3. The horizontal summary bar below the KPI cards repeats information instead of adding value
+4. The page does not feel like a real high-end client control center
+5. The dashboard is not focused on what matters most:
+   - user funds
+   - deployed capital
+   - realized / unrealized performance
+   - live bot status
+   - pending actions / items needing attention
+
+This dashboard must become a true premium overview page, not a duplicate of other menus.
+
+==================================================
+NEW DASHBOARD GOAL
+==================================================
+
+Make the dashboard feel like:
+- a private client terminal
+- a premium capital overview
+- a control center for account + deployed strategies
+- elegant, sharp, minimal, and information-dense without being messy
+
+The dashboard must answer instantly:
+- How much money do I have?
+- How much is free to withdraw?
+- How much is currently allocated in bots?
+- What is my realized result?
+- What is my unrealized result?
+- How many active instances are running right now?
+- Are there pending actions I need to know about?
+
+==================================================
+NEW DASHBOARD STRUCTURE
+==================================================
+
+Build the new dashboard with this structure:
+
+--------------------------------------------------
+SECTION 1 — HERO SUMMARY / PRIMARY METRICS
+--------------------------------------------------
+
+Top row = 5 strong KPI cards, no nonsense:
+
+1. Total Balance
+   - total account capital
+   - formula: withdrawable balance + allocated capital
+   - large main value
+   - small subtitle: “full account value”
+
+2. Withdrawable
+   - amount available for withdrawal right now
+   - subtitle: “available immediately”
+
+3. Allocated Capital
+   - capital currently deployed into active bot instances
+   - subtitle: “currently in strategies”
+
+4. Realized P&L
+   - closed result only
+   - green if positive, red if negative
+   - subtitle: “closed performance”
+
+5. Unrealized P&L
+   - floating result from currently active instances
+   - green if positive, red if negative
+   - subtitle: “live open performance”
+
+Optional 6th KPI if space allows:
+6. Active Instances
+   - count of running bot instances
+   - subtitle: “currently live”
+
+These KPI cards must be cleaner and more important than the current ones.
+
+--------------------------------------------------
+SECTION 2 — ACCOUNT / SYSTEM STRIP
+--------------------------------------------------
+
+Below the KPIs, create ONE useful compact strip, not repetitive.
+
+This strip must show only distinct info:
+- Account status: Active / Restricted / Pending review
+- Access level: Standard / VIP / Admin
+- Verification: Verified / Unverified
+- Pending bot requests count
+- Pending withdrawal requests count
+- Pending payment requests count
+
+This strip is NOT for money repetition.
+It is for account/system state only.
+
+--------------------------------------------------
+SECTION 3 — PORTFOLIO OVERVIEW
+--------------------------------------------------
+
+Replace the giant “Active Trading Bots” card section with a much smarter portfolio overview.
+
+Create a section called:
+“Portfolio Overview”
+
+Inside it:
+- one compact card per owned strategy
+- much more elegant than the current huge empty cards
+- each strategy card must show:
+  - bot name
+  - pair
+  - risk badge
+  - instances total
+  - active instances
+  - paused instances
+  - allocated capital
+  - realized P&L
+  - unrealized P&L
+  - current status summary
+
+At the bottom of each strategy card:
+- primary button: “Manage”
+- secondary small text/button: “Open in My Bots”
+
+This section must feel like a preview of the portfolio, not the full management page.
+
+If the user owns no strategies:
+show a beautiful empty state:
+- title: “No active strategies”
+- subtitle: “Your portfolio is empty for now.”
+- CTA button: “Open Marketplace”
+
+--------------------------------------------------
+SECTION 4 — ATTENTION CENTER
+--------------------------------------------------
+
+Add a section called:
+“Attention Needed”
+
+This replaces the useless empty activity block.
+
+This block should display only important actionable items:
+- pending bot access approval
+- payment instructions waiting
+- pending withdrawal under review
+- account verification needed
+- pending account deletion request
+- admin note received
+- paused instances with capital still allocated
+
+Each item should be compact and styled like a premium alert row:
+- icon
+- label
+- short context
+- status badge
+- CTA button if relevant
+
+Examples:
+- “1 payment request awaiting confirmation”
+- “Your withdrawal request is under manual review”
+- “1 bot instance is paused with allocated funds”
+- “VIP access required for selected strategy”
+
+If there is nothing important:
+show:
+- “No pending actions”
+- “Everything is operational”
+
+--------------------------------------------------
+SECTION 5 — PERFORMANCE SNAPSHOT
+--------------------------------------------------
+
+Instead of the weak current Recent Activity table, create a useful “Performance Snapshot” section.
+
+This must not be a fake table.
+It must show real aggregated insight:
+- best performing strategy
+- worst performing strategy
+- average win rate across active instances
+- total closed trades
+- total open positions
+- capital utilization %
+- optional mini sparkline / tiny chart if real data exists
+
+If real activity data is too limited:
+show only metrics that can actually be computed from DB.
+Do NOT invent fake activity rows.
+
+--------------------------------------------------
+SECTION 6 — OPTIONAL MINI HISTORY
+--------------------------------------------------
+
+Only if real history exists, show a very small “Latest Events” list with maximum 5 real items:
+- bot access approved
+- payment instructions sent
+- withdrawal submitted
+- withdrawal approved
+- instance paused / resumed
+- funds added to instance
+- instance closed
+
+If there is no real history, hide this block entirely.
+Do NOT render empty useless tables.
+
+==================================================
+VISUAL DIRECTION
+==================================================
+
+The whole dashboard must feel:
+- darker
+- cleaner
+- more premium
+- less cluttered
+- more structured
+- more “confidential/private terminal”
+- more like a serious capital platform
+
+Style requirements:
+- stronger card contrast
+- cleaner grid
+- better spacing
+- fewer oversized empty areas
+- more elegant labels
+- softer but sharper glow
+- less dead space inside cards
+- more compact intelligence
+- preserve the Tradeo visual identity
+
+Use:
+- dark navy / black base
+- subtle orange glow for premium highlights
+- green for profit
+- red for loss
+- refined neutral text hierarchy
+- soft borders, not thick borders
+- no bloated fake effects
+
+==================================================
+WHAT TO REMOVE
+==================================================
+
+Remove or fully replace these current dashboard issues:
+
+1. Remove the current oversized “Active Trading Bots” section layout
+2. Remove the current useless “Recent Activity” empty table
+3. Remove the repetitive balance bar that duplicates money values badly
+4. Remove empty placeholder visuals that add no information
+5. Remove fake or meaningless helper text
+
+==================================================
+DATA RULES
+==================================================
+
+Use only real DB-backed values.
+Do not fabricate stats.
+
+Dashboard formulas must be coherent:
+
+- totalBalance = withdrawableBalance + allocatedCapital
+- realizedPnL = sum of closed P&L
+- unrealizedPnL = sum of open/floating P&L
+- activeInstances = running instances only
+- allocatedCapital = sum of capital on active/paused open instances
+- withdrawableBalance = free user balance not currently allocated
+
+If some values are unavailable, gracefully show:
+- “—”
+instead of fake numbers.
+
+==================================================
+UX GOAL
+==================================================
+
+When a user opens the dashboard, within 3 seconds they should understand:
+- where their money is
+- whether something needs action
+- how their portfolio is doing
+- whether bots are running or paused
+
+==================================================
+DELIVERABLE
+==================================================
+
+Rebuild the dashboard page completely with:
+- new layout
+- new hierarchy
+- premium visual polish
+- real data only
+- no fake activity
+- no repeated summary blocks
+- better empty states
+- better portfolio preview
+- attention-focused dashboard UX
+
+Also make sure the new dashboard remains fully responsive and visually clean on desktop first.
