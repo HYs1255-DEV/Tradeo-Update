@@ -10,22 +10,22 @@ name = "react-vite"
 version = "1.0.0"
 
 [[services]]
-localPort = 24586
 name = "web"
-paths = ["/"]
+paths = [ "/" ]
+localPort = 24586
 
 [services.development]
 run = "pnpm --filter @workspace/botrade-dashboard run dev"
 
-[services.env]
-PORT = "24586"
-BASE_PATH = "/"
-
 [services.production]
-build = ["pnpm", "--filter", "@workspace/botrade-dashboard", "run", "build"]
+build = [ "pnpm", "--filter", "@workspace/botrade-dashboard", "run", "build" ]
 publicDir = "artifacts/botrade-dashboard/dist/public"
 serve = "static"
 
 [[services.production.rewrites]]
 from = "/*"
 to = "/index.html"
+
+[services.env]
+PORT = "24586"
+BASE_PATH = "/"

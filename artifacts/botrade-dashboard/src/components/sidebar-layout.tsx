@@ -1,7 +1,7 @@
 import { ReactNode, useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { LayoutDashboard, ArrowDownCircle, Settings, LogOut, Menu, X, Bot, History, Bell, Shield, ClipboardList, Store, Lock, Radio, Zap, Wallet } from "lucide-react";
+import { LayoutDashboard, ArrowDownCircle, Settings, LogOut, Menu, X, Bot, History, Bell, Shield, ClipboardList, Store, Lock, Radio, Zap, Wallet, Activity, Layers } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/hooks/use-dashboard-data";
@@ -57,6 +57,8 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
     { name: "Users",               href: "/admin/users",                 icon: <Bot size={16} /> },
     { name: "Withdrawals",         href: "/admin/withdrawals",           icon: <ArrowDownCircle size={16} /> },
     { name: "Bot Requests",        href: "/admin/bot-requests",          icon: <ClipboardList size={16} /> },
+    { name: "Bot Instances",       href: "/admin/bot-instances",         icon: <Layers size={16} /> },
+    { name: "Market Control",      href: "/admin/market-control",        icon: <Activity size={16} /> },
     { name: "Deletion Requests",   href: "/admin/deletions",             icon: <History size={16} /> },
     { name: "Notifications Center",href: "/admin/notifications-center",  icon: <Bell size={16} /> },
     { name: "Activity Log",        href: "/admin/activity-log",          icon: <History size={16} /> },

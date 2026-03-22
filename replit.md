@@ -81,6 +81,7 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - `/admin/bot-instances` — Admin view of all bot instances across all users with status/capital/P&L controls, edit modal with delta adjustments
 - `/admin/settings` — Platform settings, security config, notification preferences
 - `/admin/finance` — Finance ledger: full audit trail of all platform wallet transactions, filterable by user/direction/type with running balance snapshots
+- `/admin/market-control` — Real-time market engine control panel: mode selector (bull/bear/range/chaos), trend/volatility/speed sliders, price override, event triggers (pump/crash/volatilitySpike/freeze/trendShift/whale/flashCrash), active event monitor with countdown
 
 **Design System** (all in `src/index.css`):
 - `.glass-card` — primary section container (glassmorphism), `.glass-modal` (dialogs), `.glass-panel` (side drawers)

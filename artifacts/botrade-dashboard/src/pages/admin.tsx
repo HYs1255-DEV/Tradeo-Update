@@ -41,6 +41,7 @@ export default function AdminDashboard() {
     { label: "Notifications Center", href: "/admin/notifications-center", badge: 0, accent: "text-white/40" },
     { label: "Manage Users", href: "/admin/users", badge: 0, accent: "text-white/40" },
     { label: "Activity Log", href: "/admin/activity-log", badge: 0, accent: "text-white/40" },
+    { label: "Market Control", href: "/admin/market-control", badge: 0, accent: "text-cyan-400" },
     { label: "Platform Settings", href: "/admin/settings", badge: 0, accent: "text-white/40" },
   ];
 

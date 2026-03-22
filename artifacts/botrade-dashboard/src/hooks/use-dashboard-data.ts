@@ -431,6 +431,84 @@ export function useInstanceEvents(instanceId: string | null) {
   });
 }
 
+// ─── Market control hooks ────────────────────────────────────────────────────
+
+export function useMarketStatus() {
+  return useQuery({
+    queryKey: ["market-status"],
+    queryFn: () => api<{
+      price: number;
+      trend: number;
+      volatility: number;
+      speed: number;
+      mode: string;
+      eventImpact: number;
+      activeEvent: { type: string; impact: number; endsAt: number; label: string } | null;
+      tickCount: number;
+      historyLen: number;
+      validModes: string[];
+      validEvents: string[];
+    }>("/admin/market/status"),
+    refetchInterval: 1000,
+  });
+}
+
+export function useSetMarketTrend() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (trend: number) => api("/admin/market/set-trend", { method: "POST", body: JSON.stringify({ trend }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["market-status"] }),
+  });
+}
+
+export function useSetMarketVolatility() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (volatility: number) => api("/admin/market/set-volatility", { method: "POST", body: JSON.stringify({ volatility }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["market-status"] }),
+  });
+}
+
+export function useSetMarketSpeed() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (speed: number) => api("/admin/market/set-speed", { method: "POST", body: JSON.stringify({ speed }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["market-status"] }),
+  });
+}
+
+export function useSetMarketMode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (mode: string) => api("/admin/market/set-mode", { method: "POST", body: JSON.stringify({ mode }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["market-status"] }),
+  });
+}
+
+export function useSetMarketPrice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (price: number) => api("/admin/market/set-price", { method: "POST", body: JSON.stringify({ price }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["market-status"] }),
+  });
+}
+
+export function useTriggerMarketEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { type: string; duration?: number }) => api("/admin/market/trigger-event", { method: "POST", body: JSON.stringify(data) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["market-status"] }),
+  });
+}
+
+export function useClearMarketEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api("/admin/market/clear-event", { method: "POST" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["market-status"] }),
+  });
+}
+
 // ── Compat aliases ────────────────────────────────────────────────────────────
 
 export function useAllBotRequests() {

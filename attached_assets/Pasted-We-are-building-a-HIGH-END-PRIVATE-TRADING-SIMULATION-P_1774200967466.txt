@@ -1,0 +1,798 @@
+We are building a HIGH-END PRIVATE TRADING SIMULATION PLATFORM called Tradeo.
+
+IMPORTANT:
+This is a full product build, not a prototype.
+Do not give me concepts only.
+Do not give me partial snippets.
+I want a complete architecture, full implementation, real database models, backend logic, and a premium UI.
+
+This must be built as a PRIVATE SANDBOX / PAPER-TRADING / SIMULATED MARKET SYSTEM with realistic behavior, strong admin controls, persistent data, and premium frontend.
+
+The result must feel:
+- premium
+- private
+- realistic
+- dynamic
+- controlled
+- high-end
+- technically serious
+
+==================================================
+GLOBAL PRODUCT GOAL
+==================================================
+
+Build a complete private simulated trading platform with:
+
+1. Real user accounts
+2. Real user-specific database state
+3. Internal wallet / balance system
+4. Simulated market engine
+5. Event system
+6. Bot engine
+7. Bot access / payment / instance system
+8. Admin control center
+9. Real-time updates
+10. Beautiful premium private-terminal UI
+
+This is NOT a fake front-end mockup.
+This must be a working full-stack system.
+
+==================================================
+TECH STACK
+==================================================
+
+Use a clean, modern, production-style stack.
+
+Frontend:
+- React
+- TypeScript
+- Tailwind CSS
+- component architecture
+- premium reusable UI system
+
+Backend:
+- Node.js
+- Express
+- TypeScript if possible
+- modular service architecture
+
+Database:
+- PostgreSQL
+
+Realtime:
+- WebSocket (ws or socket.io)
+
+Auth:
+- real auth system with sessions
+- secure password hashing
+- forgot password
+- reset password
+- role system
+
+==================================================
+PROJECT STRUCTURE
+==================================================
+
+Create a serious project structure.
+
+Example:
+
+/client
+  /src
+    /components
+    /pages
+    /layouts
+    /hooks
+    /lib
+    /styles
+    /types
+/server
+  /src
+    /config
+    /db
+    /routes
+    /controllers
+    /services
+    /models
+    /engine
+    /middleware
+    /utils
+    /jobs
+/shared
+  /types
+
+Create something clean and scalable.
+
+==================================================
+CORE PRODUCT MODULES
+==================================================
+
+Build the following full modules:
+
+1. Auth System
+2. User Wallet / Balance System
+3. Simulated Market Engine
+4. Bot Strategy + Bot Instance Engine
+5. Bot Access + Payment Request System
+6. Withdrawal System
+7. Notification System
+8. Activity / Audit Log System
+9. Admin Control Center
+10. Premium Frontend UI
+
+==================================================
+1. AUTH SYSTEM
+==================================================
+
+Implement a real authentication system with:
+
+- Register
+- Login
+- Logout
+- Forgot Password
+- Reset Password
+- Change Password in settings
+- Session persistence
+- Protected routes
+- User role management
+
+Roles:
+- user
+- vip
+- admin
+
+Users table must support:
+- id
+- email
+- display_name
+- password_hash
+- role
+- account_status
+- email_verified
+- created_at
+- updated_at
+
+Add:
+- password reset tokens
+- sessions table or secure session mechanism
+- route guards
+- admin-only protected routes
+
+==================================================
+2. USER WALLET / BALANCE SYSTEM
+==================================================
+
+Create a true internal wallet system per user.
+
+Each user must have:
+- available_balance
+- locked_balance
+- total_balance
+
+Create tables:
+- user_wallets
+- wallet_transactions
+
+Each transaction must store:
+- id
+- user_id
+- type
+- direction
+- amount
+- before/after balances
+- reference_type
+- reference_id
+- description
+- created_by_admin_id nullable
+- created_at
+
+Transaction types must include:
+- admin_credit
+- admin_debit
+- deposit_confirmed
+- access_payment_locked
+- access_payment_confirmed
+- instance_allocation_locked
+- instance_allocation_released
+- realized_profit_credit
+- realized_loss_debit
+- withdrawal_requested
+- withdrawal_approved
+- withdrawal_rejected
+- withdrawal_cancelled
+- manual_adjustment
+
+Rules:
+- no spending above available_balance
+- no withdrawal above available_balance
+- every financial action creates a transaction
+- dashboard must read from wallet truth, not fake numbers
+
+==================================================
+3. SIMULATED MARKET ENGINE
+==================================================
+
+Build a full simulated market engine.
+
+This must be realistic, controllable, and dynamic.
+
+Create market state tables:
+- market_symbols
+- market_state
+- market_price_history
+- market_events
+
+Support multiple symbols:
+- BTC/USDT
+- ETH/USDT
+- SOL/USDT
+- BNB/USDT
+- others if needed
+
+For each symbol, maintain:
+- current_price
+- trend_factor
+- volatility_factor
+- event_impact
+- market_mode
+- spread
+- volume_state
+- last_updated_at
+
+Market modes:
+- bull
+- bear
+- range
+- calm
+- chaos
+- high_volatility
+
+Price engine requirements:
+- update price continuously
+- no linear fake movement
+- include noise
+- include reversals
+- include momentum phases
+- include fake breakouts
+- include calm periods
+- include event shocks
+
+Price updates must persist in history.
+
+==================================================
+4. EVENT ENGINE
+==================================================
+
+Create a powerful event system that admin can control.
+
+Support events:
+- pump
+- crash
+- volatility spike
+- trend shift
+- calm market
+- whale move
+- range lock
+- flash crash
+- recovery rally
+
+Each event should:
+- affect one or more symbols
+- have duration
+- modify trend/volatility/event impact
+- automatically expire and reset
+
+Persist events in DB:
+- id
+- event_type
+- symbol
+- intensity
+- duration
+- starts_at
+- ends_at
+- created_by_admin
+- status
+
+==================================================
+5. BOT STRATEGY SYSTEM
+==================================================
+
+Create a full bot architecture.
+
+Entities:
+- bot_strategies
+- user_bot_access
+- bot_access_requests
+- payment_requests
+- bot_instances
+- bot_instance_events
+- bot_instance_daily_stats
+- bot_trades
+
+Bot Strategy fields:
+- id
+- name
+- pair
+- category
+- risk_level
+- description
+- avg_return_reference
+- win_rate_reference
+- min_deposit
+- monthly_price
+- vip_only
+- active
+- created_at
+
+Access flow:
+- user requests access
+- admin reviews
+- payment request generated
+- admin confirms payment
+- strategy access granted
+
+Ownership rules:
+- if strategy access is granted, user owns the strategy
+- even if they have zero active instances
+- owned strategy should remain owned unless explicitly revoked
+
+==================================================
+6. BOT INSTANCE SYSTEM
+==================================================
+
+Each owned strategy can have multiple bot instances.
+
+Bot instance fields:
+- id
+- user_id
+- bot_strategy_id
+- instance_number
+- status
+- allocated_capital
+- locked_capital
+- available_capital
+- realized_pnl
+- unrealized_pnl
+- total_pnl
+- win_rate
+- total_trades
+- open_positions
+- closed_positions
+- best_trade
+- worst_trade
+- started_at
+- paused_at
+- closed_at
+- last_execution_at
+- created_at
+- updated_at
+
+Statuses:
+- draft
+- pending_activation
+- active
+- paused
+- locked
+- closing
+- closed
+- archived
+
+Rules:
+- instances only created if user already owns strategy
+- user must have enough available_balance
+- creating instance must reduce available balance and allocate capital properly
+- closed instances remain in history
+- closed instances are not active
+- archived instances are hidden from active sections but not deleted
+
+==================================================
+7. BOT ENGINE / SIMULATION LOGIC
+==================================================
+
+Create a bot simulation engine with multiple strategy personalities.
+
+At minimum include:
+- Sniper / Scalper
+- Trend rider
+- Grid style
+- Momentum breakout
+- Mean reversion
+- Volatility bot
+
+Each bot type should behave differently:
+- different volatility tolerance
+- different trade frequency
+- different P&L profile
+- different win rate tendency
+- different drawdown characteristics
+
+For active instances:
+- generate simulated position cycles
+- update unrealized pnl coherently
+- settle realized pnl when positions close
+- update trade counts
+- update win rate
+- update recent activity
+- write bot_instance_events
+- write bot_trades
+- write daily stats snapshots
+
+Rules:
+- no absurd perfect curves
+- no constant fake gains
+- include losses
+- include drawdown
+- paused bots do not evolve
+- closed bots do not evolve
+- no capital, no performance
+
+This must feel realistic and internally coherent.
+
+==================================================
+8. WITHDRAWAL SYSTEM
+==================================================
+
+Create a complete withdrawal system.
+
+Entities:
+- withdrawal_requests
+
+Fields:
+- id
+- user_id
+- amount
+- network
+- wallet_address
+- status
+- request_date
+- processed_date
+- admin_note
+- tx_hash
+- rejection_reason
+
+Rules:
+- user can only withdraw from available_balance
+- request locks funds immediately
+- admin approves or rejects
+- if approved:
+  - locked funds removed
+  - status updated
+  - tx hash optional
+- if rejected:
+  - funds returned to available_balance
+
+UI must clearly distinguish:
+- withdrawable balance
+- locked balance
+- total balance
+
+==================================================
+9. NOTIFICATIONS SYSTEM
+==================================================
+
+Create a real persistent notification system.
+
+Entities:
+- notifications
+
+Fields:
+- id
+- user_id
+- type
+- title
+- message
+- is_read
+- created_at
+- related_entity_type
+- related_entity_id
+
+Notifications for:
+- access request approved
+- payment instructions sent
+- payment confirmed
+- bot access granted
+- new instance created
+- withdrawal submitted
+- withdrawal approved
+- withdrawal rejected
+- admin message
+- deletion request update
+- VIP upgrade
+- bot paused/resumed/closed if relevant
+
+No disappearing notifications.
+Must persist.
+Unread count must be real.
+
+==================================================
+10. ACTIVITY / AUDIT LOGS
+==================================================
+
+Create:
+- user activity feed
+- admin activity log
+
+Track:
+- logins
+- bot requests
+- payment request generation
+- payment confirmations
+- instance creation
+- pause/resume
+- add capital
+- withdrawals
+- deletion requests
+- admin adjustments
+- event triggers
+- admin moderation actions
+
+No fake seeded log rows in production mode.
+
+==================================================
+11. ACCOUNT DELETION / ACCOUNT STATUS
+==================================================
+
+Build a full deletion / closure workflow.
+
+User:
+- can request account deletion
+- request persists
+- cannot duplicate request while pending
+
+Admin:
+- approve / reject
+- must add note
+
+If approved:
+- account_status changes appropriately
+- sessions invalidated
+- user cannot log back into that archived/closed account
+- show proper message on login attempt
+- keep audit trail
+
+Optionally allow re-registration with same email as a fresh account if configured.
+
+==================================================
+12. ADMIN CONTROL CENTER
+==================================================
+
+Build a full premium admin control interface.
+
+Admin pages:
+- Admin Dashboard
+- Users
+- Finance
+- Withdrawals
+- Bot Requests
+- Payment Requests
+- Bot Instances
+- Market Control
+- Events Control
+- Notifications Center
+- Activity Log
+- Admin Settings
+
+Admin must be able to:
+- credit/debit balances
+- lock/unlock balances
+- approve/reject bot access
+- generate payment instructions
+- confirm payment
+- pause/resume/lock/close instances
+- adjust capital
+- adjust pnl if needed
+- trigger market events
+- modify trend/volatility/speed
+- upgrade user to VIP
+- send notifications
+- view per-user portfolio
+- view global platform totals
+- view event history
+- view audit history
+
+==================================================
+13. MARKET CONTROL PANEL
+==================================================
+
+This is critical.
+
+Create a real admin market control page with:
+- live current prices
+- live trend/volatility per symbol
+- global mode per symbol
+- event trigger buttons
+- sliders/inputs for trend / volatility / spread / speed
+- event queue
+- market history visualization
+- active symbol state
+- system live status
+
+This page must feel powerful and premium.
+
+==================================================
+14. REALTIME SYSTEM
+==================================================
+
+Use WebSocket to broadcast:
+- market price updates
+- market events
+- bot updates
+- wallet changes
+- notifications
+- dashboard metric refreshes
+
+The UI should feel alive.
+No constant manual refreshes.
+
+==================================================
+15. DASHBOARD
+==================================================
+
+Rebuild dashboard as a capital control center.
+
+Show only real data:
+- Total Balance
+- Available Balance
+- Locked Balance
+- Allocated Capital
+- Realized P&L
+- Unrealized P&L
+- Active Instances
+- Access Level
+- Pending Requests
+- Recent important events
+
+No fake helper stats.
+
+==================================================
+16. MY BOTS
+==================================================
+
+Make My Bots feel like a premium portfolio control area.
+
+Per strategy:
+- name
+- pair
+- risk
+- instances count
+- active / paused / closed counts
+- allocated capital
+- realized pnl
+- unrealized pnl
+- total pnl
+- win rate
+- strategy status
+
+Per instance:
+- status
+- allocated capital
+- current value
+- realized pnl
+- unrealized pnl
+- last execution
+- actions
+- event history
+
+Beautiful premium cards.
+Rounded, glossy, high-end, readable.
+
+==================================================
+17. MARKETPLACE
+==================================================
+
+Make marketplace a premium strategy catalog.
+
+Each bot strategy card must show:
+- name
+- category
+- pair
+- risk
+- short strategy description
+- avg return reference
+- win rate reference
+- min deposit
+- monthly price
+- ownership state
+- VIP-only state if relevant
+
+States:
+- not owned
+- pending review
+- awaiting payment
+- owned
+
+If owned:
+- allow new instance request
+
+No industrial-looking layout.
+Must feel curated and luxurious.
+
+==================================================
+18. CASH OUT / HISTORY / SETTINGS / AUTH PAGES
+==================================================
+
+All must be premium and coherent.
+
+Cash Out:
+- secure withdrawal desk feel
+- premium forms
+- network cards
+- review modal
+- clear status
+
+History pages:
+- refined data views
+- great filters
+- expandable details
+- no ugly table-only feel
+
+Settings:
+- segmented premium sections
+- profile
+- security
+- notifications
+- danger zone
+
+Login/Register/Forgot/Reset:
+- restricted-access feel
+- premium centered cards
+- rich but controlled styling
+- same system identity as the app
+
+==================================================
+19. FULL VISUAL DIRECTION
+==================================================
+
+I want the entire platform to feel like a private premium terminal.
+
+Design language:
+- deep black / midnight blue base
+- rounded 2xl / 3xl surfaces
+- dark glassmorphism
+- amber/orange accents
+- emerald green for profit
+- red for losses
+- smooth shadows
+- subtle 3D depth
+- strong but elegant typography
+- premium spacing
+- soft motion
+- left sidebar everywhere
+- coherent across auth, user, and admin
+
+No cheap square industrial style.
+No generic template feeling.
+No flat boring admin look.
+
+==================================================
+20. NON-NEGOTIABLE RULES
+==================================================
+
+- No fake front-end-only balances
+- No fake seeded stats in production view
+- No granting bot before payment confirmation
+- No instance creation without sufficient balance
+- No withdrawal without sufficient balance
+- No disappearing notifications
+- No broken buttons
+- No user data mixing
+- Everything persists after refresh
+- All important actions logged
+- One shared source of truth for financial values
+- Full cohesion across all pages
+
+==================================================
+21. DELIVERABLE REQUIREMENTS
+==================================================
+
+When done, provide:
+
+1. Database schema / migration summary
+2. List of backend modules created
+3. List of frontend pages/components rebuilt
+4. Summary of wallet/balance logic
+5. Summary of bot access / payment / ownership flow
+6. Summary of market engine and event system
+7. Summary of admin control capabilities
+8. Any remaining limitations
+9. How to run the project locally in Replit

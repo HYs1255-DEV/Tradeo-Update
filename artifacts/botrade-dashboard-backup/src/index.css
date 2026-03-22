@@ -1,0 +1,858 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+
+  --color-sidebar: var(--sidebar);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  /* === TRADEO CINEMATIC PALETTE === */
+
+  /* Backgrounds */
+  --background: #07080D;
+  --foreground: #EDEDF0;
+
+  /* Cards */
+  --card: #0F1320;
+  --card-foreground: #EDEDF0;
+
+  /* Sidebar */
+  --sidebar: #080A10;
+
+  /* Borders & Inputs */
+  --border: rgba(255, 255, 255, 0.055);
+  --input: rgba(255, 255, 255, 0.05);
+  --ring: #FF7A00;
+
+  /* PRIMARY: Orange — the single accent */
+  --primary: #FF7A00;
+  --primary-foreground: #000000;
+
+  /* Secondary (deep surface) */
+  --secondary: #141B2D;
+  --secondary-foreground: #9CA3AF;
+
+  /* Muted */
+  --muted: #111827;
+  --muted-foreground: #5A6478;
+
+  /* Accent = orange */
+  --accent: #FF7A00;
+  --accent-foreground: #000000;
+
+  /* Destructive */
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+
+  /* Success */
+  --success: #10B981;
+  --success-foreground: #000000;
+
+  --radius: 0.875rem;
+}
+
+/* =====================================================
+   GRAIN + VIGNETTE OVERLAYS
+   ===================================================== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.65) 100%);
+  pointer-events: none;
+  z-index: 9997;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.022;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* =====================================================
+   ANIMATED BACKGROUND ORBS
+   ===================================================== */
+@keyframes orb-drift-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.55; }
+  33%       { transform: translate(-2%, 3%) scale(1.04); opacity: 0.7; }
+  66%       { transform: translate(2%, -1%) scale(0.97); opacity: 0.5; }
+}
+@keyframes orb-drift-2 {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.4; }
+  40%       { transform: translate(3%, -2%) scale(1.06); opacity: 0.55; }
+  80%       { transform: translate(-1%, 2%) scale(0.95); opacity: 0.35; }
+}
+@keyframes orb-drift-3 {
+  0%, 100% { transform: translate(0, 0) scale(1.1); opacity: 0.3; }
+  50%       { transform: translate(-2%, 3%) scale(1); opacity: 0.45; }
+}
+
+.bg-orb {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.bg-orb-1 {
+  width: 900px;
+  height: 900px;
+  background: radial-gradient(circle, rgba(255, 122, 0, 0.045) 0%, transparent 65%);
+  top: -280px;
+  right: -250px;
+  animation: orb-drift-1 22s ease-in-out infinite;
+  z-index: 0;
+}
+.bg-orb-2 {
+  width: 700px;
+  height: 700px;
+  background: radial-gradient(circle, rgba(10, 20, 80, 0.55) 0%, transparent 70%);
+  bottom: -150px;
+  left: -150px;
+  animation: orb-drift-2 28s ease-in-out infinite;
+  z-index: 0;
+}
+.bg-orb-3 {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(255, 100, 0, 0.025) 0%, transparent 70%);
+  top: 45%;
+  left: 35%;
+  animation: orb-drift-3 35s ease-in-out infinite;
+  z-index: 0;
+}
+
+/* =====================================================
+   SKELETON / SHIMMER
+   ===================================================== */
+@keyframes shimmer-slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 100%);
+  background-size: 200% 100%;
+  animation: shimmer-slide 1.8s infinite;
+  border-radius: 8px;
+}
+
+/* =====================================================
+   PREMIUM CARD SYSTEM
+   ===================================================== */
+.card-premium {
+  background: linear-gradient(160deg, rgba(20, 28, 50, 0.8) 0%, rgba(12, 16, 30, 0.9) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  border-top-color: rgba(255, 255, 255, 0.10);
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 -1px 0 rgba(0, 0, 0, 0.3) inset;
+  transition: box-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1),
+              transform 0.45s cubic-bezier(0.23, 1, 0.32, 1),
+              border-color 0.45s ease;
+}
+.card-premium:hover {
+  box-shadow:
+    0 10px 48px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  border-top-color: rgba(255, 255, 255, 0.14);
+  transform: translateY(-2px);
+}
+
+/* =====================================================
+   SIDEBAR SYSTEM
+   ===================================================== */
+.sidebar-premium {
+  background: linear-gradient(180deg, #07090F 0%, #080C14 100%);
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.04),
+    inset 0 0 160px rgba(255, 122, 0, 0.012),
+    4px 0 40px rgba(0, 0, 0, 0.4);
+}
+
+.sidebar-link-active {
+  background: linear-gradient(90deg, rgba(255, 122, 0, 0.10) 0%, rgba(255, 122, 0, 0.04) 100%);
+  color: #FF7A00;
+  border: none;
+}
+
+.sidebar-active-bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.5px;
+  height: 70%;
+  background: linear-gradient(180deg, rgba(255,122,0,0.2) 0%, #FF7A00 50%, rgba(255,122,0,0.2) 100%);
+  border-radius: 0 2px 2px 0;
+  box-shadow: 0 0 8px rgba(255, 122, 0, 0.6), 0 0 18px rgba(255, 122, 0, 0.3);
+}
+
+/* =====================================================
+   BADGE GLOW SYSTEM
+   ===================================================== */
+.badge-glow-success {
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.25), 0 0 24px rgba(16, 185, 129, 0.10);
+}
+.badge-glow-pending {
+  box-shadow: 0 0 10px rgba(255, 122, 0, 0.25), 0 0 24px rgba(255, 122, 0, 0.10);
+}
+.badge-glow-danger {
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.25), 0 0 24px rgba(239, 68, 68, 0.10);
+}
+.badge-glow-primary {
+  box-shadow: 0 0 10px rgba(255, 122, 0, 0.3), 0 0 24px rgba(255, 122, 0, 0.12);
+}
+
+@keyframes badge-pulse-success {
+  0%, 100% { box-shadow: 0 0 8px rgba(16, 185, 129, 0.2); }
+  50%       { box-shadow: 0 0 16px rgba(16, 185, 129, 0.5), 0 0 30px rgba(16, 185, 129, 0.2); }
+}
+@keyframes badge-pulse-pending {
+  0%, 100% { box-shadow: 0 0 8px rgba(255, 122, 0, 0.2); }
+  50%       { box-shadow: 0 0 16px rgba(255, 122, 0, 0.5), 0 0 30px rgba(255, 122, 0, 0.2); }
+}
+
+.badge-pulse-success { animation: badge-pulse-success 2.5s ease-in-out infinite; }
+.badge-pulse-pending  { animation: badge-pulse-pending  2.5s ease-in-out infinite; }
+
+/* =====================================================
+   BUTTON PREMIUM
+   ===================================================== */
+.btn-primary-premium {
+  background: linear-gradient(135deg, #FF8C1A 0%, #FF6A00 100%);
+  box-shadow: 0 0 0 0 rgba(255, 122, 0, 0);
+  transition:
+    box-shadow 0.35s cubic-bezier(0.23, 1, 0.32, 1),
+    transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.btn-primary-premium:hover {
+  box-shadow: 0 4px 20px rgba(255, 122, 0, 0.4), 0 0 0 1px rgba(255,122,0,0.3);
+  transform: translateY(-1px);
+}
+.btn-primary-premium:active {
+  transform: translateY(0px);
+  box-shadow: 0 2px 8px rgba(255, 122, 0, 0.3);
+}
+
+/* =====================================================
+   STATUS INDICATORS
+   ===================================================== */
+@keyframes dot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.6; transform: scale(0.85); }
+}
+.status-dot-active  { animation: dot-pulse 2s ease-in-out infinite; background: #10B981; }
+.status-dot-pending { animation: dot-pulse 2s ease-in-out infinite; background: #FF7A00; }
+.status-dot-danger  { animation: dot-pulse 2s ease-in-out infinite; background: #EF4444; }
+
+/* =====================================================
+   TABLE ROW HOVER
+   ===================================================== */
+.table-row-premium {
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+.table-row-premium:hover {
+  background: linear-gradient(90deg, rgba(255, 122, 0, 0.03) 0%, rgba(255, 255, 255, 0.02) 100%);
+}
+
+/* =====================================================
+   MODAL / DRAWER OVERLAYS
+   ===================================================== */
+.modal-backdrop {
+  backdrop-filter: blur(16px) saturate(1.2);
+  background: rgba(5, 7, 14, 0.75);
+}
+
+/* =====================================================
+   PAGE TRANSITION
+   ===================================================== */
+.page-enter {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.page-animate {
+  transition: opacity 0.5s cubic-bezier(0.23, 1, 0.32, 1),
+              transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* =====================================================
+   GLOW UTILITIES
+   ===================================================== */
+.premium-shadow {
+  box-shadow:
+    0 8px 32px -4px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.glow-primary {
+  box-shadow: 0 0 20px rgba(255, 122, 0, 0.22);
+}
+.glow-primary-hover:hover {
+  box-shadow: 0 0 28px rgba(255, 122, 0, 0.38);
+}
+.glow-success {
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+}
+
+/* =====================================================
+   SCROLLBAR
+   ===================================================== */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* =====================================================
+   VISUAL IDENTITY — GRID SYSTEM LINES
+   ===================================================== */
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 122, 0, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 122, 0, 0.018) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.5) 0%, transparent 72%);
+  mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.5) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* =====================================================
+   CARD SWEEP — LIGHT PASSING EFFECT
+   ===================================================== */
+.card-sweep {
+  overflow: hidden;
+}
+.card-sweep::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    108deg,
+    transparent 0%,
+    transparent 38%,
+    rgba(255, 255, 255, 0.04) 50%,
+    transparent 62%,
+    transparent 100%
+  );
+  transform: translateX(-120%) skewX(-8deg);
+  transition: none;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: inherit;
+}
+.card-sweep:hover::before {
+  transform: translateX(120%) skewX(-8deg);
+  transition: transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* =====================================================
+   FLOATING PARTICLES
+   ===================================================== */
+@keyframes particle-float-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0; }
+  10%       { opacity: 0.5; }
+  90%       { opacity: 0.2; }
+  50%       { transform: translate(12px, -32px) scale(1.1); }
+}
+@keyframes particle-float-2 {
+  0%, 100% { transform: translate(0, 0); opacity: 0; }
+  15%       { opacity: 0.4; }
+  85%       { opacity: 0.15; }
+  50%       { transform: translate(-18px, -24px); }
+}
+@keyframes particle-float-3 {
+  0%, 100% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+  20%       { opacity: 0.35; }
+  80%       { opacity: 0.12; }
+  50%       { transform: translate(8px, -38px) scale(1.2); }
+}
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* =====================================================
+   PROFIT / VALUE GLOW
+   ===================================================== */
+.profit-glow {
+  text-shadow: 0 0 12px rgba(16, 185, 129, 0.55), 0 0 28px rgba(16, 185, 129, 0.2);
+}
+.value-glow-primary {
+  text-shadow: 0 0 18px rgba(255, 122, 0, 0.6), 0 0 36px rgba(255, 122, 0, 0.22);
+}
+
+/* =====================================================
+   ANIMATED SEPARATOR
+   ===================================================== */
+@keyframes sep-scan {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.sep-animated {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 122, 0, 0) 20%,
+    rgba(255, 122, 0, 0.4) 50%,
+    rgba(255, 122, 0, 0) 80%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: sep-scan 4s ease-in-out infinite;
+}
+
+/* =====================================================
+   PERSPECTIVE CONTAINER FOR TILT CARDS
+   ===================================================== */
+.tilt-perspective {
+  perspective: 1200px;
+}
+
+/* =====================================================
+   HERO CARD INTERNAL LIGHTING
+   ===================================================== */
+.hero-card-balance {
+  background: linear-gradient(
+    135deg,
+    rgba(255,122,0,0.07) 0%,
+    rgba(15,19,32,0.95) 50%,
+    rgba(10,14,28,0.98) 100%
+  );
+}
+.hero-card-profit {
+  background: linear-gradient(
+    135deg,
+    rgba(16,185,129,0.07) 0%,
+    rgba(15,19,32,0.95) 50%,
+    rgba(10,14,28,0.98) 100%
+  );
+}
+
+/* =====================================================
+   PREMIUM FORM INPUTS
+   ===================================================== */
+
+/* Remove browser number spinners globally */
+input[type="number"] {
+  -webkit-appearance: textfield;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Orange ambient glow on focus */
+.input-focus-glow:focus {
+  box-shadow:
+    0 0 0 3px rgba(255, 122, 0, 0.07),
+    0 0 20px rgba(255, 122, 0, 0.07),
+    inset 0 0 0 1px rgba(255, 122, 0, 0.12);
+}
+
+/* Premium amount input wrapper */
+.amount-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.amount-input-wrapper .amount-prefix {
+  position: absolute;
+  left: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 122, 0, 0.7);
+  pointer-events: none;
+  z-index: 1;
+  transition: color 0.3s ease;
+}
+.amount-input-wrapper:focus-within .amount-prefix {
+  color: rgba(255, 122, 0, 1);
+}
+.amount-input-wrapper input {
+  padding-left: 28px;
+}
+
+/* =====================================================
+   SYSTEM EDGE ACCENT
+   ===================================================== */
+.system-edge-top {
+  border-top: 1px solid rgba(255, 122, 0, 0.14);
+  box-shadow:
+    0 -1px 0 rgba(255, 122, 0, 0.06) inset,
+    0 4px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* =====================================================
+   BASE
+   ===================================================== */
+@layer base {
+  * { border-color: var(--border); }
+  html { background-color: var(--background); }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans, 'Inter', sans-serif);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+    letter-spacing: -0.025em;
+    color: var(--foreground);
+  }
+  select option {
+    background-color: #0F1320;
+    color: #EDEDF0;
+  }
+  select { color-scheme: dark; }
+}
+
+/* =====================================================
+   GLASS CARD — PRIMARY PAGE SECTION CONTAINER
+   ===================================================== */
+.glass-card {
+  background: linear-gradient(160deg, rgba(20, 27, 52, 0.82) 0%, rgba(12, 16, 32, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-top-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 8px 36px rgba(0, 0, 0, 0.52),
+    0 1px 0 rgba(255, 255, 255, 0.055) inset,
+    0 -1px 0 rgba(0, 0, 0, 0.2) inset;
+  border-radius: 20px;
+  transition: box-shadow 0.4s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+.glass-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+  pointer-events: none;
+}
+
+/* =====================================================
+   GLASS MODAL — PREMIUM DIALOG
+   ===================================================== */
+.glass-modal {
+  background: linear-gradient(155deg, rgba(18, 24, 44, 0.97) 0%, rgba(10, 14, 26, 0.99) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-top-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 32px 80px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.04) inset;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 20px !important;
+  overflow: hidden !important;
+}
+
+/* =====================================================
+   GLASS PANEL — SIDE DRAWER
+   ===================================================== */
+.glass-panel {
+  background: linear-gradient(180deg, rgba(11, 15, 28, 0.99) 0%, rgba(7, 11, 21, 0.99) 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: -12px 0 60px rgba(0,0,0,0.6);
+}
+
+/* =====================================================
+   STAT CARD — INDIVIDUAL METRIC
+   ===================================================== */
+.stat-card {
+  background: linear-gradient(135deg, rgba(20,27,50,0.78) 0%, rgba(13,17,32,0.88) 100%);
+  border: 1px solid rgba(255,255,255,0.065);
+  border-top-color: rgba(255,255,255,0.10);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.42), 0 1px 0 rgba(255,255,255,0.04) inset;
+  transition: box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.23,1,0.32,1), border-color 0.3s ease;
+}
+.stat-card:hover {
+  box-shadow: 0 8px 32px rgba(0,0,0,0.52), 0 1px 0 rgba(255,255,255,0.06) inset;
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,0.09);
+}
+
+/* =====================================================
+   FILTER CHIPS — PREMIUM PILL FILTERS
+   ===================================================== */
+.chip-filter {
+  display: inline-flex; align-items: center;
+  padding: 6px 14px; border-radius: 999px;
+  font-size: 10px; font-family: 'Courier New', monospace;
+  font-weight: 500; letter-spacing: 0.08em;
+  border: 1px solid rgba(255,255,255,0.07);
+  color: rgba(255,255,255,0.35);
+  background: rgba(255,255,255,0.03);
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.23,1,0.32,1);
+  white-space: nowrap; user-select: none;
+}
+.chip-filter:hover { border-color: rgba(255,255,255,0.12); color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.05); }
+.chip-filter.chip-active {
+  background: linear-gradient(135deg, rgba(255,122,0,0.16) 0%, rgba(255,90,0,0.10) 100%);
+  border-color: rgba(255,122,0,0.32); color: rgba(255,140,26,0.9);
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(255,122,0,0.12), 0 2px 8px rgba(0,0,0,0.2);
+}
+
+/* =====================================================
+   INPUT DARK — PREMIUM FORM INPUT
+   ===================================================== */
+.input-dark {
+  width: 100%;
+  background: rgba(255,255,255,0.035);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px; color: white;
+  transition: all 0.3s cubic-bezier(0.23,1,0.32,1);
+  /* Use individual padding props so Tailwind pl-* can win via two-class specificity */
+  padding-top: 10px; padding-right: 14px; padding-bottom: 10px; padding-left: 14px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+/* Two-class specificity overrides so Tailwind pl-* work on .input-dark */
+.input-dark.pl-6  { padding-left: 1.5rem; }
+.input-dark.pl-7  { padding-left: 1.75rem; }
+.input-dark.pl-8  { padding-left: 2rem; }
+.input-dark.pl-9  { padding-left: 2.25rem; }
+.input-dark.pl-10 { padding-left: 2.5rem; }
+.input-dark.pl-11 { padding-left: 2.75rem; }
+.input-dark.pl-12 { padding-left: 3rem; }
+
+.input-dark::placeholder { color: rgba(255,255,255,0.25); font-family: monospace; }
+.input-dark:focus {
+  outline: none; border-color: rgba(255,122,0,0.48);
+  background: rgba(255,255,255,0.05);
+  box-shadow: 0 0 0 3px rgba(255,122,0,0.07), 0 0 20px rgba(255,122,0,0.06), inset 0 0 0 1px rgba(255,122,0,0.08);
+}
+.input-dark:hover:not(:focus) { border-color: rgba(255,255,255,0.12); background: rgba(255,255,255,0.045); }
+
+/* Remove native number-input spinner buttons — they show as ugly artefacts in dark UI */
+.input-dark[type="number"]::-webkit-outer-spin-button,
+.input-dark[type="number"]::-webkit-inner-spin-button,
+input[type="number"].input-dark::-webkit-outer-spin-button,
+input[type="number"].input-dark::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.input-dark[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+/* Also globally suppress spinners on any number input in the app */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+/* =====================================================
+   BTN PILL — ROUNDED PRIMARY CTA
+   ===================================================== */
+.btn-pill {
+  background: linear-gradient(135deg, #FF8C1A 0%, #FF6200 100%);
+  border-radius: 999px;
+  box-shadow: 0 4px 20px rgba(255,122,0,0.28), 0 1px 0 rgba(255,200,100,0.2) inset;
+  transition: all 0.3s cubic-bezier(0.23,1,0.32,1);
+  font-weight: 700; color: #000;
+}
+.btn-pill:hover:not(:disabled) {
+  box-shadow: 0 6px 30px rgba(255,122,0,0.48), 0 1px 0 rgba(255,200,100,0.2) inset;
+  transform: translateY(-1px);
+}
+.btn-pill:active:not(:disabled) { transform: translateY(0); box-shadow: 0 2px 12px rgba(255,122,0,0.32); }
+.btn-pill:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* =====================================================
+   BTN GLASS — GLASS SECONDARY BUTTON
+   ===================================================== */
+.btn-glass {
+  background: rgba(255,255,255,0.045);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-top-color: rgba(255,255,255,0.13);
+  border-radius: 12px; color: rgba(255,255,255,0.5);
+  transition: all 0.25s cubic-bezier(0.23,1,0.32,1);
+}
+.btn-glass:hover:not(:disabled) { background: rgba(255,255,255,0.075); border-color: rgba(255,255,255,0.14); color: rgba(255,255,255,0.82); }
+.btn-glass:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* =====================================================
+   BTN DANGER — PREMIUM DESTRUCTIVE
+   ===================================================== */
+.btn-danger-premium {
+  background: linear-gradient(135deg, rgba(239,68,68,0.85) 0%, rgba(200,30,30,0.9) 100%);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(239,68,68,0.22), 0 1px 0 rgba(255,150,150,0.12) inset;
+  transition: all 0.3s cubic-bezier(0.23,1,0.32,1);
+  color: white; font-weight: 700;
+}
+.btn-danger-premium:hover:not(:disabled) { box-shadow: 0 6px 28px rgba(239,68,68,0.38), 0 1px 0 rgba(255,150,150,0.12) inset; transform: translateY(-1px); }
+.btn-danger-premium:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* =====================================================
+   ALLOC BAR — ROUNDED ALLOCATION BAR
+   ===================================================== */
+.alloc-bar { height: 6px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.04); display: flex; gap: 2px; }
+.alloc-bar-segment { border-radius: 999px; transition: width 1.2s cubic-bezier(0.34,1.56,0.64,1); }
+
+/* =====================================================
+   GLOBAL OVERFLOW & CURRENCY — COMPREHENSIVE FIX
+   ===================================================== */
+
+/* 1. Root flex overflow fix: every flex child defaults to min-width 0
+      so it can shrink below its content size. Without this, text
+      containing children blow out their flex row parent. */
+* { box-sizing: border-box; }
+.flex > * { min-width: 0; }
+.flex-1,
+.flex-auto { min-width: 0; }
+.grid > * { min-width: 0; }
+
+/* 2. All text inside layout containers must respect boundaries */
+.glass-card,
+.stat-card,
+.glass-panel,
+.glass-modal,
+.card-premium {
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* 3. Truncation utility — works correctly with flexbox parents */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.truncate-safe {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* 4. Currency / monetary value consistency:
+      All font-mono elements displaying numbers always tabular
+      so digit columns align correctly and don't reflow */
+.font-mono.tabular-nums,
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* 5. Placeholder text: always clipped cleanly, never wraps */
+input::placeholder,
+textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 7. Table-like grid rows: cells must never push out of their column */
+.table-row-premium > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* 8. Glass-card inner flex rows: all children get min-w-0 so text
+      inside them can truncate instead of overflowing */
+.glass-card .flex > *,
+.stat-card .flex > *,
+.card-premium .flex > * { min-width: 0; }
+
+/* 9. Panel and sidebar flex items */
+.glass-panel .flex > * { min-width: 0; }
+.sidebar-premium .flex > * { min-width: 0; }
+
+/* 10. Crypto wallet addresses and long hashes: allow breaking */
+.break-all { word-break: break-all; }
+.break-word { word-break: break-word; overflow-wrap: anywhere; }
+
+/* 11. Line-clamp utilities */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 12. Admin table cells: prevent long strings from expanding columns */
+th, td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* 13. Ensure all card metric values don't clip their $ sign */
+.metric-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.125rem;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
