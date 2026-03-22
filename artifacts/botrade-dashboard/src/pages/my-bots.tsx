@@ -534,6 +534,7 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
   onSelectInstance: (inst: any) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [buyModal, setBuyModal] = useState(false);
   const { toast } = useToast();
   const pauseResume = usePauseResumeInstance();
@@ -598,8 +599,8 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
                 )}
               </div>
               <div className="min-w-0 pt-0.5">
-                <h3 className="text-base font-bold text-white leading-tight truncate">{group.botName}</h3>
-                <p className="text-[10px] font-mono text-white/30 mt-0.5">{botInfo?.pair ?? "—"}</p>
+                <h3 className="text-base font-bold text-white leading-tight truncate">{group.name ?? group.botName ?? "—"}</h3>
+                <p className="text-[10px] font-mono text-white/30 mt-0.5">{group.pair ?? botInfo?.pair ?? "—"}</p>
               </div>
             </div>
 
@@ -697,46 +698,102 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
               exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden border-t border-white/[0.055]"
             >
-              <div className="px-4 py-3">
-                <RL>All Instances</RL>
-              </div>
-              {instances.map((inst, i) => {
-                const pnl = inst.realizedPnl ?? inst.profit ?? 0;
-                const isClosed = inst.status === "Closed";
-                const isActive = inst.status === "Active";
-                return (
-                  <div key={inst.instanceId}>
-                    <div className={cn(
-                      "flex items-center gap-3 px-4 py-3 group hover:bg-white/[0.025] transition-all",
-                      isClosed && "opacity-40"
-                    )}>
-                      <div className={cn("w-1.5 h-1.5 rounded-full shrink-0",
-                        isActive ? "bg-emerald-400 animate-pulse" : inst.status === "Paused" ? "bg-yellow-400" : "bg-white/20"
-                      )} />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono font-bold text-white/70">#{inst.instanceNumber}</span>
-                          <span className="text-[9px] font-mono text-white/30">{formatCurrency(inst.capital)}</span>
-                        </div>
-                        <span className={cn("text-[9px] font-mono",
-                          isActive ? "text-emerald-400" : inst.status === "Paused" ? "text-yellow-400" : "text-white/20"
-                        )}>{inst.status}</span>
-                      </div>
-                      <span className={cn("text-[11px] font-mono font-bold tabular-nums shrink-0",
-                        pnl >= 0 ? "text-emerald-400" : "text-red-400")}>
-                        {pnl >= 0 ? "+" : ""}{formatCurrency(pnl)}
-                      </span>
-                      {!isClosed && (
-                        <button onClick={() => onSelectInstance({ instance: inst, botName: group.botName })}
-                          className="text-[9px] font-mono text-white/20 hover:text-primary transition-colors px-2 py-1 rounded-lg hover:bg-primary/[0.07] shrink-0">
-                          Open →
-                        </button>
-                      )}
-                    </div>
-                    {i < instances.length - 1 && <div className="h-px bg-white/[0.03] mx-4" />}
+              {/* ── Live instances ── */}
+              {liveInstances.length > 0 && (
+                <>
+                  <div className="px-4 pt-3.5 pb-1.5 flex items-center gap-2">
+                    <span className="w-1 h-1 rounded-full bg-emerald-400 animate-pulse" />
+                    <RL>Active Instances</RL>
                   </div>
-                );
-              })}
+                  {liveInstances.map((inst, i) => {
+                    const pnl = inst.realizedPnl ?? inst.profit ?? 0;
+                    const isActive = inst.status === "Active";
+                    const botName = group.name ?? group.botName;
+                    return (
+                      <div key={inst.instanceId}>
+                        <div className="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.025] transition-all">
+                          <div className={cn("w-1.5 h-1.5 rounded-full shrink-0",
+                            isActive ? "bg-emerald-400 animate-pulse" : inst.status === "Paused" ? "bg-yellow-400" : "bg-primary/50"
+                          )} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px] font-mono font-bold text-white/75">#{inst.instanceNumber}</span>
+                              <span className="text-[10px] font-mono font-semibold text-white/50 truncate">{botName}</span>
+                              <span className="text-[9px] font-mono text-white/25">{formatCurrency(inst.capital)}</span>
+                            </div>
+                            <span className={cn("text-[9px] font-mono",
+                              isActive ? "text-emerald-400" : inst.status === "Paused" ? "text-yellow-400" : "text-primary/60"
+                            )}>{inst.status}</span>
+                          </div>
+                          <span className={cn("text-[11px] font-mono font-bold tabular-nums shrink-0",
+                            pnl >= 0 ? "text-emerald-400" : "text-red-400")}>
+                            {pnl >= 0 ? "+" : ""}{formatCurrency(pnl)}
+                          </span>
+                          <button onClick={() => onSelectInstance({ instance: inst, botName })}
+                            className="text-[9px] font-mono text-white/20 hover:text-primary transition-colors px-2 py-1 rounded-lg hover:bg-primary/[0.07] shrink-0">
+                            Open →
+                          </button>
+                        </div>
+                        {i < liveInstances.length - 1 && <div className="h-px bg-white/[0.03] mx-4" />}
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+
+              {/* ── Archived (Closed) instances ── */}
+              {closedInstances.length > 0 && (
+                <div className={cn("border-t", liveInstances.length > 0 ? "border-white/[0.06] mt-1" : "border-transparent")}>
+                  <button
+                    onClick={() => setArchiveOpen(o => !o)}
+                    className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/[0.02] transition-all group"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Archive size={10} className="text-white/15 group-hover:text-white/30 transition-colors" />
+                      <span className="text-[9px] font-mono tracking-[0.28em] text-white/20 uppercase group-hover:text-white/35 transition-colors">
+                        Archived · {closedInstances.length}
+                      </span>
+                    </div>
+                    {archiveOpen
+                      ? <ChevronUp size={10} className="text-white/20" />
+                      : <ChevronDown size={10} className="text-white/20" />}
+                  </button>
+                  <AnimatePresence>
+                    {archiveOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}
+                        className="overflow-hidden"
+                      >
+                        {closedInstances.map((inst, i) => {
+                          const pnl = inst.realizedPnl ?? inst.profit ?? 0;
+                          const botName = group.name ?? group.botName;
+                          return (
+                            <div key={inst.instanceId} className="opacity-40">
+                              <div className="flex items-center gap-3 px-4 py-2.5">
+                                <div className="w-1.5 h-1.5 rounded-full shrink-0 bg-white/15" />
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[11px] font-mono font-bold text-white/60">#{inst.instanceNumber}</span>
+                                    <span className="text-[10px] font-mono text-white/40 truncate">{botName}</span>
+                                    <span className="text-[9px] font-mono text-white/25">{formatCurrency(inst.capital)}</span>
+                                  </div>
+                                  <span className="text-[9px] font-mono text-white/20">Archived</span>
+                                </div>
+                                <span className={cn("text-[11px] font-mono font-bold tabular-nums shrink-0",
+                                  pnl >= 0 ? "text-emerald-400/60" : "text-red-400/60")}>
+                                  {pnl >= 0 ? "+" : ""}{formatCurrency(pnl)}
+                                </span>
+                              </div>
+                              {i < closedInstances.length - 1 && <div className="h-px bg-white/[0.02] mx-4" />}
+                            </div>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -759,7 +816,7 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
       <AnimatePresence>
         {buyModal && (
           <BuyInstanceModal
-            botName={group.botName}
+            botName={group.name ?? group.botName}
             botInfo={botInfo}
             refInstanceId={refInstance.instanceId}
             availableBalance={availableBalance}
@@ -899,7 +956,7 @@ export default function MyBots() {
                               <Bot size={14} className="text-white/20" />
                             </div>
                             <div className="min-w-0">
-                              <p className="text-sm font-bold text-white/50 truncate">{group.botName}</p>
+                              <p className="text-sm font-bold text-white/50 truncate">{group.name ?? group.botName ?? "—"}</p>
                               <p className="text-[9px] font-mono text-white/20">{(group.instances ?? []).length} closed</p>
                             </div>
                           </div>
