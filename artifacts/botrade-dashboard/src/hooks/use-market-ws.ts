@@ -30,6 +30,23 @@ interface MarketWSState {
 }
 
 const MAX_HISTORY = 120;
+const POLL_INTERVAL = 2500;
+
+async function fetchBots(): Promise<LiveBot[]> {
+  try {
+    const res = await fetch("/api/market/bots");
+    if (!res.ok) return [];
+    return await res.json();
+  } catch { return []; }
+}
+
+async function fetchPrice(): Promise<LivePrice | null> {
+  try {
+    const res = await fetch("/api/market/price");
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
 
 export function useMarketWebSocket() {
   const [state, setState] = useState<MarketWSState>({
@@ -38,9 +55,11 @@ export function useMarketWebSocket() {
     priceHistory: [],
     bots: [],
   });
+  const mountedRef = useRef(true);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mountedRef = useRef(true);
+  const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wsConnected = useRef(false);
 
   const clearReconnect = useCallback(() => {
     if (reconnectTimer.current) {
@@ -49,9 +68,35 @@ export function useMarketWebSocket() {
     }
   }, []);
 
-  const connect = useCallback(() => {
-    if (!mountedRef.current) return;
+  const stopPolling = useCallback(() => {
+    if (pollTimer.current) {
+      clearInterval(pollTimer.current);
+      pollTimer.current = null;
+    }
+  }, []);
 
+  const poll = useCallback(async () => {
+    if (!mountedRef.current) return;
+    const [bots, price] = await Promise.all([fetchBots(), fetchPrice()]);
+    if (!mountedRef.current) return;
+    const gotData = bots.length > 0 || price !== null;
+    setState(s => ({
+      ...s,
+      connected: gotData ? true : s.connected,
+      bots: bots.length > 0 ? bots : s.bots,
+      price: price ?? s.price,
+      priceHistory: price ? [...s.priceHistory.slice(-(MAX_HISTORY - 1)), price] : s.priceHistory,
+    }));
+  }, []);
+
+  const startPolling = useCallback(() => {
+    stopPolling();
+    poll();
+    pollTimer.current = setInterval(poll, POLL_INTERVAL);
+  }, [poll, stopPolling]);
+
+  const connectWS = useCallback(() => {
+    if (!mountedRef.current) return;
     if (wsRef.current) {
       const rs = wsRef.current.readyState;
       if (rs === WebSocket.OPEN || rs === WebSocket.CONNECTING) return;
@@ -65,6 +110,8 @@ export function useMarketWebSocket() {
 
     ws.onopen = () => {
       if (!mountedRef.current) { ws.close(); return; }
+      wsConnected.current = true;
+      stopPolling();
       setState(s => ({ ...s, connected: true }));
       ws.send(JSON.stringify({ action: "subscribe", channels: ["price", "bots"] }));
     };
@@ -89,24 +136,27 @@ export function useMarketWebSocket() {
 
     ws.onclose = () => {
       wsRef.current = null;
-      setState(s => ({ ...s, connected: false }));
+      wsConnected.current = false;
       if (mountedRef.current) {
+        startPolling();
         clearReconnect();
-        reconnectTimer.current = setTimeout(connect, 2000);
+        reconnectTimer.current = setTimeout(connectWS, 5000);
       }
     };
 
     ws.onerror = () => {
       ws.close();
     };
-  }, [clearReconnect]);
+  }, [clearReconnect, stopPolling, startPolling]);
 
   useEffect(() => {
     mountedRef.current = true;
-    connect();
+    startPolling();
+    connectWS();
     return () => {
       mountedRef.current = false;
       clearReconnect();
+      stopPolling();
       if (wsRef.current) {
         wsRef.current.onclose = null;
         wsRef.current.onerror = null;
@@ -115,7 +165,7 @@ export function useMarketWebSocket() {
         wsRef.current = null;
       }
     };
-  }, [connect, clearReconnect]);
+  }, [connectWS, clearReconnect, startPolling, stopPolling]);
 
   return state;
 }

@@ -103,7 +103,7 @@ function formatInstance(inst: typeof botInstancesTable.$inferSelect) {
     adminNote: inst.adminNote ?? null,
     // Backwards-compatible aliases
     investedAmount: capital,
-    chartData: buildChartData(inst.id, inst.startedAt ?? inst.createdAt, capital, realizedPnl, inst.riskLevel),
+    chartData: [],
   };
 }
 

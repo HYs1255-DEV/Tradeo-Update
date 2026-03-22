@@ -184,10 +184,7 @@ export function simulateInstance(opts: {
     if (worstTrade === null || tradePnl < worstTrade) worstTrade = tradePnl;
   }
 
-  const unrealizedSeed = seededRandom(opts.instanceId, now.getHours());
-  const unrealizedSign = unrealizedSeed > 0.5 ? 1 : -1;
-  const unrealizedMag = seededRandom(opts.instanceId + 7, now.getHours() + 1);
-  const unrealizedPnl = parseFloat((capital * params.unrealizedRangePct * unrealizedMag * unrealizedSign).toFixed(2));
+  const unrealizedPnl = 0;
 
   const openSeed = seededRandom(opts.instanceId + 3, now.getHours());
   const openPositions = Math.round(

@@ -9,7 +9,17 @@ import {
   useUserDeletionRequests,
 } from "@/hooks/use-dashboard-data";
 import { formatCurrency, cn } from "@/lib/utils";
+import { useMarketWebSocket, LiveBot } from "@/hooks/use-market-ws";
 import { ArrowUpRight, Minus, Radio, TrendingUp, TrendingDown, Wallet, Bot } from "lucide-react";
+
+const BOT_NAME_TO_ENGINE_ID: Record<string, string> = {
+  "TitanFlow": "bot-titanflow",
+  "NovaGrid X": "bot-novagrid",
+  "VoltaEdge": "bot-voltaedge",
+  "Apex Sniper": "bot-apex",
+  "Orbit Reversal": "bot-orbit",
+  "BlackWave VIP": "bot-blackwave",
+};
 
 const fade = {
   hidden: { opacity: 0 },
@@ -54,6 +64,7 @@ export default function Dashboard() {
   const { data: withdrawals }     = useWithdrawalRequests();
   const { data: botRequests }     = useBotAccessRequests();
   const { data: deletionRequests } = useUserDeletionRequests();
+  const market = useMarketWebSocket();
 
   if (statsLoading || portLoading) return <Skeleton />;
 
@@ -62,8 +73,26 @@ export default function Dashboard() {
   const allocated  = stats?.totalAllocatedCapital ?? 0;
   const totalBal   = available + allocated + locked;
   const realized   = stats?.totalRealizedProfit ?? 0;
-  const unrealized = stats?.totalUnrealizedProfit ?? 0;
   const activeBots = stats?.activeBots ?? 0;
+
+  let unrealized = 0;
+  if (market.bots.length > 0 && portfolio) {
+    for (const group of portfolio) {
+      const engineId = BOT_NAME_TO_ENGINE_ID[group.name];
+      const liveBot = engineId ? market.bots.find((b: LiveBot) => b.id === engineId) : null;
+      if (liveBot) {
+        const activeInsts = (group.instances ?? []).filter((i: any) => i.status === "Active");
+        unrealized += activeInsts.reduce((s: number, i: any) => s + (i.capital ?? 0) * liveBot.pnlRate, 0);
+      } else {
+        const groupUnrealized = (group.instances ?? [])
+          .filter((i: any) => i.status === "Active")
+          .reduce((s: number, i: any) => s + (i.unrealizedPnl ?? 0), 0);
+        unrealized += groupUnrealized;
+      }
+    }
+  } else {
+    unrealized = stats?.totalUnrealizedProfit ?? 0;
+  }
 
   const freeP     = totalBal > 0 ? (available / totalBal) * 100 : 100;
   const deployedP = totalBal > 0 ? (allocated / totalBal) * 100 : 0;

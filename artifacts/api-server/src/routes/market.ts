@@ -5,16 +5,17 @@ import { getConnectedCount } from "../engine/wsServer.js";
 
 const router = Router();
 
-/** GET /market/price — current price snapshot */
+/** GET /market/price — current price snapshot (matches LivePrice shape) */
 router.get("/market/price", (_req, res) => {
   const last = state.history[state.history.length - 1];
+  const prev = state.history.length >= 2 ? state.history[state.history.length - 2] : null;
+  const change = prev && prev.price > 0 ? (state.price - prev.price) / prev.price : 0;
   res.json({
     price: state.price,
     timestamp: last?.timestamp ?? Date.now(),
     volume: last?.volume ?? 0,
-    change24h: state.history.length >= 2
-      ? ((state.price - state.history[0].price) / state.history[0].price * 100).toFixed(3)
-      : "0.000",
+    change,
+    event: state.activeEvent?.type ?? null,
   });
 });
 
@@ -58,22 +59,26 @@ router.get("/market/history", (req, res) => {
   res.json({ candles, rawTicks: ticks });
 });
 
-/** GET /market/bots — current bot positions */
+/** GET /market/bots — current bot positions (matches LiveBot shape) */
 router.get("/market/bots", (_req, res) => {
-  res.json(bots.map(b => ({
-    id: b.id,
-    name: b.name,
-    pair: b.pair,
-    strategy: b.strategy,
-    capital: b.capital,
-    position: b.position,
-    entryPrice: b.entryPrice,
-    pnl: Math.round(b.pnl * 100) / 100,
-    unrealizedPnl: Math.round(b.unrealizedPnl * 100) / 100,
-    trades: b.trades,
-    lastAction: b.lastAction,
-    marketCondition: b.marketCondition,
-  })));
+  res.json(bots.map(b => {
+    const pnlRate = b.capital > 0 ? b.unrealizedPnl / b.capital : 0;
+    return {
+      id: b.id,
+      name: b.name,
+      pair: b.pair,
+      strategy: b.strategy,
+      capital: b.capital,
+      position: b.position,
+      entryPrice: b.entryPrice,
+      pnl: Math.round(b.pnl * 100) / 100,
+      unrealizedPnl: Math.round(b.unrealizedPnl * 100) / 100,
+      pnlRate: Math.round(pnlRate * 1e8) / 1e8,
+      trades: b.trades,
+      lastAction: b.lastAction,
+      marketCondition: b.marketCondition,
+    };
+  }));
 });
 
 export default router;

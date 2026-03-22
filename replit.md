@@ -106,10 +106,12 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - "+ Instance" / "Buy Instance" always works — finds best reference instance (active > paused > any)
 - 3-step Request Access modal, Payment modal, New Instance modal
 
-**Live Market WebSocket** (`src/hooks/use-market-ws.ts`):
-- `useMarketWebSocket()` hook — connects to `/ws` via Vite proxy, auto-reconnects on disconnect
-- Provides: `connected` (boolean), `price` (LivePrice with price/volume/change/event), `priceHistory` (120 ticks), `bots` (LiveBot[] with position/pnl/trades/marketCondition)
-- Used on: Dashboard (live market panel + bot activity feed), Marketplace (price ticker + per-bot live status), My Bots (market ticker strip), Admin Market Control (live bot positions table)
+**Live Market Data** (`src/hooks/use-market-ws.ts`):
+- `useMarketWebSocket()` hook — dual-mode: HTTP polling fallback (every 2.5s via `/api/market/price` + `/api/market/bots`) with WebSocket upgrade when available. Polling starts immediately; WS replaces it on successful connect.
+- Provides: `connected` (boolean), `price` (LivePrice with price/volume/change/event), `priceHistory` (120 ticks), `bots` (LiveBot[] with position/pnl/pnlRate/trades/marketCondition)
+- **Live unrealized P&L**: User pages never see market prices/charts. Only unrealized P&L moves live: `liveUnrealizedPnl = Σ(instance.capital × liveBot.pnlRate)`. The `pnlRate` is ratio of unrealizedPnl/capital from the engine, so it scales to any user's capital.
+- Used on: Dashboard (live unrealized P&L stat card), My Bots (per-bot live unrealized P&L), Admin Market Control (live bot positions table)
+- DB `unrealized_pnl` stays 0 for active instances; `simulateInstance()` returns `unrealizedPnl: 0` — only WebSocket/polling drives the live display
 
 **Key files**:
 - `src/lib/fake-data.ts` — TypeScript type definitions only (no longer used as data source)
@@ -140,10 +142,10 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 - `wsServer.ts` — WebSocket server on `/ws`. Broadcasts `price` every tick, `bots` every 5 ticks. Clients can subscribe/unsubscribe to channels. Vite proxy forwards `/ws` from dashboard to API server.
 
 **Market REST endpoints** (public, no auth):
-- `GET /api/market/price` — live price, volume, 24h change
-- `GET /api/market/state` — full state snapshot
+- `GET /api/market/price` — live price, volume, change (ratio), event (matches LivePrice interface)
+- `GET /api/market/state` — full state snapshot (mode, trend, volatility, speed)
 - `GET /api/market/history?limit=N` — OHLC candles + raw ticks (max 500)
-- `GET /api/market/bots` — all simulated bot positions and P&L
+- `GET /api/market/bots` — all simulated bot positions with pnlRate (ratio for scaling to user capital)
 
 **Market Admin endpoints** (behind `requireAdmin`):
 - `POST /api/admin/market/set-mode` — bull/bear/range/chaos
