@@ -8,9 +8,8 @@ import {
   useBotAccessRequests,
   useUserDeletionRequests,
 } from "@/hooks/use-dashboard-data";
-import { useMarketWebSocket, type LiveBot } from "@/hooks/use-market-ws";
 import { formatCurrency, cn } from "@/lib/utils";
-import { ArrowUpRight, Minus, Radio, TrendingUp, TrendingDown, Wallet, Bot, Activity, Zap, Signal } from "lucide-react";
+import { ArrowUpRight, Minus, Radio, TrendingUp, TrendingDown, Wallet, Bot } from "lucide-react";
 
 const fade = {
   hidden: { opacity: 0 },
@@ -48,63 +47,6 @@ function Skeleton() {
   );
 }
 
-function MiniChart({ data, width = 120, height = 32 }: { data: number[]; width?: number; height?: number }) {
-  if (data.length < 2) return null;
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const range = max - min || 1;
-  const pts = data.map((v, i) => {
-    const x = (i / (data.length - 1)) * width;
-    const y = height - ((v - min) / range) * height;
-    return `${x},${y}`;
-  }).join(" ");
-  const isUp = data[data.length - 1] >= data[0];
-  const color = isUp ? "#34d399" : "#f87171";
-  return (
-    <svg width={width} height={height} className="overflow-visible">
-      <polyline points={pts} fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" opacity={0.7} />
-      <circle cx={(data.length - 1) / (data.length - 1) * width} cy={height - ((data[data.length - 1] - min) / range) * height} r={2} fill={color} />
-    </svg>
-  );
-}
-
-function LiveBotRow({ bot }: { bot: LiveBot }) {
-  const isInPosition = bot.position !== null;
-  const totalPnl = bot.pnl + bot.unrealizedPnl;
-  const pnlPos = totalPnl >= 0;
-  return (
-    <div className="flex items-center gap-3 py-2.5 px-2 -mx-2 rounded-xl hover:bg-white/[0.025] transition-colors">
-      <div className={cn(
-        "w-1 h-5 rounded-full shrink-0",
-        isInPosition ? "bg-primary shadow-[0_0_6px_rgba(255,122,0,0.6)]" : "bg-emerald-400/40"
-      )} />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold text-white/85 truncate">{bot.name}</span>
-          <span className="text-[8px] font-mono text-white/20 uppercase">{bot.pair}</span>
-        </div>
-        <p className="text-[9px] font-mono text-white/30 truncate mt-0.5">{bot.lastAction}</p>
-      </div>
-      <div className="text-right shrink-0">
-        {isInPosition && (
-          <span className={cn(
-            "text-[8px] font-mono px-1.5 py-0.5 rounded-md uppercase tracking-wider",
-            bot.position === "long" ? "bg-emerald-400/10 text-emerald-400/80 border border-emerald-400/20" : "bg-red-400/10 text-red-400/80 border border-red-400/20"
-          )}>
-            {bot.position}
-          </span>
-        )}
-        <p className={cn(
-          "text-[10px] font-mono font-bold tabular-nums mt-0.5",
-          pnlPos ? "text-emerald-400/80" : "text-red-400/70"
-        )}>
-          {totalPnl !== 0 ? `${pnlPos ? "+" : ""}$${Math.abs(totalPnl).toFixed(2)}` : "—"}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: portfolio, isLoading: portLoading } = useBotPortfolio();
@@ -112,7 +54,6 @@ export default function Dashboard() {
   const { data: withdrawals }     = useWithdrawalRequests();
   const { data: botRequests }     = useBotAccessRequests();
   const { data: deletionRequests } = useUserDeletionRequests();
-  const market = useMarketWebSocket();
 
   if (statsLoading || portLoading) return <Skeleton />;
 
@@ -178,75 +119,6 @@ export default function Dashboard() {
           <span className="text-[9px] font-mono text-white/20 uppercase tracking-widest">System Online</span>
         </div>
       </motion.div>
-
-      {/* ── Live Market Feed ──────────────────────────────────────── */}
-      {market.connected && market.price && (
-        <motion.div variants={rise(0.03)} className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-5">
-          <div className="glass-card p-5">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
-                  <Activity size={12} className="text-primary" />
-                </div>
-                <div>
-                  <RuleLabel>Live Market</RuleLabel>
-                  <p className="text-white font-bold text-sm tracking-tight mt-0.5">BTC/USDT</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <MiniChart data={market.priceHistory.map(p => p.price)} width={100} height={28} />
-              </div>
-            </div>
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-2xl font-display font-bold text-white tabular-nums tracking-tight">
-                  ${market.price.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className={cn(
-                    "text-[10px] font-mono font-bold tabular-nums",
-                    market.price.change >= 0 ? "text-emerald-400" : "text-red-400"
-                  )}>
-                    {market.price.change >= 0 ? "+" : ""}{(market.price.change * 100).toFixed(3)}%
-                  </span>
-                  {market.price.event && (
-                    <span className="text-[8px] font-mono px-1.5 py-0.5 bg-yellow-400/10 text-yellow-400/80 border border-yellow-400/20 rounded-md uppercase tracking-wider">
-                      <Zap size={7} className="inline mr-0.5" />{market.price.event}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-[9px] font-mono text-white/20">VOL</p>
-                <p className="text-[11px] font-mono text-white/40 tabular-nums">{market.price.volume.toLocaleString()}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="glass-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center">
-                  <Signal size={12} className="text-emerald-400" />
-                </div>
-                <div>
-                  <RuleLabel>Bot Activity</RuleLabel>
-                  <p className="text-white font-bold text-sm tracking-tight mt-0.5">Live Feed</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-[8px] font-mono text-emerald-400/60 uppercase tracking-wider">
-                  {market.bots.filter(b => b.position !== null).length} in position
-                </span>
-              </div>
-            </div>
-            <div className="space-y-0.5 max-h-[200px] overflow-y-auto scrollbar-thin">
-              {market.bots.map(bot => <LiveBotRow key={bot.id} bot={bot} />)}
-            </div>
-          </div>
-        </motion.div>
-      )}
 
       {/* ── Balance Hero Card ────────────────────────────────────── */}
       <motion.div variants={rise(0.06)} className="glass-card p-8">

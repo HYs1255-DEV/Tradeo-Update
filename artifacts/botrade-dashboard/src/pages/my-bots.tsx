@@ -6,12 +6,12 @@ import {
   useDeleteInstance, useDuplicateInstance, useInstanceEvents,
   useAvailableBots, useDashboardStats,
 } from "@/hooks/use-dashboard-data";
-import { useMarketWebSocket } from "@/hooks/use-market-ws";
+import { useMarketWebSocket, type LiveBot } from "@/hooks/use-market-ws";
 import { useToast } from "@/hooks/use-toast";
 import {
   Bot, Plus, X, Play, Pause, AlertTriangle, Copy, CheckCircle2,
   Loader2, RefreshCw, History, Clock, ShieldAlert, ChevronDown,
-  ChevronUp, Archive, TrendingUp, Zap, Activity,
+  ChevronUp, Archive,
 } from "lucide-react";
 
 /* ─── helpers ─── */
@@ -26,13 +26,14 @@ const RISK_COLOR: Record<string, string> = { Low: "text-emerald-400", Medium: "t
 const RISK_BG: Record<string, string>    = { Low: "bg-emerald-400/[0.09]", Medium: "bg-yellow-400/[0.09]", High: "bg-red-400/[0.09]" };
 const RISK_BR: Record<string, string>    = { Low: "border-emerald-400/20", Medium: "border-yellow-400/20", High: "border-red-400/20" };
 
-/* deterministic signal bars based on bot name seed */
-function signalBars(seed: string | null | undefined, n = 14): number[] {
-  const s = seed ?? "";
-  let h = 0;
-  for (const c of s) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
-  return Array.from({ length: n }, (_, i) => 20 + (Math.abs((h >> i) & 0x7f) / 127) * 80);
-}
+const BOT_NAME_TO_ENGINE_ID: Record<string, string> = {
+  "TitanFlow": "bot-titanflow",
+  "NovaGrid X": "bot-novagrid",
+  "VoltaEdge": "bot-voltaedge",
+  "Apex Sniper": "bot-apex",
+  "Orbit Reversal": "bot-orbit",
+  "BlackWave VIP": "bot-blackwave",
+};
 
 /* ─── Modal Shell ─── */
 function ModalShell({ onClose, children, width = "max-w-sm" }: { onClose?: () => void; children: React.ReactNode; width?: string }) {
@@ -542,9 +543,9 @@ function InstancePanel({ instance, botName, availableBalance, onClose }: {
 }
 
 /* ─── Premium Bot Card ─── */
-function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
+function BotCard({ group, botInfo, availableBalance, onSelectInstance, liveBots }: {
   group: any; botInfo: any; availableBalance: number;
-  onSelectInstance: (inst: any) => void;
+  onSelectInstance: (inst: any) => void; liveBots: LiveBot[];
 }) {
   const [expanded, setExpanded] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -585,7 +586,10 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
     (STATUS_PRIO[b.status] ?? 0) - (STATUS_PRIO[a.status] ?? 0)
   )[0];
 
-  const bars = useMemo(() => signalBars(group.botName ?? group.name, 16), [group.botName, group.name]);
+  const botName = group.name ?? group.botName ?? "";
+  const engineId = BOT_NAME_TO_ENGINE_ID[botName];
+  const liveBot = liveBots.find(b => b.id === engineId);
+  const liveUnrealizedPnl = liveBot ? activeInstances.reduce((s, i) => s + (i.capital ?? 0) * liveBot.pnlRate, 0) : totalUnrealizedPnl;
   const pnlPositive = totalRealizedPnl >= 0;
 
   // Card glow class
@@ -642,18 +646,6 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
             </div>
           </div>
 
-          {/* Signal bars visualization */}
-          <div className="flex items-end gap-[2px] h-9 mt-5">
-            {bars.map((h, i) => (
-              <div key={i} className="flex-1 rounded-t-[2px] transition-all duration-1000" style={{
-                height: `${Math.round(h)}%`,
-                background: pnlPositive
-                  ? `rgba(52,211,153,${0.15 + (i / bars.length) * 0.35})`
-                  : `rgba(239,68,68,${0.12 + (i / bars.length) * 0.28})`,
-                transitionDelay: `${i * 40}ms`,
-              }} />
-            ))}
-          </div>
         </div>
 
         {/* Metrics grid */}
@@ -678,13 +670,13 @@ function BotCard({ group, botInfo, availableBalance, onSelectInstance }: {
           ))}
         </div>
 
-        {/* Unrealized P&L (if any active) */}
-        {totalUnrealizedPnl !== 0 && (
+        {/* Unrealized P&L (live from engine) */}
+        {activeInstances.length > 0 && (
           <div className="border-t border-white/[0.055] px-4 py-3 flex items-center justify-between">
             <RL>Unrealized P&L</RL>
-            <span className={cn("text-xs font-mono font-bold tabular-nums",
-              totalUnrealizedPnl >= 0 ? "text-emerald-400/70" : "text-red-400/70")}>
-              {totalUnrealizedPnl >= 0 ? "+" : ""}{formatCurrency(totalUnrealizedPnl)}
+            <span className={cn("text-xs font-mono font-bold tabular-nums transition-colors duration-300",
+              liveUnrealizedPnl >= 0 ? "text-emerald-400/70" : "text-red-400/70")}>
+              {liveUnrealizedPnl >= 0 ? "+" : ""}{formatCurrency(liveUnrealizedPnl)}
             </span>
           </div>
         )}
@@ -927,41 +919,6 @@ export default function MyBots() {
         </p>
       </motion.div>
 
-      {market.connected && market.price && (
-        <motion.div variants={rise(0.02)} className="glass-card px-5 py-3 flex items-center gap-4 mb-8">
-          <div className="flex items-center gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[9px] font-mono text-emerald-400/50 uppercase tracking-wider">Market</span>
-          </div>
-          <div className="w-px h-4 bg-white/[0.06]" />
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono text-white/30">BTC/USDT</span>
-            <span className="text-sm font-mono font-bold text-white tabular-nums">
-              ${market.price.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-            <span className={cn(
-              "text-[10px] font-mono font-bold tabular-nums",
-              market.price.change >= 0 ? "text-emerald-400" : "text-red-400"
-            )}>
-              {market.price.change >= 0 ? "+" : ""}{(market.price.change * 100).toFixed(3)}%
-            </span>
-          </div>
-          {market.price.event && (
-            <>
-              <div className="w-px h-4 bg-white/[0.06]" />
-              <span className="text-[8px] font-mono px-1.5 py-0.5 bg-yellow-400/10 text-yellow-400/70 border border-yellow-400/15 rounded uppercase tracking-wider">
-                <Zap size={7} className="inline mr-0.5" />{market.price.event}
-              </span>
-            </>
-          )}
-          <div className="ml-auto flex items-center gap-2 text-[9px] font-mono text-white/20">
-            {market.bots.length > 0 && (
-              <span>{market.bots[0].marketCondition}</span>
-            )}
-          </div>
-        </motion.div>
-      )}
-
       {/* Summary stats */}
       <motion.div variants={rise(0.05)} className="grid grid-cols-3 gap-3 mb-8">
         {[
@@ -998,6 +955,7 @@ export default function MyBots() {
                   botInfo={botInfoMap[group.botName]}
                   availableBalance={availableBalance}
                   onSelectInstance={({ instance, botName }) => setSelectedInstance({ instance, botName })}
+                  liveBots={market.bots}
                 />
               </motion.div>
             ))}

@@ -89,7 +89,7 @@ function tick() {
     event: state.activeEvent ? state.activeEvent.label : null,
   });
 
-  // Broadcast bot updates every 5 ticks
+  // Broadcast bot P&L rates every 5 ticks (percentage-based for scaling to user capital)
   if (t % 5 === 0) {
     broadcast("bots", bots.map(b => ({
       id: b.id,
@@ -99,6 +99,7 @@ function tick() {
       position: b.position,
       pnl: Math.round(b.pnl * 100) / 100,
       unrealizedPnl: Math.round(b.unrealizedPnl * 100) / 100,
+      pnlRate: b.capital > 0 ? b.unrealizedPnl / b.capital : 0,
       trades: b.trades,
       lastAction: b.lastAction,
       marketCondition: b.marketCondition,

@@ -16,6 +16,7 @@ export interface LiveBot {
   position: "long" | "short" | null;
   pnl: number;
   unrealizedPnl: number;
+  pnlRate: number;
   trades: number;
   lastAction: string;
   marketCondition: string;
