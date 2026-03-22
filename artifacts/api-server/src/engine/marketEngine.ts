@@ -94,12 +94,14 @@ function tick() {
     broadcast("bots", bots.map(b => ({
       id: b.id,
       name: b.name,
+      pair: b.pair,
       strategy: b.strategy,
       position: b.position,
       pnl: Math.round(b.pnl * 100) / 100,
       unrealizedPnl: Math.round(b.unrealizedPnl * 100) / 100,
       trades: b.trades,
       lastAction: b.lastAction,
+      marketCondition: b.marketCondition,
     })));
   }
 }

@@ -1,0 +1,214 @@
+Replace all current bot strategies in Tradeo with 6 new premium bots and connect them properly to the live market engine.
+
+IMPORTANT:
+- Remove the current bot catalog completely
+- Replace it with the 6 bots below
+- These bots must not be static fake cards
+- Each bot must be connected to the live market state and update in real time
+- Keep the existing premium UI style, but improve the bot presentation where needed
+- The new bots must work everywhere:
+  - marketplace
+  - bot access request flow
+  - payment request flow
+  - ownership state
+  - My Bots
+  - bot instance details
+  - dashboard summaries
+  - notifications
+  - admin views
+  - activity logs
+
+==================================================
+NEW BOT CATALOG
+==================================================
+
+1. TitanFlow
+- pair: BTC/USDT
+- category: Multi-timeframe trend engine
+- risk_level: Medium
+- description: Follows dominant market trends and deploys capital during strong directional phases with progressive position control.
+- avg_return_reference: 8.7
+- win_rate_reference: 71
+- min_deposit: 2500
+- monthly_price: 149
+- vip_only: false
+
+2. NovaGrid X
+- pair: ETH/USDT
+- category: Adaptive smart grid
+- risk_level: Low
+- description: Operates in structured grid cycles during ranging conditions and adapts its spacing to volatility.
+- avg_return_reference: 5.4
+- win_rate_reference: 64
+- min_deposit: 1000
+- monthly_price: 89
+- vip_only: false
+
+3. VoltaEdge
+- pair: SOL/USDT
+- category: Momentum breakout
+- risk_level: Medium
+- description: Detects impulsive breakout conditions and reacts to directional expansion with short-to-medium holding periods.
+- avg_return_reference: 6.9
+- win_rate_reference: 67
+- min_deposit: 1500
+- monthly_price: 119
+- vip_only: false
+
+4. Apex Sniper
+- pair: BTC/USDT
+- category: Precision scalper
+- risk_level: High
+- description: Executes rapid micro-opportunity trades with higher turnover and tighter reaction windows.
+- avg_return_reference: 11.8
+- win_rate_reference: 58
+- min_deposit: 3000
+- monthly_price: 199
+- vip_only: false
+
+5. Orbit Reversal
+- pair: BNB/USDT
+- category: Mean reversion engine
+- risk_level: Medium
+- description: Trades excess price deviation and seeks controlled reversion toward normalized levels.
+- avg_return_reference: 4.8
+- win_rate_reference: 69
+- min_deposit: 1200
+- monthly_price: 99
+- vip_only: false
+
+6. BlackWave VIP
+- pair: ETH/USDT
+- category: High-volatility discretionary AI style
+- risk_level: High
+- description: Premium high-volatility strategy designed for VIP profiles, reacting aggressively to major market regime changes.
+- avg_return_reference: 13.6
+- win_rate_reference: 61
+- min_deposit: 5000
+- monthly_price: 299
+- vip_only: true
+
+==================================================
+REAL-TIME MARKET LINKING
+==================================================
+
+These bots must be linked to the live market engine, not hardcoded.
+
+Each bot strategy must read from real live market state:
+- current_price
+- market_mode
+- trend_factor
+- volatility_factor
+- event_impact
+- last_updated_at
+
+Behavior rules:
+- TitanFlow must react mainly to trend direction and trend strength
+- NovaGrid X must react mainly to range/calm conditions and medium volatility
+- VoltaEdge must react mainly to breakout / momentum conditions
+- Apex Sniper must react to fast short-term volatility and execution frequency
+- Orbit Reversal must react to price deviation and reversal-friendly conditions
+- BlackWave VIP must react strongly to event-driven volatility and market regime shifts
+
+==================================================
+INSTANCE DISPLAY REQUIREMENTS
+==================================================
+
+For each bot instance, show real dynamic fields driven by market state:
+- status
+- allocated capital
+- realized pnl
+- unrealized pnl
+- total pnl
+- win rate
+- total trades
+- open positions
+- closed positions
+- last execution
+- current market condition label
+
+Do not leave these static.
+
+==================================================
+MARKETPLACE REQUIREMENTS
+==================================================
+
+Update marketplace to use the new bot definitions and present them with better premium cards.
+
+Each bot card must show:
+- name
+- pair
+- category
+- risk badge
+- description
+- avg return reference
+- win rate reference
+- minimum deposit
+- monthly price
+- VIP badge if relevant
+- ownership state
+- request access / owned / awaiting payment / request new instance state
+
+For owned bots:
+- keep ownership even if there are zero active instances
+- user should still be able to request a new instance without re-requesting bot access
+
+==================================================
+MY BOTS REQUIREMENTS
+==================================================
+
+Use the new 6 bot strategies inside My Bots.
+
+Each owned strategy card must show:
+- bot name
+- pair
+- risk
+- active instances
+- paused instances
+- closed instances
+- total allocated capital
+- realized pnl
+- unrealized pnl
+- total pnl
+- short status summary
+
+Bot detail must show:
+- current market condition
+- strategy behavior hint
+- per-instance real live stats
+
+==================================================
+ADMIN REQUIREMENTS
+==================================================
+
+Admin pages must support these new 6 bots everywhere:
+- bot access requests
+- payment requests
+- strategy ownership
+- new instance approvals if applicable
+- VIP restrictions for BlackWave VIP
+- activity logs
+- notifications
+
+Admin market control must visibly influence bot live behavior over time.
+
+==================================================
+DATA / MIGRATION REQUIREMENTS
+==================================================
+
+- Remove or archive the old bot strategy records properly
+- Migrate the system to use the new 6 bots
+- Ensure old references do not break ownership/history logic
+- Update bot IDs / strategy references safely
+- Keep persistence clean
+
+==================================================
+FINAL DELIVERABLE
+==================================================
+
+After implementation, provide:
+1. summary of the 6 new bots
+2. explanation of how each one is linked to market state
+3. list of updated database records / migrations
+4. list of updated frontend pages and backend files
+5. confirmation that live updates now depend on market engine data

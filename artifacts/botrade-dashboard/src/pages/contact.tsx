@@ -13,7 +13,7 @@ import { Link } from "wouter";
 const contactSchema = z.object({
   fullName: z.string().min(2, "Full name is required"),
   email: z.string().email("A valid email is required"),
-  bot: z.enum(["Alpha Scalper", "Momentum Pro", "Grid Master"]),
+  bot: z.enum(["TitanFlow", "NovaGrid X", "VoltaEdge", "Apex Sniper", "Orbit Reversal", "BlackWave VIP"]),
   message: z.string().min(20, "Please write at least 20 characters"),
 });
 type ContactForm = z.infer<typeof contactSchema>;
@@ -30,9 +30,12 @@ const rise = (d = 0) => ({
 });
 
 const BOT_OPTIONS: SelectOption[] = [
-  { value: "Alpha Scalper", label: "Alpha Scalper", sublabel: "High-freq BTC/USDT scalper", icon: <Zap size={11} className="text-primary" /> },
-  { value: "Momentum Pro", label: "Momentum Pro", sublabel: "Trend-following ETH/USDT", icon: <Bot size={11} className="text-violet-400" /> },
-  { value: "Grid Master", label: "Grid Master", sublabel: "Range-bound grid trading", icon: <Shield size={11} className="text-emerald-400" /> },
+  { value: "TitanFlow", label: "TitanFlow", sublabel: "Multi-timeframe trend BTC/USDT", icon: <Zap size={11} className="text-primary" /> },
+  { value: "NovaGrid X", label: "NovaGrid X", sublabel: "Adaptive smart grid ETH/USDT", icon: <Shield size={11} className="text-emerald-400" /> },
+  { value: "VoltaEdge", label: "VoltaEdge", sublabel: "Momentum breakout SOL/USDT", icon: <Zap size={11} className="text-violet-400" /> },
+  { value: "Apex Sniper", label: "Apex Sniper", sublabel: "Precision scalper BTC/USDT", icon: <Zap size={11} className="text-red-400" /> },
+  { value: "Orbit Reversal", label: "Orbit Reversal", sublabel: "Mean reversion BNB/USDT", icon: <Bot size={11} className="text-cyan-400" /> },
+  { value: "BlackWave VIP", label: "BlackWave VIP", sublabel: "High-volatility AI ETH/USDT", icon: <Shield size={11} className="text-yellow-400" /> },
 ];
 
 export default function Contact() {
@@ -42,13 +45,13 @@ export default function Contact() {
 
   const { register, handleSubmit, reset, control, formState: { errors } } = useForm<ContactForm>({
     resolver: zodResolver(contactSchema),
-    defaultValues: { fullName: user?.name || "", email: user?.email || "", bot: "Alpha Scalper", message: "" },
+    defaultValues: { fullName: user?.name || "", email: user?.email || "", bot: "TitanFlow", message: "" },
   });
 
   const onSubmit = (_data: ContactForm) => {
     setTimeout(() => {
       setIsSuccess(true);
-      reset({ fullName: user?.name || "", email: user?.email || "", bot: "Alpha Scalper", message: "" });
+      reset({ fullName: user?.name || "", email: user?.email || "", bot: "TitanFlow", message: "" });
       toast({ title: "Request Submitted", description: "Our team will get back to you within 24 hours." });
       setTimeout(() => setIsSuccess(false), 5000);
     }, 600);

@@ -1,19 +1,14 @@
-/**
- * Lightweight deterministic bot simulation engine.
- * Generates realistic P&L progression without a background scheduler.
- * Called lazily when active instances are fetched.
- */
+import { state } from "../engine/state.js";
 
 export type RiskLevel = "Low" | "Medium" | "High";
 
-// Per-risk parameters
 const RISK_PARAMS: Record<string, {
   tradesPerDay: number;
   winRate: number;
   avgWinPct: number;
   avgLossPct: number;
   unrealizedRangePct: number;
-  openPositions: [number, number]; // [min, max]
+  openPositions: [number, number];
 }> = {
   Low: {
     tradesPerDay: 1.5,
@@ -41,17 +36,79 @@ const RISK_PARAMS: Record<string, {
   },
 };
 
-/** Deterministic pseudo-random number generator seeded by instanceId + day */
+const STRATEGY_MODIFIERS: Record<string, {
+  favoredModes: string[];
+  tradeMultiplier: (ms: typeof state) => number;
+  winRateBonus: (ms: typeof state) => number;
+}> = {
+  titanflow: {
+    favoredModes: ["bull", "bear"],
+    tradeMultiplier: (ms) => {
+      const trendStr = Math.abs(ms.trend);
+      return (ms.mode === "bull" || ms.mode === "bear") ? 1.0 + trendStr * 2.0 : 0.6;
+    },
+    winRateBonus: (ms) => (ms.mode === "bull" || ms.mode === "bear") ? 0.08 : -0.03,
+  },
+  novagrid: {
+    favoredModes: ["range"],
+    tradeMultiplier: (ms) => ms.mode === "range" || ms.volatility < 0.3 ? 1.3 : 0.7,
+    winRateBonus: (ms) => ms.mode === "range" ? 0.06 : ms.mode === "chaos" ? -0.08 : 0,
+  },
+  voltaedge: {
+    favoredModes: ["bull", "chaos"],
+    tradeMultiplier: (ms) => {
+      const isMomentum = ms.volatility > 0.3 || ms.mode === "bull";
+      return isMomentum ? 1.2 : 0.7;
+    },
+    winRateBonus: (ms) => ms.volatility > 0.4 ? 0.05 : -0.02,
+  },
+  apex: {
+    favoredModes: ["chaos", "bull", "bear"],
+    tradeMultiplier: (ms) => 1.0 + ms.volatility * 1.5,
+    winRateBonus: (ms) => ms.volatility > 0.5 ? 0.04 : ms.volatility < 0.15 ? -0.05 : 0,
+  },
+  orbit: {
+    favoredModes: ["range"],
+    tradeMultiplier: (ms) => {
+      const isOverextended = ms.volatility > 0.3 && ms.mode !== "chaos";
+      return isOverextended ? 1.2 : ms.mode === "range" ? 1.1 : 0.8;
+    },
+    winRateBonus: (ms) => ms.mode === "range" ? 0.05 : ms.mode === "chaos" ? -0.06 : 0.02,
+  },
+  blackwave: {
+    favoredModes: ["chaos"],
+    tradeMultiplier: (ms) => {
+      if (ms.activeEvent) return 1.8;
+      if (ms.mode === "chaos") return 1.5;
+      return 0.6;
+    },
+    winRateBonus: (ms) => ms.activeEvent ? 0.06 : ms.mode === "chaos" ? 0.03 : -0.04,
+  },
+};
+
 function seededRandom(seed: number, offset: number = 0): number {
   const x = Math.sin(seed * 9301 + offset * 49297 + 233723) * 93701;
   return x - Math.floor(x);
 }
 
-/** Simulate how the instance has evolved since it was last updated */
+function getMarketConditionLabel(): string {
+  const { mode, activeEvent, trend, volatility } = state;
+  if (activeEvent) return `Event: ${activeEvent.label}`;
+  if (mode === "chaos") return "High Chaos";
+  if (mode === "bull" && trend > 0.01) return "Strong Uptrend";
+  if (mode === "bull") return "Bullish";
+  if (mode === "bear" && trend < -0.01) return "Strong Downtrend";
+  if (mode === "bear") return "Bearish";
+  if (volatility < 0.2) return "Low Volatility Range";
+  if (volatility > 0.6) return "High Volatility";
+  return "Ranging";
+}
+
 export function simulateInstance(opts: {
   instanceId: number;
   capital: number;
   riskLevel: string;
+  strategyType: string;
   startedAt: Date;
   lastExecutionAt: Date | null;
   currentRealizedPnl: number;
@@ -68,9 +125,12 @@ export function simulateInstance(opts: {
   bestTrade: number | null;
   worstTrade: number | null;
   lastExecutionAt: Date;
+  marketCondition: string;
 } {
   const params = RISK_PARAMS[opts.riskLevel] ?? RISK_PARAMS["Medium"];
   const capital = opts.capital;
+  const marketCondition = getMarketConditionLabel();
+
   if (capital <= 0) {
     return {
       realizedPnl: opts.currentRealizedPnl,
@@ -82,16 +142,22 @@ export function simulateInstance(opts: {
       bestTrade: null,
       worstTrade: null,
       lastExecutionAt: opts.lastExecutionAt ?? opts.startedAt,
+      marketCondition,
     };
   }
+
+  const stratKey = normalizeStrategyKey(opts.strategyType);
+  const modifier = STRATEGY_MODIFIERS[stratKey];
+
+  const tradeMult = modifier ? modifier.tradeMultiplier(state) : 1.0;
+  const winRateBonus = modifier ? modifier.winRateBonus(state) : 0;
 
   const now = new Date();
   const lastExec = opts.lastExecutionAt ?? opts.startedAt;
   const hoursElapsed = Math.max(0, (now.getTime() - lastExec.getTime()) / 3_600_000);
   const daysElapsed = hoursElapsed / 24;
 
-  // New trades since last execution (capped to avoid absurd jumps)
-  const newTradesRaw = daysElapsed * params.tradesPerDay;
+  const newTradesRaw = daysElapsed * params.tradesPerDay * tradeMult;
   const newTrades = Math.min(Math.round(newTradesRaw), 30);
 
   let newRealizedPnl = 0;
@@ -100,12 +166,14 @@ export function simulateInstance(opts: {
   let worstTrade: number | null = null;
   const dayNumber = Math.floor(opts.startedAt.getTime() / 86_400_000);
 
+  const effectiveWinRate = Math.max(0.2, Math.min(0.9, params.winRate + winRateBonus));
+
   for (let i = 0; i < newTrades; i++) {
     const seed = opts.instanceId * 1000 + opts.currentTotalTrades + i;
     const r = seededRandom(seed, dayNumber);
-    const isWin = r < params.winRate;
+    const isWin = r < effectiveWinRate;
     const sizeSeed = seededRandom(seed, dayNumber + 1);
-    const sizeFactor = 0.7 + sizeSeed * 0.6; // 0.7x–1.3x of avg
+    const sizeFactor = 0.7 + sizeSeed * 0.6;
     const pct = isWin
       ? params.avgWinPct * sizeFactor
       : -params.avgLossPct * sizeFactor;
@@ -116,20 +184,17 @@ export function simulateInstance(opts: {
     if (worstTrade === null || tradePnl < worstTrade) worstTrade = tradePnl;
   }
 
-  // Unrealized P&L — open positions swing
   const unrealizedSeed = seededRandom(opts.instanceId, now.getHours());
   const unrealizedSign = unrealizedSeed > 0.5 ? 1 : -1;
   const unrealizedMag = seededRandom(opts.instanceId + 7, now.getHours() + 1);
   const unrealizedPnl = parseFloat((capital * params.unrealizedRangePct * unrealizedMag * unrealizedSign).toFixed(2));
 
-  // Open positions
   const openSeed = seededRandom(opts.instanceId + 3, now.getHours());
   const openPositions = Math.round(
     params.openPositions[0] +
     openSeed * (params.openPositions[1] - params.openPositions[0])
   );
 
-  // Win rate blend: blend new trades into existing win rate
   const totalTrades = opts.currentTotalTrades + newTrades;
   const totalWins = Math.round(opts.currentWinRate / 100 * opts.currentTotalTrades) + wins;
   const newWinRate = totalTrades > 0
@@ -146,10 +211,23 @@ export function simulateInstance(opts: {
     bestTrade,
     worstTrade,
     lastExecutionAt: now,
+    marketCondition,
   };
 }
 
-/** Build deterministic sparkline chart data for an instance */
+function normalizeStrategyKey(strategyType: string): string {
+  const normalized = strategyType.toLowerCase().replace(/[\s\-_]/g, "");
+  if (normalized.includes("titanflow") || normalized.includes("multitimeframe") || normalized.includes("multitime")) return "titanflow";
+  if (normalized.includes("novagrid") || normalized.includes("smartgrid") || normalized.includes("adaptivegrid")) return "novagrid";
+  if (normalized.includes("voltaedge") || normalized.includes("momentum") || normalized.includes("breakout")) return "voltaedge";
+  if (normalized.includes("apex") || normalized.includes("sniper") || normalized.includes("scalp") || normalized.includes("precision")) return "apex";
+  if (normalized.includes("orbit") || normalized.includes("reversal") || normalized.includes("reversion") || normalized.includes("mean")) return "orbit";
+  if (normalized.includes("blackwave") || normalized.includes("vip") || normalized.includes("discretionary")) return "blackwave";
+  if (normalized.includes("grid")) return "novagrid";
+  if (normalized.includes("trend")) return "titanflow";
+  return "titanflow";
+}
+
 export function buildChartData(
   instanceId: number,
   startedAt: Date,

@@ -17,12 +17,12 @@ const RISK_COLOR: Record<string, string> = {
 };
 
 const BOT_META: Record<string, { badge?: string; badgeVariant?: string; vipOnly?: boolean; popular?: boolean; recommended?: boolean }> = {
-  "Alpha Scalper": { popular: true, badge: "Most Popular", badgeVariant: "primary" },
-  "Momentum Pro": { recommended: true, badge: "Recommended", badgeVariant: "success" },
-  "Grid Master": {},
-  "Night Owl": { vipOnly: true },
-  "Quantum Pulse": { vipOnly: true },
-  "Apex Trend": {},
+  "TitanFlow": { popular: true, badge: "Most Popular", badgeVariant: "primary" },
+  "NovaGrid X": { recommended: true, badge: "Recommended", badgeVariant: "success" },
+  "VoltaEdge": {},
+  "Apex Sniper": { badge: "High Risk", badgeVariant: "primary" },
+  "Orbit Reversal": {},
+  "BlackWave VIP": { vipOnly: true, badge: "VIP Only", badgeVariant: "primary" },
 };
 
 export function BuyBotModal({

@@ -130,7 +130,7 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 - `random.ts` — Gaussian noise, smooth sine-octave noise, clamp, lerp, seeded random
 - `marketEngine.ts` — Price tick engine (default 500ms): Gaussian noise + trend + event impact + mean reversion + calm periods + reversal candles. Starts on server boot, seeds 50 warmup ticks.
 - `eventEngine.ts` — 7 event types (pump, crash, volatilitySpike, freeze, trendShift, whale, flashCrash). Events have durations, auto-reset, and per-mode auto-triggering. Timer-safe with token guards.
-- `botEngine.ts` — 7 simulated bots (3 strategies: sniper/trend/grid) with capital, positions, P&L tracking
+- `botEngine.ts` — 6 premium simulated bots with live-market-aware strategies: TitanFlow (BTC trend), NovaGrid X (ETH adaptive grid), VoltaEdge (SOL momentum), Apex Sniper (BTC precision scalper), Orbit Reversal (BNB mean reversion), BlackWave VIP (ETH chaos/AI). Each reads market state (trend, volatility, mode, active event) for context-aware trading decisions.
 - `wsServer.ts` — WebSocket server on `/ws`. Broadcasts `price` every tick, `bots` every 5 ticks. Clients can subscribe/unsubscribe to channels.
 
 **Market REST endpoints** (public, no auth):

@@ -34,6 +34,7 @@ async function runSimulationIfActive(inst: typeof botInstancesTable.$inferSelect
     instanceId: inst.id,
     capital,
     riskLevel: inst.riskLevel,
+    strategyType: inst.strategyType,
     startedAt: inst.startedAt ?? inst.createdAt,
     lastExecutionAt: inst.lastExecutionAt,
     currentRealizedPnl: parseFloat(String(inst.realizedPnl)),

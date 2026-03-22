@@ -63,6 +63,7 @@ router.get("/market/bots", (_req, res) => {
   res.json(bots.map(b => ({
     id: b.id,
     name: b.name,
+    pair: b.pair,
     strategy: b.strategy,
     capital: b.capital,
     position: b.position,
@@ -71,6 +72,7 @@ router.get("/market/bots", (_req, res) => {
     unrealizedPnl: Math.round(b.unrealizedPnl * 100) / 100,
     trades: b.trades,
     lastAction: b.lastAction,
+    marketCondition: b.marketCondition,
   })));
 });
 
