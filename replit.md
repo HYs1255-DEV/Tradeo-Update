@@ -115,14 +115,35 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 
 Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
+- Entry: `src/index.ts` — creates HTTP server, attaches WebSocket server (`/ws`), starts market engine, then listens on `PORT`
 - App setup: `src/app.ts` — mounts CORS (credentials), cookie-parser, JSON/urlencoded parsing, routes at `/api`
 - Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health`; `src/routes/auth.ts` exposes full auth flow at `/api/auth/*`
 - Auth: session cookies (`tradeo_session`, httpOnly, 30-day), bcryptjs password hashing, nodemailer password reset (logs to console if SMTP not configured)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
+- Depends on: `@workspace/db`, `@workspace/api-zod`, `ws`
 - `pnpm --filter @workspace/api-server run dev` — run the dev server
 - `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
 - Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+
+**Simulated Market Engine** (`src/engine/`):
+- `state.ts` — Global singleton: price, trend, volatility, speed, mode (`bull|bear|range|chaos`), active event, 500-tick price history
+- `random.ts` — Gaussian noise, smooth sine-octave noise, clamp, lerp, seeded random
+- `marketEngine.ts` — Price tick engine (default 500ms): Gaussian noise + trend + event impact + mean reversion + calm periods + reversal candles. Starts on server boot, seeds 50 warmup ticks.
+- `eventEngine.ts` — 7 event types (pump, crash, volatilitySpike, freeze, trendShift, whale, flashCrash). Events have durations, auto-reset, and per-mode auto-triggering. Timer-safe with token guards.
+- `botEngine.ts` — 7 simulated bots (3 strategies: sniper/trend/grid) with capital, positions, P&L tracking
+- `wsServer.ts` — WebSocket server on `/ws`. Broadcasts `price` every tick, `bots` every 5 ticks. Clients can subscribe/unsubscribe to channels.
+
+**Market REST endpoints** (public, no auth):
+- `GET /api/market/price` — live price, volume, 24h change
+- `GET /api/market/state` — full state snapshot
+- `GET /api/market/history?limit=N` — OHLC candles + raw ticks (max 500)
+- `GET /api/market/bots` — all simulated bot positions and P&L
+
+**Market Admin endpoints** (behind `requireAdmin`):
+- `POST /api/admin/market/set-mode` — bull/bear/range/chaos
+- `POST /api/admin/market/set-trend`, `set-volatility`, `set-speed`, `set-price`
+- `POST /api/admin/market/trigger-event` — pump/crash/volatilitySpike/freeze/trendShift/whale/flashCrash
+- `POST /api/admin/market/clear-event`
+- `GET /api/admin/market/status` — full internal diagnostics
 
 ### `lib/db` (`@workspace/db`)
 

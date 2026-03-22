@@ -3,8 +3,10 @@ import { state, type MarketMode, type EventType } from "../engine/state.js";
 import { triggerEvent, clearEvent } from "../engine/eventEngine.js";
 import { setSpeed, setMode } from "../engine/marketEngine.js";
 import { clamp } from "../engine/random.js";
+import { requireAdmin } from "../middleware/auth.js";
 
 const router = Router();
+router.use(requireAdmin);
 
 const VALID_MODES: MarketMode[] = ["bull", "bear", "range", "chaos"];
 const VALID_EVENTS: EventType[] = ["pump", "crash", "volatilitySpike", "freeze", "trendShift", "whale", "flashCrash"];

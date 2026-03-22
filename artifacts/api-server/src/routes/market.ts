@@ -35,7 +35,7 @@ router.get("/market/state", (_req, res) => {
 
 /** GET /market/history?limit=100 — OHLC-style price history */
 router.get("/market/history", (req, res) => {
-  const limit = Math.min(Number(req.query["limit"]) || 100, 500);
+  const limit = Math.max(1, Math.min(Number(req.query["limit"]) || 100, 500));
   const ticks = state.history.slice(-limit);
 
   // Build OHLC candles (group by 10 ticks each)

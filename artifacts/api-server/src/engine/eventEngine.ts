@@ -18,20 +18,19 @@ const EVENT_CONFIGS: Record<EventType, EventConfig> = {
   flashCrash:       { impact: -0.025, trendDelta: -0.3,  volatilityDelta: +0.60, label: "⚡💥 Flash Crash" },
 };
 
-// Snapshot of pre-event state so we can restore it cleanly
 let _preEventTrend = 0;
 let _preEventVolatility = 0.35;
+let _eventTimer: ReturnType<typeof setTimeout> | null = null;
+let _eventToken = 0;
 
 export function triggerEvent(type: EventType, durationMs = 8000): ActiveEvent {
   const cfg = EVENT_CONFIGS[type];
 
-  // Clear any existing event first
   if (state.activeEvent) clearEvent();
 
   _preEventTrend = state.trend;
   _preEventVolatility = state.volatility;
 
-  // For trendShift, randomly flip the trend direction
   const trendDelta = type === "trendShift"
     ? (Math.random() > 0.5 ? +0.5 : -0.5) - state.trend
     : cfg.trendDelta;
@@ -49,16 +48,22 @@ export function triggerEvent(type: EventType, durationMs = 8000): ActiveEvent {
 
   state.activeEvent = ev;
 
-  // Auto-reset after duration
-  setTimeout(() => clearEvent(), durationMs);
+  if (_eventTimer) clearTimeout(_eventTimer);
+  const token = ++_eventToken;
+  _eventTimer = setTimeout(() => {
+    if (_eventToken === token) clearEvent();
+  }, durationMs);
 
   return ev;
 }
 
 export function clearEvent() {
+  if (_eventTimer) {
+    clearTimeout(_eventTimer);
+    _eventTimer = null;
+  }
   state.activeEvent = null;
   state.eventImpact = 0;
-  // Smoothly restore pre-event parameters over time (handled in market engine tick)
   state.trend = _preEventTrend;
   state.volatility = _preEventVolatility;
 }
