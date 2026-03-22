@@ -7,9 +7,9 @@ import crypto from "crypto";
 
 const withdrawalsRouter = Router();
 
-const FEE_RATES: Record<string, number> = { BTC: 0.0003, ETH: 0.002, LTC: 0.001, USDT: 2 };
+const FEE_RATES: Record<string, number> = { BTC: 0.0003, ETH: 0.002, LTC: 0.001, USDT: 2, SOL: 0.001, BNB: 0.001, USDC: 2 };
 function calcFee(amount: number, method: string): number {
-  if (method === "USDT") return 2;
+  if (method === "USDT" || method === "USDC") return FEE_RATES[method] ?? 2;
   return parseFloat((amount * (FEE_RATES[method] ?? 0.001)).toFixed(4));
 }
 function generateWdId(): string {

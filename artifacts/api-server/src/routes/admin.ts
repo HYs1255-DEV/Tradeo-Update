@@ -15,11 +15,13 @@ const adminRouter = Router();
 adminRouter.use(requireAdmin);
 
 const PAYMENT_OPTIONS = [
-  { method: "BTC", network: "Bitcoin (BTC)", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh" },
-  { method: "ETH", network: "Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f" },
-  { method: "LTC", network: "Litecoin (LTC)", address: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN" },
-  { method: "USDT-ERC20", network: "USDT on Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f" },
-  { method: "USDT-TRC20", network: "USDT on Tron (TRC-20)", address: "TN3W4H6rK2ce4vX9YnFQHwKx1qRK4rXbFk" },
+  { method: "BTC", network: "Bitcoin (BTC)", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", logo: "/crypto-btc.png" },
+  { method: "ETH", network: "Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-eth.png" },
+  { method: "USDT", network: "USDT (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-usdt.png" },
+  { method: "USDC", network: "USDC (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-usdc.png" },
+  { method: "LTC", network: "Litecoin (LTC)", address: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN", logo: "/crypto-ltc.png" },
+  { method: "SOL", network: "Solana (SOL)", address: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", logo: "/crypto-sol.png" },
+  { method: "BNB", network: "BNB (BEP-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-bnb.png" },
 ];
 
 async function logActivity(adminId: number, adminEmail: string, actionType: string, targetUser: string, targetUserId: string, result: string, details?: string) {

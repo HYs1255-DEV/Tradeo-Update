@@ -17,16 +17,24 @@ const rise = (d = 0) => ({
   show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as any, delay: d } },
 });
 
-const NETWORK_TIMES: Record<string, string> = { BTC: "~10–30 min", ETH: "~3–5 min", LTC: "~2 min", USDT: "~5 min" };
+const NETWORK_TIMES: Record<string, string> = { BTC: "~10–30 min", ETH: "~3–5 min", LTC: "~2 min", USDT: "~5 min", SOL: "~1 min", BNB: "~3 min", USDC: "~5 min" };
+
+const CRYPTO_LOGOS: Record<string, string> = {
+  BTC: "/crypto-btc.png", ETH: "/crypto-eth.png", LTC: "/crypto-ltc.png",
+  USDT: "/crypto-usdt.png", SOL: "/crypto-sol.png", BNB: "/crypto-bnb.png", USDC: "/crypto-usdc.png",
+};
 
 const CRYPTO_OPTIONS: SelectOption[] = [
-  { value: "BTC", label: "Bitcoin", sublabel: "BTC · 0.03% fee", icon: <span className="font-bold text-orange-400 text-xs">₿</span> },
-  { value: "ETH", label: "Ethereum", sublabel: "ETH · 0.2% fee", icon: <span className="font-bold text-violet-400 text-xs">Ξ</span> },
-  { value: "LTC", label: "Litecoin", sublabel: "LTC · 0.1% fee", icon: <span className="font-bold text-gray-300 text-xs">Ł</span> },
-  { value: "USDT", label: "Tether", sublabel: "TRC-20 · $2 flat", icon: <span className="font-bold text-emerald-400 text-xs">₮</span> },
+  { value: "BTC", label: "Bitcoin", sublabel: "BTC · 0.03% fee", icon: <img src="/crypto-btc.png" alt="BTC" className="w-5 h-5 rounded-full" /> },
+  { value: "ETH", label: "Ethereum", sublabel: "ERC-20 · 0.2% fee", icon: <img src="/crypto-eth.png" alt="ETH" className="w-5 h-5 rounded-full" /> },
+  { value: "USDT", label: "Tether", sublabel: "ERC-20 · $2 flat", icon: <img src="/crypto-usdt.png" alt="USDT" className="w-5 h-5 rounded-full" /> },
+  { value: "USDC", label: "USD Coin", sublabel: "ERC-20 · $2 flat", icon: <img src="/crypto-usdc.png" alt="USDC" className="w-5 h-5 rounded-full" /> },
+  { value: "LTC", label: "Litecoin", sublabel: "LTC · 0.1% fee", icon: <img src="/crypto-ltc.png" alt="LTC" className="w-5 h-5 rounded-full" /> },
+  { value: "SOL", label: "Solana", sublabel: "SOL · 0.1% fee", icon: <img src="/crypto-sol.png" alt="SOL" className="w-5 h-5 rounded-full" /> },
+  { value: "BNB", label: "BNB", sublabel: "BEP-20 · 0.1% fee", icon: <img src="/crypto-bnb.png" alt="BNB" className="w-5 h-5 rounded-full" /> },
 ];
 
-const CRYPTO_COLOR: Record<string, string> = { BTC: "text-orange-400", ETH: "text-violet-400", LTC: "text-gray-300", USDT: "text-emerald-400" };
+const CRYPTO_COLOR: Record<string, string> = { BTC: "text-orange-400", ETH: "text-violet-400", LTC: "text-blue-300", USDT: "text-emerald-400", SOL: "text-purple-400", BNB: "text-yellow-400", USDC: "text-blue-400" };
 
 export default function CashOut() {
   const { data: stats } = useDashboardStats();
@@ -221,18 +229,24 @@ export default function CashOut() {
               {[
                 { label: "Bitcoin", sym: "BTC", time: "~10–30 min", fee: "0.03%" },
                 { label: "Ethereum", sym: "ETH", time: "~3–5 min", fee: "0.2%" },
+                { label: "USDT ERC-20", sym: "USDT", time: "~5 min", fee: "$2 flat" },
+                { label: "USDC ERC-20", sym: "USDC", time: "~5 min", fee: "$2 flat" },
                 { label: "Litecoin", sym: "LTC", time: "~2 min", fee: "0.1%" },
-                { label: "USDT TRC-20", sym: "USDT", time: "~5 min", fee: "$2 flat" },
+                { label: "Solana", sym: "SOL", time: "~1 min", fee: "0.1%" },
+                { label: "BNB", sym: "BNB", time: "~3 min", fee: "0.1%" },
               ].map((n, i, arr) => (
                 <div key={n.sym}>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className={cn("text-[10px] font-mono font-bold", CRYPTO_COLOR[n.sym])}>{n.sym}</p>
-                      <p className="text-[9px] text-white/20 font-mono">{n.label}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[9px] font-mono text-white/40">{n.time}</p>
-                      <p className="text-[9px] font-mono text-white/20">fee: {n.fee}</p>
+                  <div className="flex items-center gap-2.5">
+                    <img src={CRYPTO_LOGOS[n.sym]} alt={n.sym} className="w-5 h-5 rounded-full shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <p className={cn("text-[10px] font-mono font-bold", CRYPTO_COLOR[n.sym])}>{n.sym}</p>
+                        <p className="text-[9px] font-mono text-white/40">{n.time}</p>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <p className="text-[9px] text-white/20 font-mono">{n.label}</p>
+                        <p className="text-[9px] font-mono text-white/20">fee: {n.fee}</p>
+                      </div>
                     </div>
                   </div>
                   {i < arr.length - 1 && <div className="h-px bg-white/[0.05] mt-4" />}

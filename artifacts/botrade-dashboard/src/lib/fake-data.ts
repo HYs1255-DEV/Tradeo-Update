@@ -4,7 +4,7 @@ export const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 
 export const CashOutSchema = z.object({
   amount: z.coerce.number().min(50, "Minimum withdrawal is $50"),
-  method: z.enum(["BTC", "ETH", "LTC", "USDT"]),
+  method: z.enum(["BTC", "ETH", "LTC", "USDT", "SOL", "BNB", "USDC"]),
   wallet: z.string().min(10, "A valid wallet address is required"),
   notes: z.string().optional(),
 });
@@ -27,7 +27,7 @@ export type WithdrawalRecord = {
   amount: number;
   networkFee: number;
   finalAmount: number;
-  method: "BTC" | "ETH" | "LTC" | "USDT";
+  method: "BTC" | "ETH" | "LTC" | "USDT" | "SOL" | "BNB" | "USDC";
   wallet: string;
   date: string;
   status: WithdrawalStatus;
@@ -53,9 +53,10 @@ export type BotAccessRequest = {
 };
 
 export type PaymentOption = {
-  method: "BTC" | "ETH" | "LTC" | "USDT-ERC20" | "USDT-TRC20";
+  method: "BTC" | "ETH" | "LTC" | "USDT" | "USDC" | "SOL" | "BNB";
   network: string;
   address: string;
+  logo?: string;
 };
 
 export type PaymentRequest = {
@@ -74,11 +75,13 @@ export type PaymentRequest = {
 };
 
 export const TRADEO_PAYMENT_ADDRESSES: PaymentOption[] = [
-  { method: "BTC", network: "Bitcoin (BTC)", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh" },
-  { method: "ETH", network: "Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f" },
-  { method: "LTC", network: "Litecoin (LTC)", address: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN" },
-  { method: "USDT-ERC20", network: "USDT on Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f" },
-  { method: "USDT-TRC20", network: "USDT on Tron (TRC-20)", address: "TN3W4H6rK2ce4vX9YnFQHwKx1qRK4rXbFk" },
+  { method: "BTC", network: "Bitcoin (BTC)", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", logo: "/crypto-btc.png" },
+  { method: "ETH", network: "Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-eth.png" },
+  { method: "USDT", network: "USDT (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-usdt.png" },
+  { method: "USDC", network: "USDC (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-usdc.png" },
+  { method: "LTC", network: "Litecoin (LTC)", address: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN", logo: "/crypto-ltc.png" },
+  { method: "SOL", network: "Solana (SOL)", address: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", logo: "/crypto-sol.png" },
+  { method: "BNB", network: "BNB (BEP-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-bnb.png" },
 ];
 
 export type DeletionRequest = {
@@ -282,10 +285,10 @@ export const MOCK_USER_BOTS: UserBot[] = [
   { id: "ub-7", name: "Apex Sniper", pair: "BTC/USDT", status: "Pending Access", assignedDate: "2024-03-10", profit: 0, winRate: 0, riskLevel: "High", strategy: "Precision scalping on BTC/USDT. Uses order flow analysis for surgical 0.1-0.3% entries.", chartData: [] },
 ];
 
-const FEE_RATES: Record<string, number> = { BTC: 0.0003, ETH: 0.002, LTC: 0.001, USDT: 2 };
+const FEE_RATES: Record<string, number> = { BTC: 0.0003, ETH: 0.002, LTC: 0.001, USDT: 2, SOL: 0.001, BNB: 0.001, USDC: 2 };
 function calcFee(amount: number, method: string): number {
   const rate = FEE_RATES[method] ?? 0.001;
-  if (method === "USDT") return rate;
+  if (method === "USDT" || method === "USDC") return rate;
   return parseFloat((amount * rate).toFixed(2));
 }
 

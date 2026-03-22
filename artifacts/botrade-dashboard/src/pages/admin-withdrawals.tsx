@@ -14,7 +14,7 @@ const rise = (d = 0) => ({
   show: { opacity: 1, y: 0, transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] as any, delay: d } },
 });
 
-const cryptoColor: Record<string, string> = { BTC: "text-orange-400", ETH: "text-blue-400", LTC: "text-white/50", USDT: "text-emerald-400" };
+const cryptoColor: Record<string, string> = { BTC: "text-orange-400", ETH: "text-violet-400", LTC: "text-blue-300", USDT: "text-emerald-400", SOL: "text-purple-400", BNB: "text-yellow-400", USDC: "text-blue-400" };
 const statusColor: Record<string, string> = {
   Sent: "text-emerald-400", Approved: "text-emerald-400/70", Rejected: "text-red-400",
   Cancelled: "text-red-400/60", "Under Review": "text-yellow-400", Submitted: "text-yellow-400", Pending: "text-yellow-400",
@@ -244,7 +244,7 @@ export default function AdminWithdrawals() {
           ))}
         </div>
         <div className="flex gap-2">
-          {["All", "BTC", "ETH", "LTC", "USDT"].map(m => (
+          {["All", "BTC", "ETH", "USDT", "USDC", "LTC", "SOL", "BNB"].map(m => (
             <button key={m} onClick={() => setFilterMethod(m)} className={cn("chip-filter", filterMethod === m && "chip-active")}>{m}</button>
           ))}
         </div>

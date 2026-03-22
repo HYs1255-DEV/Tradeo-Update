@@ -84,7 +84,10 @@ function PaymentModal({ payment, onClose }: { payment: PaymentRequest; onClose: 
           {payment.paymentOptions?.map((opt: any, idx: number) => (
             <div key={idx} className="glass-card rounded-xl p-4">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-bold text-white font-mono">{opt.network}</p>
+                <div className="flex items-center gap-2.5">
+                  {opt.logo && <img src={opt.logo} alt={opt.method} className="w-5 h-5 rounded-full" />}
+                  <p className="text-xs font-bold text-white font-mono">{opt.network}</p>
+                </div>
                 <span className="text-[9px] font-mono text-primary border border-primary/20 px-2 py-0.5 rounded-full">{opt.method}</span>
               </div>
               <div className="relative">

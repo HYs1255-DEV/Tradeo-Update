@@ -20,7 +20,12 @@ const STATUS_COLOR: Record<string, string> = {
   Rejected: "text-red-400", Cancelled: "text-white/30",
 };
 const CRYPTO_COLOR: Record<string, string> = {
-  BTC: "text-orange-400", ETH: "text-blue-400", LTC: "text-gray-300", USDT: "text-emerald-400"
+  BTC: "text-orange-400", ETH: "text-violet-400", LTC: "text-blue-300", USDT: "text-emerald-400",
+  SOL: "text-purple-400", BNB: "text-yellow-400", USDC: "text-blue-400",
+};
+const CRYPTO_LOGOS: Record<string, string> = {
+  BTC: "/crypto-btc.png", ETH: "/crypto-eth.png", LTC: "/crypto-ltc.png",
+  USDT: "/crypto-usdt.png", SOL: "/crypto-sol.png", BNB: "/crypto-bnb.png", USDC: "/crypto-usdc.png",
 };
 const STATUS_ORDER: WithdrawalStatus[] = ["Submitted", "Under Review", "Approved", "Sent"];
 const REJECTED: WithdrawalStatus[] = ["Rejected", "Cancelled"];
@@ -124,15 +129,18 @@ function DetailPanel({ withdrawal, onClose }: { withdrawal: WithdrawalRecord; on
             { label: "Amount", value: formatCurrency(withdrawal.amount) },
             { label: "Network Fee", value: `−${formatCurrency(withdrawal.networkFee)}` },
             { label: "You Receive", value: formatCurrency(withdrawal.finalAmount), highlight: true },
-            { label: "Cryptocurrency", value: withdrawal.method, color: CRYPTO_COLOR[withdrawal.method] },
+            { label: "Cryptocurrency", value: withdrawal.method, color: CRYPTO_COLOR[withdrawal.method], logo: CRYPTO_LOGOS[withdrawal.method] },
             { label: "Processed Date", value: withdrawal.processedDate || "Pending" },
-          ].map((r, i, arr) => (
+          ].map((r: any, i, arr) => (
             <div key={r.label}>
               <div className="flex items-center justify-between px-5 py-3.5">
                 <RL>{r.label}</RL>
-                <span className={cn("text-sm font-mono font-bold",
+                <span className={cn("text-sm font-mono font-bold flex items-center gap-2",
                   r.highlight ? "text-primary" : r.color ?? "text-white/70"
-                )}>{r.value}</span>
+                )}>
+                  {r.logo && <img src={r.logo} alt="" className="w-4 h-4 rounded-full" />}
+                  {r.value}
+                </span>
               </div>
               {i < arr.length - 1 && <div className="h-px bg-white/[0.04] mx-5" />}
             </div>
@@ -299,7 +307,10 @@ export default function WithdrawalHistory() {
           >
             <p className="text-[10px] font-mono text-primary font-bold truncate">{w.id}</p>
             <p className="text-[10px] font-mono text-white/30 whitespace-nowrap">{w.date}</p>
-            <p className={cn("text-[10px] font-mono font-bold", CRYPTO_COLOR[w.method] ?? "text-white/60")}>{w.method}</p>
+            <div className="flex items-center gap-1.5">
+              {CRYPTO_LOGOS[w.method] && <img src={CRYPTO_LOGOS[w.method]} alt={w.method} className="w-3.5 h-3.5 rounded-full" />}
+              <p className={cn("text-[10px] font-mono font-bold", CRYPTO_COLOR[w.method] ?? "text-white/60")}>{w.method}</p>
+            </div>
             <p className="text-[10px] font-mono text-white/20 truncate">{`${w.wallet.substring(0, 7)}...${w.wallet.slice(-5)}`}</p>
             <p className="text-sm font-mono font-bold text-white/80">{formatCurrency(w.amount)}</p>
             <span className={cn("inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border", statusBadgeStyle(w.status))}>
