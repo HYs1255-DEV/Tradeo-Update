@@ -7,32 +7,33 @@ import {
 } from "@/hooks/use-dashboard-data";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Bot, TrendingUp, TrendingDown, Plus, X, Play, Pause, Trash2,
-  DollarSign, Activity, AlertTriangle, Layers, ChevronRight,
-  BarChart3, ShieldAlert, Copy, CheckCircle2, Loader2, RefreshCw,
-  History, ArrowUpRight, ArrowDownRight, Clock,
+  Bot, Plus, X, Play, Pause, DollarSign, AlertTriangle,
+  Copy, CheckCircle2, Loader2, RefreshCw, History, Clock,
+  ShieldAlert, ChevronRight, Archive, BarChart2,
 } from "lucide-react";
 
+/* ─────────── tiny helpers ─────────── */
 const RL = ({ children }: { children: React.ReactNode }) => (
   <p className="text-[9px] font-mono tracking-[0.28em] text-white/25 uppercase select-none">{children}</p>
 );
 const rise = (d = 0) => ({
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as any, delay: d } },
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] as any, delay: d } },
 });
-const fade = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.35 } } };
 
 const STATUS_DOT: Record<string, string> = {
   Active: "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]",
   Paused: "bg-yellow-400",
   Locked: "bg-red-400",
   Closed: "bg-white/20",
+  Archived: "bg-white/10",
 };
 const STATUS_TEXT: Record<string, string> = {
   Active: "text-emerald-400",
   Paused: "text-yellow-400",
   Locked: "text-red-400",
-  Closed: "text-white/30",
+  Closed: "text-white/25",
+  Archived: "text-white/20",
 };
 const EVENT_ICONS: Record<string, ReactElement> = {
   created: <CheckCircle2 size={11} className="text-emerald-400" />,
@@ -45,7 +46,7 @@ const EVENT_ICONS: Record<string, ReactElement> = {
   default: <Clock size={11} className="text-white/30" />,
 };
 
-/* ── Glass Modal Shell ── */
+/* ─────────── Modal Shell ─────────── */
 function ModalShell({ onClose, children, width = "max-w-sm" }: { onClose?: () => void; children: React.ReactNode; width?: string }) {
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
@@ -62,7 +63,7 @@ function ModalShell({ onClose, children, width = "max-w-sm" }: { onClose?: () =>
   );
 }
 
-/* ── Add Funds Modal ── */
+/* ─────────── Add Funds Modal ─────────── */
 function AddFundsModal({ instance, botName, onConfirm, onClose }: { instance: any; botName: string; onConfirm: (n: number) => void; onClose: () => void }) {
   const [amount, setAmount] = useState("");
   const parsed = parseFloat(amount);
@@ -75,46 +76,32 @@ function AddFundsModal({ instance, botName, onConfirm, onClose }: { instance: an
             <RL>Add Capital</RL>
             <p className="text-white font-bold mt-1">{botName} <span className="text-white/30">#{instance.instanceNumber}</span></p>
           </div>
-          <button onClick={onClose} className="btn-glass w-8 h-8 flex items-center justify-center rounded-xl text-white/40 hover:text-white">
-            <X size={14} />
-          </button>
+          <button onClick={onClose} className="btn-glass w-8 h-8 flex items-center justify-center rounded-xl text-white/40 hover:text-white"><X size={14} /></button>
         </div>
-
-        <div className="stat-card rounded-xl px-5 py-3 flex justify-between">
+        <div className="stat-card rounded-xl px-5 py-3 flex justify-between items-center">
           <RL>Current Capital</RL>
           <span className="text-white font-mono text-sm font-bold">{formatCurrency(instance.capital)}</span>
         </div>
-
-        <div className="space-y-2">
+        <div>
           <RL>Amount to Add</RL>
           <div className="relative mt-2">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 font-mono text-sm pointer-events-none">$</span>
-            <input
-              type="number" value={amount} onChange={e => setAmount(e.target.value)} min={50}
-              className="input-dark pl-8"
-              placeholder="500"
-            />
+            <input type="number" value={amount} onChange={e => setAmount(e.target.value)} min={50} className="input-dark pl-8" placeholder="500" />
           </div>
-          {valid && <p className="text-[10px] text-emerald-400 font-mono">New total → {formatCurrency(instance.capital + parsed)}</p>}
-          {amount && !valid && <p className="text-[10px] text-red-400 font-mono">Minimum $50</p>}
+          {valid && <p className="text-[10px] text-emerald-400 font-mono mt-1.5">New total → {formatCurrency(instance.capital + parsed)}</p>}
+          {amount && !valid && <p className="text-[10px] text-red-400 font-mono mt-1.5">Minimum $50</p>}
         </div>
-
         <div className="flex gap-2 pt-1">
-          <button onClick={onClose} className="btn-glass flex-1 py-2.5 text-xs font-mono">Cancel</button>
-          <button
-            disabled={!valid} onClick={() => valid && onConfirm(parsed)}
-            className="btn-pill flex-1 py-2.5 text-xs font-mono disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            Add Funds
-          </button>
+          <button onClick={onClose} className="btn-glass flex-1 py-2.5 text-xs font-mono rounded-xl">Cancel</button>
+          <button disabled={!valid} onClick={() => valid && onConfirm(parsed)} className="btn-pill flex-1 py-2.5 text-xs font-mono disabled:opacity-30">Add Funds</button>
         </div>
       </div>
     </ModalShell>
   );
 }
 
-/* ── Duplicate Modal ── */
-function DuplicateModal({ instance, botName, onConfirm, onClose }: { instance: any; botName: string; onConfirm: (n: number) => void; onClose: () => void }) {
+/* ─────────── Clone Modal ─────────── */
+function CloneModal({ instance, botName, onConfirm, onClose }: { instance: any; botName: string; onConfirm: (n: number) => void; onClose: () => void }) {
   const [amount, setAmount] = useState(String(instance.capital));
   const parsed = parseFloat(amount);
   const valid = !isNaN(parsed) && parsed >= 100;
@@ -126,39 +113,26 @@ function DuplicateModal({ instance, botName, onConfirm, onClose }: { instance: a
             <RL>New Instance</RL>
             <p className="text-white font-bold mt-1">{botName}</p>
           </div>
-          <button onClick={onClose} className="btn-glass w-8 h-8 flex items-center justify-center rounded-xl text-white/40 hover:text-white">
-            <X size={14} />
-          </button>
+          <button onClick={onClose} className="btn-glass w-8 h-8 flex items-center justify-center rounded-xl text-white/40 hover:text-white"><X size={14} /></button>
         </div>
-
-        <div className="space-y-2">
+        <div>
           <RL>Starting Capital</RL>
           <div className="relative mt-2">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 font-mono text-sm pointer-events-none">$</span>
-            <input
-              type="number" value={amount} onChange={e => setAmount(e.target.value)} min={100}
-              className="input-dark pl-8"
-              placeholder="1000"
-            />
+            <input type="number" value={amount} onChange={e => setAmount(e.target.value)} min={100} className="input-dark pl-8" placeholder="1000" />
           </div>
-          {amount && !valid && <p className="text-[10px] text-red-400 font-mono">Minimum $100</p>}
+          {amount && !valid && <p className="text-[10px] text-red-400 font-mono mt-1.5">Minimum $100</p>}
         </div>
-
         <div className="flex gap-2 pt-1">
-          <button onClick={onClose} className="btn-glass flex-1 py-2.5 text-xs font-mono">Cancel</button>
-          <button
-            disabled={!valid} onClick={() => valid && onConfirm(parsed)}
-            className="btn-pill flex-1 py-2.5 text-xs font-mono disabled:opacity-30"
-          >
-            Create Instance
-          </button>
+          <button onClick={onClose} className="btn-glass flex-1 py-2.5 text-xs font-mono rounded-xl">Cancel</button>
+          <button disabled={!valid} onClick={() => valid && onConfirm(parsed)} className="btn-pill flex-1 py-2.5 text-xs font-mono disabled:opacity-30">Create Instance</button>
         </div>
       </div>
     </ModalShell>
   );
 }
 
-/* ── Close Modal ── */
+/* ─────────── Close Confirm Modal ─────────── */
 function CloseModal({ instance, botName, onConfirm, onClose }: { instance: any; botName: string; onConfirm: () => void; onClose: () => void }) {
   return (
     <ModalShell onClose={onClose}>
@@ -168,11 +142,8 @@ function CloseModal({ instance, botName, onConfirm, onClose }: { instance: any; 
             <RL>Close Instance</RL>
             <p className="text-white font-bold mt-1">{botName} <span className="text-white/30">#{instance.instanceNumber}</span></p>
           </div>
-          <button onClick={onClose} className="btn-glass w-8 h-8 flex items-center justify-center rounded-xl text-white/40 hover:text-white">
-            <X size={14} />
-          </button>
+          <button onClick={onClose} className="btn-glass w-8 h-8 flex items-center justify-center rounded-xl text-white/40 hover:text-white"><X size={14} /></button>
         </div>
-
         <div className="grid grid-cols-2 gap-3">
           <div className="stat-card p-4 rounded-xl">
             <RL>Capital</RL>
@@ -185,27 +156,23 @@ function CloseModal({ instance, botName, onConfirm, onClose }: { instance: any; 
             </p>
           </div>
         </div>
-
         <div className="flex items-start gap-2.5 p-3.5 rounded-xl border border-red-500/20 bg-red-500/[0.04]">
           <AlertTriangle size={13} className="text-red-400 mt-0.5 shrink-0" />
           <p className="text-[11px] text-red-400/80 leading-relaxed">
-            Closing permanently stops all trading. {formatCurrency(instance.currentValue)} returned to your balance.
+            Closing permanently stops all trading. {formatCurrency(instance.currentValue)} will be returned to your balance.
           </p>
         </div>
-
         <div className="flex gap-2">
-          <button onClick={onClose} className="btn-glass flex-1 py-2.5 text-xs font-mono">Cancel</button>
-          <button onClick={onConfirm} className="btn-danger-premium flex-1 py-2.5 text-xs font-mono rounded-xl">
-            Confirm Close
-          </button>
+          <button onClick={onClose} className="btn-glass flex-1 py-2.5 text-xs font-mono rounded-xl">Cancel</button>
+          <button onClick={onConfirm} className="btn-danger-premium flex-1 py-2.5 text-xs font-mono rounded-xl">Confirm Close</button>
         </div>
       </div>
     </ModalShell>
   );
 }
 
-/* ── Instance Detail Side Panel ── */
-type InnerModal = { type: "addFunds" | "duplicate" | "close"; instance: any } | null;
+/* ─────────── Instance Detail Panel ─────────── */
+type InnerModal = { type: "addFunds" | "clone" | "close"; instance: any } | null;
 
 function InstancePanel({ instance, botName, onClose }: { instance: any; botName: string; onClose: () => void }) {
   const [innerModal, setInnerModal] = useState<InnerModal>(null);
@@ -237,7 +204,7 @@ function InstancePanel({ instance, botName, onClose }: { instance: any; botName:
       onError: (e: any) => { setInnerModal(null); toast({ title: "Error", description: e.message, variant: "destructive" }); },
     });
 
-  const handleDuplicate = (amount: number) =>
+  const handleClone = (amount: number) =>
     duplicate.mutate({ id: instance.instanceId, amount }, {
       onSuccess: () => { setInnerModal(null); toast({ title: "Instance created" }); onClose(); },
       onError: (e: any) => { setInnerModal(null); toast({ title: "Error", description: e.message, variant: "destructive" }); },
@@ -245,14 +212,14 @@ function InstancePanel({ instance, botName, onClose }: { instance: any; botName:
 
   const handleClose = () =>
     deleteInst.mutate({ id: instance.instanceId }, {
-      onSuccess: () => { setInnerModal(null); toast({ title: "Instance closed" }); onClose(); },
+      onSuccess: () => { setInnerModal(null); toast({ title: "Instance closed and archived" }); onClose(); },
       onError: (e: any) => { setInnerModal(null); toast({ title: "Error", description: e.message, variant: "destructive" }); },
     });
 
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-end justify-end">
-        <motion.div variants={fade} initial="hidden" animate="show" exit="hidden"
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onClick={onClose} className="absolute inset-0 bg-black/50" />
         <motion.div
           initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 60 }}
@@ -293,7 +260,6 @@ function InstancePanel({ instance, botName, onClose }: { instance: any; botName:
             </div>
           </div>
 
-          {/* Admin note */}
           {live.adminNote && (
             <div className="px-6 py-3 border-b border-white/[0.055] bg-purple-500/[0.04] flex items-start gap-2">
               <ShieldAlert size={12} className="text-purple-400 shrink-0 mt-0.5" />
@@ -313,7 +279,6 @@ function InstancePanel({ instance, botName, onClose }: { instance: any; botName:
             ))}
           </div>
 
-          {/* Tab content */}
           <div className="flex-1 overflow-y-auto">
             <AnimatePresence mode="wait">
               {tab === "overview" && (
@@ -324,7 +289,6 @@ function InstancePanel({ instance, botName, onClose }: { instance: any; botName:
                     { label: "Win Rate", value: live.winRate > 0 ? `${live.winRate}%` : "—" },
                     { label: "Total Trades", value: live.totalTrades > 0 ? String(live.totalTrades) : "—" },
                     { label: "Open Positions", value: String(live.openPositions ?? 0) },
-                    { label: "Closed Positions", value: String(live.closedPositions ?? 0) },
                     { label: "Entry Date", value: live.entryDate },
                     { label: "Last Activity", value: live.lastActivity ?? "—" },
                   ].map((row, i, arr) => (
@@ -394,33 +358,29 @@ function InstancePanel({ instance, botName, onClose }: { instance: any; botName:
 
           {/* Action bar */}
           {!isClosed && !isLocked && (
-            <div className="border-t border-white/[0.055] p-4 grid grid-cols-3 gap-2 shrink-0">
-              <button
-                onClick={handleToggle} disabled={pauseResume.isPending}
-                className={cn("py-2.5 text-[10px] font-mono rounded-xl border transition-all flex flex-col items-center gap-1",
-                  isActive ? "border-yellow-500/25 text-yellow-400 hover:bg-yellow-500/[0.07]" : "border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/[0.07]"
-                )}
-              >
-                {pauseResume.isPending ? <Loader2 size={12} className="animate-spin" /> : isActive ? <Pause size={12} /> : <Play size={12} />}
-                {isActive ? "Pause" : "Resume"}
-              </button>
-              <button
-                onClick={() => setInnerModal({ type: "addFunds", instance: live })}
-                className="py-2.5 text-[10px] font-mono rounded-xl border border-primary/25 text-primary hover:bg-primary/[0.07] transition-all flex flex-col items-center gap-1"
-              >
-                <Plus size={12} />Funds
-              </button>
-              <button
-                onClick={() => setInnerModal({ type: "duplicate", instance: live })}
-                className="btn-glass py-2.5 text-[10px] font-mono rounded-xl flex flex-col items-center gap-1"
-              >
-                <Copy size={12} />Clone
-              </button>
-              <button
-                onClick={() => setInnerModal({ type: "close", instance: live })}
-                className="col-span-3 py-2.5 text-[10px] font-mono rounded-xl border border-red-500/15 text-red-400/60 hover:bg-red-500/[0.05] hover:text-red-400 transition-all"
-              >
-                Close Instance
+            <div className="border-t border-white/[0.055] p-4 space-y-2 shrink-0">
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  onClick={handleToggle} disabled={pauseResume.isPending}
+                  className={cn("py-2.5 text-[10px] font-mono rounded-xl border transition-all flex flex-col items-center gap-1",
+                    isActive ? "border-yellow-500/25 text-yellow-400 hover:bg-yellow-500/[0.07]" : "border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/[0.07]"
+                  )}
+                >
+                  {pauseResume.isPending ? <Loader2 size={12} className="animate-spin" /> : isActive ? <Pause size={12} /> : <Play size={12} />}
+                  {isActive ? "Pause" : "Resume"}
+                </button>
+                <button onClick={() => setInnerModal({ type: "addFunds", instance: live })}
+                  className="py-2.5 text-[10px] font-mono rounded-xl border border-primary/25 text-primary hover:bg-primary/[0.07] transition-all flex flex-col items-center gap-1">
+                  <Plus size={12} />Funds
+                </button>
+                <button onClick={() => setInnerModal({ type: "clone", instance: live })}
+                  className="btn-glass py-2.5 text-[10px] font-mono rounded-xl flex flex-col items-center gap-1">
+                  <Copy size={12} />Clone
+                </button>
+              </div>
+              <button onClick={() => setInnerModal({ type: "close", instance: live })}
+                className="w-full py-2.5 text-[10px] font-mono rounded-xl border border-red-500/15 text-red-400/60 hover:bg-red-500/[0.05] hover:text-red-400 transition-all flex items-center justify-center gap-2">
+                <Archive size={11} /> Close & Archive Instance
               </button>
             </div>
           )}
@@ -431,8 +391,8 @@ function InstancePanel({ instance, botName, onClose }: { instance: any; botName:
         {innerModal?.type === "addFunds" && (
           <AddFundsModal instance={innerModal.instance} botName={botName} onConfirm={handleAddFunds} onClose={() => setInnerModal(null)} />
         )}
-        {innerModal?.type === "duplicate" && (
-          <DuplicateModal instance={innerModal.instance} botName={botName} onConfirm={handleDuplicate} onClose={() => setInnerModal(null)} />
+        {innerModal?.type === "clone" && (
+          <CloneModal instance={innerModal.instance} botName={botName} onConfirm={handleClone} onClose={() => setInnerModal(null)} />
         )}
         {innerModal?.type === "close" && (
           <CloseModal instance={innerModal.instance} botName={botName} onConfirm={handleClose} onClose={() => setInnerModal(null)} />
@@ -442,86 +402,119 @@ function InstancePanel({ instance, botName, onClose }: { instance: any; botName:
   );
 }
 
-/* ── Instance Row ── */
+/* ─────────── Instance Row ─────────── */
 function InstanceRow({ instance, botName, onClick }: { instance: any; botName: string; onClick: () => void }) {
   const pnl = instance.realizedPnl ?? instance.profit ?? 0;
+  const isActive = instance.status === "Active";
+  const isClosed = instance.status === "Closed";
+
   return (
     <button
       onClick={onClick}
-      className={cn(
-        "w-full flex items-center gap-4 px-5 py-4 text-left group transition-all",
-        "hover:bg-white/[0.025] rounded-xl -mx-1 px-1"
-      )}
+      className="w-full flex items-center gap-4 px-4 py-3.5 text-left group hover:bg-white/[0.025] rounded-xl transition-all"
     >
+      {/* Status dot */}
       <div className={cn("w-1.5 h-1.5 rounded-full shrink-0", STATUS_DOT[instance.status] ?? "bg-white/20",
-        instance.status === "Active" && "animate-pulse")} />
-      <div className="w-8 text-[10px] font-mono text-white/30">#{instance.instanceNumber}</div>
-      <div className="flex-1">
-        <span className={cn("text-[10px] font-mono", STATUS_TEXT[instance.status] ?? "text-white/30")}>{instance.status}</span>
+        isActive && "animate-pulse")} />
+
+      {/* Bot name + instance # */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-sm font-bold text-white/80 truncate">{botName}</span>
+          <span className="text-[10px] font-mono text-white/25 shrink-0">#{instance.instanceNumber}</span>
+        </div>
+        <span className={cn("text-[9px] font-mono", STATUS_TEXT[instance.status] ?? "text-white/20")}>{instance.status}</span>
       </div>
-      <div className="text-right">
-        <p className="text-sm font-mono font-bold text-white/80">{formatCurrency(instance.capital)}</p>
+
+      {/* Capital */}
+      <div className="text-right shrink-0">
+        <p className="text-sm font-mono font-bold text-white/70">{formatCurrency(instance.capital)}</p>
         <p className="text-[9px] font-mono text-white/20">capital</p>
       </div>
-      <div className="text-right w-28">
-        <p className={cn("text-sm font-mono font-bold", pnl >= 0 ? "text-emerald-400" : "text-red-400")}>
+
+      {/* P&L */}
+      <div className="text-right shrink-0 w-24">
+        <p className={cn("text-sm font-mono font-bold tabular-nums", pnl >= 0 ? "text-emerald-400" : "text-red-400")}>
           {pnl >= 0 ? "+" : ""}{formatCurrency(pnl)}
         </p>
-        <p className="text-[9px] font-mono text-white/20">realized p&l</p>
+        <p className="text-[9px] font-mono text-white/20">realized</p>
       </div>
-      {instance.winRate > 0 && (
-        <div className="text-right w-16 hidden sm:block">
-          <p className="text-sm font-mono font-bold text-white/60">{instance.winRate}%</p>
+
+      {/* Win rate (only for active/paused) */}
+      {!isClosed && instance.winRate > 0 && (
+        <div className="text-right shrink-0 w-14 hidden sm:block">
+          <p className="text-sm font-mono font-bold text-white/50">{instance.winRate}%</p>
           <p className="text-[9px] font-mono text-white/20">win rate</p>
         </div>
       )}
+
+      {/* Entry date */}
+      <div className="text-right shrink-0 hidden md:block">
+        <p className="text-[10px] font-mono text-white/25">{instance.entryDate}</p>
+      </div>
+
       <ChevronRight size={12} className="text-white/15 group-hover:text-primary/50 transition-colors shrink-0" />
     </button>
   );
 }
 
-/* ── Page ── */
+/* ─────────── Page ─────────── */
+type LifecycleTab = "active" | "paused" | "history";
+
 export default function MyBots() {
   const { data: portfolio, isLoading } = useBotPortfolio();
   const [selectedInstance, setSelectedInstance] = useState<{ instance: any; botName: string } | null>(null);
+  const [tab, setTab] = useState<LifecycleTab>("active");
 
   if (isLoading) return (
     <div className="animate-pulse space-y-5 pb-12">
       <div className="glass-card h-12" />
-      <div className="grid grid-cols-3 gap-3">
-        {[0,1,2].map(i => <div key={i} className="stat-card h-20" />)}
-      </div>
-      {[0,1,2].map(i => <div key={i} className="glass-card h-40" />)}
+      <div className="grid grid-cols-3 gap-3">{[0,1,2].map(i => <div key={i} className="stat-card h-20" />)}</div>
+      {[0,1,2].map(i => <div key={i} className="glass-card h-14" />)}
     </div>
   );
 
-  const groups = portfolio ?? [];
-  const totalDeployed = groups.reduce((s: number, g: any) => s + (g.totalCapital ?? 0), 0);
-  const totalPnl = groups.reduce((s: number, g: any) => s + (g.totalRealizedPnl ?? 0), 0);
-  const activeBots = groups.reduce((s: number, g: any) => s + (g.activeCount ?? 0), 0);
-  const totalInstances = groups.reduce((s: number, g: any) => s + (g.instances?.length ?? 0), 0);
+  // Flatten all instances from all groups
+  const allInstances: Array<{ instance: any; botName: string }> = (portfolio ?? []).flatMap((g: any) =>
+    (g.instances ?? []).map((inst: any) => ({ instance: inst, botName: g.botName }))
+  );
+
+  const activeInstances = allInstances.filter(({ instance }) => instance.status === "Active");
+  const pausedInstances = allInstances.filter(({ instance }) => instance.status === "Paused" || instance.status === "Locked");
+  const closedInstances = allInstances.filter(({ instance }) => instance.status === "Closed");
+
+  const totalDeployed = activeInstances.concat(pausedInstances).reduce((s, { instance }) => s + (instance.capital ?? 0), 0);
+  const totalPnl = allInstances.reduce((s, { instance }) => s + (instance.realizedPnl ?? instance.profit ?? 0), 0);
+
+  const tabInstances: Record<LifecycleTab, typeof allInstances> = {
+    active: activeInstances,
+    paused: pausedInstances,
+    history: closedInstances,
+  };
+
+  const shown = tabInstances[tab];
 
   return (
     <motion.div initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }} className="pb-16">
 
-      {/* Page header */}
+      {/* Header */}
       <motion.div variants={rise(0)} className="flex items-end justify-between mb-8">
         <div>
           <RL>Portfolio</RL>
           <h1 className="text-4xl font-bold text-white tracking-tight mt-1.5">My Bots</h1>
         </div>
-        <div className="text-right hidden sm:block">
-          <p className="text-[9px] font-mono tracking-[0.2em] text-white/20 uppercase">{totalInstances} instances · {groups.length} strategies</p>
-        </div>
+        <p className="text-[9px] font-mono text-white/20">
+          {activeInstances.length} active · {allInstances.length} total
+        </p>
       </motion.div>
 
-      {/* Portfolio summary stats */}
+      {/* Summary Stats */}
       <motion.div variants={rise(0.05)} className="grid grid-cols-3 gap-3 mb-8">
         {[
           { label: "Deployed Capital", value: formatCurrency(totalDeployed), color: "text-white/80" },
           { label: "Total Realized P&L", value: `${totalPnl >= 0 ? "+" : ""}${formatCurrency(totalPnl)}`, color: totalPnl >= 0 ? "text-emerald-400" : "text-red-400" },
-          { label: "Active Instances", value: String(activeBots), color: activeBots > 0 ? "text-primary" : "text-white/30" },
-        ].map((m) => (
+          { label: "Active Instances", value: String(activeInstances.length), color: activeInstances.length > 0 ? "text-primary" : "text-white/30" },
+        ].map(m => (
           <div key={m.label} className="stat-card p-5">
             <RL>{m.label}</RL>
             <p className={cn("text-2xl font-mono font-bold tabular-nums mt-2", m.color)}>{m.value}</p>
@@ -529,8 +522,8 @@ export default function MyBots() {
         ))}
       </motion.div>
 
-      {/* Strategy groups */}
-      {groups.length === 0 ? (
+      {/* Empty state */}
+      {allInstances.length === 0 ? (
         <motion.div variants={rise(0.1)} className="glass-card flex flex-col items-center py-24 gap-4">
           <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-center">
             <Bot size={24} className="text-white/15" />
@@ -539,64 +532,83 @@ export default function MyBots() {
           <p className="text-xs text-white/15">Visit the Marketplace to request a trading strategy.</p>
         </motion.div>
       ) : (
-        <div className="space-y-5">
-          {groups.map((group: any, gi: number) => {
-            const groupPnl = group.totalRealizedPnl ?? 0;
-            const alloc = totalDeployed > 0 ? ((group.totalCapital ?? 0) / totalDeployed) * 100 : 0;
-            return (
-              <motion.div key={group.botName} variants={rise(0.08 + gi * 0.04)} className="glass-card overflow-hidden">
-                {/* Strategy header */}
-                <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.055]">
-                  <div className="flex items-center gap-3">
-                    <div className="w-7 h-7 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                      <Bot size={13} className="text-primary/70" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-white">{group.botName}</p>
-                      <p className="text-[9px] font-mono text-white/25">{group.instances?.length ?? 0} instance{(group.instances?.length ?? 0) !== 1 ? "s" : ""}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <p className={cn("text-sm font-mono font-bold", groupPnl >= 0 ? "text-emerald-400" : "text-red-400")}>
-                        {groupPnl >= 0 ? "+" : ""}{formatCurrency(groupPnl)}
-                      </p>
-                      <p className="text-[8px] font-mono text-white/20">realized p&l</p>
-                    </div>
-                    <div className="text-right hidden sm:block">
-                      <p className="text-[10px] font-mono text-white/40 font-bold">{alloc.toFixed(1)}%</p>
-                      <p className="text-[8px] font-mono text-white/20">allocation</p>
-                    </div>
-                  </div>
-                </div>
+        <motion.div variants={rise(0.08)}>
+          {/* Lifecycle tabs */}
+          <div className="flex gap-2 mb-4">
+            {([
+              { id: "active" as LifecycleTab, label: "Active", count: activeInstances.length, dot: "bg-emerald-400" },
+              { id: "paused" as LifecycleTab, label: "Paused", count: pausedInstances.length, dot: "bg-yellow-400" },
+              { id: "history" as LifecycleTab, label: "History", count: closedInstances.length, dot: "bg-white/25" },
+            ]).map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)}
+                className={cn("chip-filter flex items-center gap-2", tab === t.id && "chip-active")}>
+                <div className={cn("w-1.5 h-1.5 rounded-full", t.id === tab ? "bg-primary" : t.dot)} />
+                {t.label}
+                {t.count > 0 && (
+                  <span className={cn("text-[9px] font-mono font-bold ml-0.5", tab === t.id ? "text-primary" : "text-white/30")}>
+                    {t.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
 
-                {/* Allocation pill bar */}
-                <div className="px-5 py-2 border-b border-white/[0.055]">
-                  <div className="h-1.5 bg-white/[0.05] rounded-full overflow-hidden">
-                    <div className="h-full bg-primary/50 rounded-full transition-all duration-700 shadow-[0_0_6px_rgba(255,122,0,0.4)]"
-                      style={{ width: `${Math.min(alloc, 100)}%` }} />
-                  </div>
-                </div>
+          {/* Instance list */}
+          <div className="glass-card overflow-hidden">
+            {/* Table header */}
+            <div className="flex items-center gap-4 px-5 py-3 border-b border-white/[0.055]">
+              <div className="w-1.5 shrink-0" />
+              <div className="flex-1"><RL>Bot / Instance</RL></div>
+              <div className="text-right shrink-0 w-20"><RL>Capital</RL></div>
+              <div className="text-right shrink-0 w-24"><RL>P&L</RL></div>
+              <div className="text-right shrink-0 w-14 hidden sm:block"><RL>Win %</RL></div>
+              <div className="text-right shrink-0 hidden md:block w-20"><RL>Entry</RL></div>
+              <div className="w-4 shrink-0" />
+            </div>
 
-                {/* Instance rows */}
-                <div className="px-4 py-2">
-                  {(group.instances ?? []).map((inst: any, ii: number) => (
-                    <div key={inst.instanceId}>
-                      <InstanceRow instance={inst} botName={group.botName} onClick={() => setSelectedInstance({ instance: inst, botName: group.botName })} />
-                      {ii < (group.instances?.length ?? 0) - 1 && <div className="h-px bg-white/[0.04] mx-1" />}
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+            {shown.length === 0 ? (
+              <div className="flex flex-col items-center py-16 gap-3">
+                {tab === "history"
+                  ? <><Archive size={24} className="text-white/10" /><p className="text-[10px] font-mono text-white/20">No closed instances</p></>
+                  : tab === "paused"
+                  ? <><Pause size={24} className="text-white/10" /><p className="text-[10px] font-mono text-white/20">No paused instances</p></>
+                  : <><Bot size={24} className="text-white/10" /><p className="text-[10px] font-mono text-white/20">No active instances</p></>
+                }
+              </div>
+            ) : (
+              <div className="p-2 space-y-0.5">
+                {shown.map(({ instance, botName }, i) => (
+                  <div key={instance.instanceId}>
+                    <InstanceRow
+                      instance={instance}
+                      botName={botName}
+                      onClick={() => setSelectedInstance({ instance, botName })}
+                    />
+                    {i < shown.length - 1 && <div className="h-px bg-white/[0.03] mx-4" />}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* History note */}
+          {tab === "history" && closedInstances.length > 0 && (
+            <div className="flex items-center gap-2.5 mt-3 px-4 py-3 rounded-xl border border-white/[0.05] bg-white/[0.02]">
+              <Archive size={12} className="text-white/20 shrink-0" />
+              <p className="text-[10px] font-mono text-white/20">Closed instances are archived permanently. Capital was returned to your balance at close.</p>
+            </div>
+          )}
+        </motion.div>
       )}
 
       {/* Instance panel */}
       <AnimatePresence>
         {selectedInstance && (
-          <InstancePanel instance={selectedInstance.instance} botName={selectedInstance.botName} onClose={() => setSelectedInstance(null)} />
+          <InstancePanel
+            instance={selectedInstance.instance}
+            botName={selectedInstance.botName}
+            onClose={() => setSelectedInstance(null)}
+          />
         )}
       </AnimatePresence>
     </motion.div>
