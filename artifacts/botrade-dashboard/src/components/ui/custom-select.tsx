@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, ReactNode } from "react";
+import { useState, useRef, useEffect, useCallback, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,14 +32,35 @@ export function CustomSelect({
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ top: 0, left: 0, width: 0 });
 
   const selected = options.find(o => o.value === value);
 
+  const updatePos = useCallback(() => {
+    if (!buttonRef.current) return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    setPos({ top: rect.bottom + 6, left: rect.left, width: rect.width });
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    updatePos();
+    window.addEventListener("scroll", updatePos, true);
+    window.addEventListener("resize", updatePos);
+    return () => {
+      window.removeEventListener("scroll", updatePos, true);
+      window.removeEventListener("resize", updatePos);
+    };
+  }, [isOpen, updatePos]);
+
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
+      const target = e.target as Node;
+      if (containerRef.current?.contains(target)) return;
+      if (dropdownRef.current?.contains(target)) return;
+      setIsOpen(false);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -55,6 +77,7 @@ export function CustomSelect({
   return (
     <div ref={containerRef} className={cn("relative", className)}>
       <motion.button
+        ref={buttonRef}
         id={id}
         type="button"
         onClick={() => setIsOpen(v => !v)}
@@ -98,8 +121,9 @@ export function CustomSelect({
       </motion.button>
 
       <AnimatePresence>
-        {isOpen && (
+        {isOpen && createPortal(
           <motion.div
+            ref={dropdownRef}
             initial={{ opacity: 0, y: -8, scaleY: 0.95 }}
             animate={{ opacity: 1, y: 0, scaleY: 1 }}
             exit={{ opacity: 0, y: -8, scaleY: 0.95 }}
@@ -109,8 +133,13 @@ export function CustomSelect({
               background: "linear-gradient(160deg, rgba(16,22,40,0.99) 0%, rgba(10,14,28,0.99) 100%)",
               boxShadow:
                 "0 20px 60px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.05), 0 4px 20px rgba(0,0,0,0.45)",
+              position: "fixed",
+              top: pos.top,
+              left: pos.left,
+              width: pos.width,
+              zIndex: 9999,
             }}
-            className="absolute z-[100] top-[calc(100%+6px)] left-0 right-0 rounded-xl border border-white/[0.07] overflow-hidden"
+            className="rounded-xl border border-white/[0.07] overflow-hidden max-h-[320px] overflow-y-auto"
           >
             <div className="p-1.5 space-y-0.5">
               {options.map((option, i) => {
@@ -160,7 +189,8 @@ export function CustomSelect({
                 );
               })}
             </div>
-          </motion.div>
+          </motion.div>,
+          document.body
         )}
       </AnimatePresence>
     </div>
