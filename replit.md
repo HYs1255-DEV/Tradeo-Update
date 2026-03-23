@@ -67,6 +67,7 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - `/withdrawal-history` — View all past withdrawals with admin notes and processed dates
 - `/bot-access-history` — Full history of bot access requests and their status
 - `/notifications` — User notification center (read/unread)
+- `/deposit` — Fund account via crypto: 2-step flow (choose amount/method → send to address → confirm), shows deposit history sidebar, accepted crypto list
 - `/contact` — Bot access request form + link to full history
 - `/settings` — Account settings + account deletion request form
 
@@ -81,6 +82,7 @@ Premium dark-themed crypto trading SaaS dashboard built with React 19 + Vite 7 +
 - `/admin/bot-instances` — Admin view of all bot instances across all users with status/capital/P&L controls, edit modal with delta adjustments
 - `/admin/settings` — Platform settings, security config, notification preferences
 - `/admin/finance` — Finance ledger: full audit trail of all platform wallet transactions, filterable by user/direction/type with running balance snapshots
+- `/admin/deposits` — Deposit request management: approve/reject with admin notes, search/filter by status, atomic conditional approval prevents double-credit
 - `/admin/market-control` — Real-time market engine control panel: mode selector (bull/bear/range/chaos), trend/volatility/speed sliders, price override, event triggers (pump/crash/volatilitySpike/freeze/trendShift/whale/flashCrash), active event monitor with countdown
 
 **Design System** (all in `src/index.css`):

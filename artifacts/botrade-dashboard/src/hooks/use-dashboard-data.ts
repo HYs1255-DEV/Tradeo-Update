@@ -188,6 +188,45 @@ export function useRequestCashOut() {
   });
 }
 
+export function useDeposits() {
+  return useQuery({
+    queryKey: ["deposits"],
+    queryFn: () => api<{ deposits: any[]; paymentAddresses: any[] }>("/deposits"),
+  });
+}
+
+export function useRequestDeposit() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { amount: number; method: string; txHash?: string }) =>
+      api("/deposits", { method: "POST", body: JSON.stringify(data) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["deposits"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    },
+  });
+}
+
+export function useAdminDeposits() {
+  return useQuery({
+    queryKey: ["admin-deposits"],
+    queryFn: () => api<any[]>("/deposits/admin"),
+  });
+}
+
+export function useAdminProcessDeposit() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status, adminNote }: { id: string; status: string; adminNote?: string }) =>
+      api(`/deposits/admin/${id}`, { method: "PATCH", body: JSON.stringify({ status, adminNote }) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-deposits"] });
+      queryClient.invalidateQueries({ queryKey: ["all-withdrawals"] });
+    },
+  });
+}
+
 export function useBotAccessRequests() {
   return useQuery({
     queryKey: ["bot-access-requests"],

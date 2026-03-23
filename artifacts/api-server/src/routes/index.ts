@@ -13,6 +13,7 @@ import transactionsRouter from "./transactions";
 import adminRouter from "./admin";
 import marketRouter from "./market";
 import marketAdminRouter from "./market-admin";
+import depositsRouter from "./deposits";
 
 const router: IRouter = Router();
 
@@ -28,6 +29,7 @@ router.use("/payment-requests", paymentRequestsRouter);
 router.use("/deletion-requests", deletionRequestsRouter);
 router.use("/transactions", transactionsRouter);
 router.use("/admin", adminRouter);
+router.use("/deposits", depositsRouter);
 router.use(marketRouter);
 router.use("/admin", marketAdminRouter);
 

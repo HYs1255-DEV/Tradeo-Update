@@ -1,7 +1,7 @@
 import { ReactNode, useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { LayoutDashboard, ArrowDownCircle, Settings, LogOut, Menu, X, Bot, History, Bell, Shield, ClipboardList, Store, Lock, Radio, Zap, Wallet, Activity, Layers } from "lucide-react";
+import { LayoutDashboard, ArrowDownCircle, ArrowUpCircle, Settings, LogOut, Menu, X, Bot, History, Bell, Shield, ClipboardList, Store, Lock, Radio, Zap, Wallet, Activity, Layers } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/hooks/use-dashboard-data";
@@ -44,6 +44,7 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
   const userNavItems = [
     { name: "Dashboard",           href: "/dashboard",           icon: <LayoutDashboard size={16} /> },
     { name: "My Bots",             href: "/my-bots",             icon: <Bot size={16} /> },
+    { name: "Deposit",             href: "/deposit",             icon: <ArrowUpCircle size={16} /> },
     { name: "Cash Out",            href: "/cash-out",            icon: <ArrowDownCircle size={16} /> },
     { name: "Withdrawal History",  href: "/withdrawal-history",  icon: <History size={16} /> },
     { name: "Bot Access History",  href: "/bot-access-history",  icon: <ClipboardList size={16} /> },
@@ -55,6 +56,7 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
   const adminNavItems = [
     { name: "Admin Dashboard",     href: "/admin",                       icon: <LayoutDashboard size={16} /> },
     { name: "Users",               href: "/admin/users",                 icon: <Bot size={16} /> },
+    { name: "Deposit Requests",    href: "/admin/deposits",              icon: <ArrowUpCircle size={16} /> },
     { name: "Withdrawals",         href: "/admin/withdrawals",           icon: <ArrowDownCircle size={16} /> },
     { name: "Bot Requests",        href: "/admin/bot-requests",          icon: <ClipboardList size={16} /> },
     { name: "Bot Instances",       href: "/admin/bot-instances",         icon: <Layers size={16} /> },
