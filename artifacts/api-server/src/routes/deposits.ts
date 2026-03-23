@@ -7,13 +7,13 @@ import { creditAvailable } from "../lib/wallet";
 const depositsRouter = Router();
 
 const PAYMENT_ADDRESSES: Record<string, { network: string; address: string; logo: string }> = {
-  BTC: { network: "Bitcoin (BTC)", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", logo: "/crypto-btc.png" },
-  ETH: { network: "Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-eth.png" },
-  USDT: { network: "USDT (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-usdt.png" },
-  USDC: { network: "USDC (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-usdc.png" },
-  LTC: { network: "Litecoin (LTC)", address: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN", logo: "/crypto-ltc.png" },
-  SOL: { network: "Solana (SOL)", address: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", logo: "/crypto-sol.png" },
-  BNB: { network: "BNB (BEP-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-bnb.png" },
+  BTC: { network: "Bitcoin (BTC)", address: "bc1qp75d7c0dnzxd3a9l2qlatd09gjkmhlkqnc7487", logo: "/crypto-btc.png" },
+  ETH: { network: "Ethereum (ERC-20)", address: "0x1b809863341A1517526B89530f5bD5f7178A71F3", logo: "/crypto-eth.png" },
+  USDT: { network: "USDT (ERC-20)", address: "0x1b809863341A1517526B89530f5bD5f7178A71F3", logo: "/crypto-usdt.png" },
+  USDC: { network: "USDC (ERC-20)", address: "0x1b809863341A1517526B89530f5bD5f7178A71F3", logo: "/crypto-usdc.png" },
+  LTC: { network: "Litecoin (LTC)", address: "ltc1qgnshrg5m59us9ds3d0sgc7szgc82n8yu29vu76", logo: "/crypto-ltc.png" },
+  SOL: { network: "Solana (SOL)", address: "8kp8pV3BxnbajBTPcKB37bgMsKu5Y9gLE6zkB1bPo1bm", logo: "/crypto-sol.png" },
+  BNB: { network: "BNB (BEP-20)", address: "0xF2172efC4e8F7bBD214fe4b0932004bc43d639cF", logo: "/crypto-bnb.png" },
 };
 
 depositsRouter.get("/", requireAuth, async (req, res) => {

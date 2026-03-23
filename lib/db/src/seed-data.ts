@@ -117,8 +117,8 @@ async function seedData() {
   const existingWds = await db.select().from(withdrawalRequestsTable).where(eq(withdrawalRequestsTable.userId, alexId));
   if (existingWds.length === 0) {
     const wdData = [
-      { id: "WD-0041", amount: "1200", networkFee: "0.36", finalAmount: "1199.64", method: "BTC", wallet: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", notes: "Monthly withdrawal", status: "Submitted", adminNote: null, processedDate: null, txHash: null, rejectionReason: null, createdAt: new Date("2024-03-15") },
-      { id: "WD-0038", amount: "800", networkFee: "1.6", finalAmount: "798.40", method: "ETH", wallet: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", notes: null, status: "Sent", adminNote: "Verified wallet address. Transfer completed.", processedDate: "2024-03-01", txHash: "0xa1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456", rejectionReason: null, createdAt: new Date("2024-02-28") },
+      { id: "WD-0041", amount: "1200", networkFee: "0.36", finalAmount: "1199.64", method: "BTC", wallet: "bc1qp75d7c0dnzxd3a9l2qlatd09gjkmhlkqnc7487", notes: "Monthly withdrawal", status: "Submitted", adminNote: null, processedDate: null, txHash: null, rejectionReason: null, createdAt: new Date("2024-03-15") },
+      { id: "WD-0038", amount: "800", networkFee: "1.6", finalAmount: "798.40", method: "ETH", wallet: "0x1b809863341A1517526B89530f5bD5f7178A71F3", notes: null, status: "Sent", adminNote: "Verified wallet address. Transfer completed.", processedDate: "2024-03-01", txHash: "0xa1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456", rejectionReason: null, createdAt: new Date("2024-02-28") },
     ];
     for (const wd of wdData) {
       await db.insert(withdrawalRequestsTable).values({ ...wd, userId: alexId });

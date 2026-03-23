@@ -75,13 +75,13 @@ export type PaymentRequest = {
 };
 
 export const TRADEO_PAYMENT_ADDRESSES: PaymentOption[] = [
-  { method: "BTC", network: "Bitcoin (BTC)", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", logo: "/crypto-btc.png" },
-  { method: "ETH", network: "Ethereum (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-eth.png" },
-  { method: "USDT", network: "USDT (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-usdt.png" },
-  { method: "USDC", network: "USDC (ERC-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-usdc.png" },
-  { method: "LTC", network: "Litecoin (LTC)", address: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN", logo: "/crypto-ltc.png" },
-  { method: "SOL", network: "Solana (SOL)", address: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", logo: "/crypto-sol.png" },
-  { method: "BNB", network: "BNB (BEP-20)", address: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f", logo: "/crypto-bnb.png" },
+  { method: "BTC", network: "Bitcoin (BTC)", address: "bc1qp75d7c0dnzxd3a9l2qlatd09gjkmhlkqnc7487", logo: "/crypto-btc.png" },
+  { method: "ETH", network: "Ethereum (ERC-20)", address: "0x1b809863341A1517526B89530f5bD5f7178A71F3", logo: "/crypto-eth.png" },
+  { method: "USDT", network: "USDT (ERC-20)", address: "0x1b809863341A1517526B89530f5bD5f7178A71F3", logo: "/crypto-usdt.png" },
+  { method: "USDC", network: "USDC (ERC-20)", address: "0x1b809863341A1517526B89530f5bD5f7178A71F3", logo: "/crypto-usdc.png" },
+  { method: "LTC", network: "Litecoin (LTC)", address: "ltc1qgnshrg5m59us9ds3d0sgc7szgc82n8yu29vu76", logo: "/crypto-ltc.png" },
+  { method: "SOL", network: "Solana (SOL)", address: "8kp8pV3BxnbajBTPcKB37bgMsKu5Y9gLE6zkB1bPo1bm", logo: "/crypto-sol.png" },
+  { method: "BNB", network: "BNB (BEP-20)", address: "0xF2172efC4e8F7bBD214fe4b0932004bc43d639cF", logo: "/crypto-bnb.png" },
 ];
 
 export type DeletionRequest = {
@@ -296,13 +296,13 @@ export let MOCK_ALL_WITHDRAWALS: WithdrawalRecord[] = [
   {
     id: "WD-0041", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
     amount: 1200, networkFee: 0.36, finalAmount: 1199.64,
-    method: "BTC", wallet: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+    method: "BTC", wallet: "bc1qp75d7c0dnzxd3a9l2qlatd09gjkmhlkqnc7487",
     date: "2024-03-15", notes: "Monthly withdrawal", status: "Submitted",
   },
   {
     id: "WD-0038", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
     amount: 800, networkFee: 1.6, finalAmount: 798.40,
-    method: "ETH", wallet: "0x742d35Cc6634C0532925a3b8D4C9532925a3b84f",
+    method: "ETH", wallet: "0x1b809863341A1517526B89530f5bD5f7178A71F3",
     date: "2024-02-28", status: "Sent",
     adminNote: "Verified wallet address. Transfer completed.",
     processedDate: "2024-03-01",
@@ -329,7 +329,7 @@ export let MOCK_ALL_WITHDRAWALS: WithdrawalRecord[] = [
   {
     id: "WD-0017", userId: "u-1", userName: "Alex Morgan", userEmail: "alex@tradeo.io",
     amount: 500, networkFee: 0.5, finalAmount: 499.5,
-    method: "LTC", wallet: "LcwEfbVSoWJ1VhXoFoPPKKpsDjh5YwRuPN",
+    method: "LTC", wallet: "ltc1qgnshrg5m59us9ds3d0sgc7szgc82n8yu29vu76",
     date: "2023-11-10", status: "Sent",
     adminNote: "All checks passed.",
     processedDate: "2023-11-11",
