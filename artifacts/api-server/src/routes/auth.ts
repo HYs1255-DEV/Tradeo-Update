@@ -18,7 +18,10 @@ function generateToken() {
 
 function getAppUrl() {
   if (process.env.APP_URL) return process.env.APP_URL;
-  if (process.env.REPLIT_DEPLOYMENT_URL) return process.env.REPLIT_DEPLOYMENT_URL;
+  if (process.env.REPLIT_DEPLOYMENT_URL) {
+    const url = process.env.REPLIT_DEPLOYMENT_URL;
+    return url.startsWith("http") ? url : `https://${url}`;
+  }
   if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
   return "http://localhost:24586";
 }
