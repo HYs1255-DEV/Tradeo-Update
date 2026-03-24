@@ -5,8 +5,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, Button, Input, Label } from "@/components/ui/core";
-import { useAuth, AccountClosedError } from "@/context/auth-context";
-import { Lock, Shield, Ban } from "lucide-react";
+import { useAuth, AccountClosedError, EmailNotVerifiedError } from "@/context/auth-context";
+import { Lock, Shield, Ban, Mail, RefreshCw } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -21,6 +21,9 @@ export default function Login() {
   const [isPending, setIsPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [closedAccount, setClosedAccount] = useState<{ note: string } | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -30,17 +33,37 @@ export default function Login() {
     setIsPending(true);
     setErrorMsg("");
     setClosedAccount(null);
+    setUnverifiedEmail(null);
+    setResendSuccess(false);
     try {
       await login(data.email, data.password);
       setLocation("/dashboard");
     } catch (error) {
       if (error instanceof AccountClosedError) {
         setClosedAccount({ note: error.closedNote });
+      } else if (error instanceof EmailNotVerifiedError) {
+        setUnverifiedEmail(error.email);
       } else {
         setErrorMsg(error instanceof Error ? error.message : "Invalid credentials. Access denied.");
       }
     } finally {
       setIsPending(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!unverifiedEmail || resendingVerification) return;
+    setResendingVerification(true);
+    try {
+      await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: unverifiedEmail }),
+      });
+      setResendSuccess(true);
+    } catch {
+    } finally {
+      setResendingVerification(false);
     }
   };
 
@@ -64,13 +87,13 @@ export default function Login() {
             initial={{ scale: 0.85, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.1, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-            className="w-14 h-14 mx-auto mb-7 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center"
+            className="w-16 h-16 mx-auto mb-7 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center"
             style={{ boxShadow: "0 0 30px rgba(255,122,0,0.12), 0 0 60px rgba(255,122,0,0.05)" }}
           >
             <img
               src={`${import.meta.env.BASE_URL}images/tradeo-logo.png`}
               alt="Tradeo"
-              className="w-7 h-7"
+              className="w-10 h-10"
               onError={(e) => {
                 const el = e.target as HTMLImageElement;
                 el.style.display = "none";
@@ -152,6 +175,37 @@ export default function Login() {
                     </Link>{" "}
                     with the same email address.
                   </p>
+                </motion.div>
+              )}
+              {unverifiedEmail && (
+                <motion.div
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="p-4 bg-amber-500/[0.07] border border-amber-500/25 rounded-xl space-y-3"
+                  style={{ boxShadow: "0 0 20px rgba(255,122,0,0.08)" }}
+                >
+                  <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
+                    <Mail size={14} className="shrink-0" />
+                    Email verification required
+                  </div>
+                  <p className="text-xs text-muted-foreground/60 pl-5">
+                    Please check your inbox at <span className="text-primary/80">{unverifiedEmail}</span> and click the verification link.
+                  </p>
+                  <div className="pl-5">
+                    {resendSuccess ? (
+                      <p className="text-xs text-emerald-400/80">Verification email sent! Check your inbox.</p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleResendVerification}
+                        disabled={resendingVerification}
+                        className="text-xs text-primary/70 hover:text-primary transition-colors flex items-center gap-1.5"
+                      >
+                        <RefreshCw size={10} className={resendingVerification ? "animate-spin" : ""} />
+                        {resendingVerification ? "Sending..." : "Resend verification email"}
+                      </button>
+                    )}
+                  </div>
                 </motion.div>
               )}
               {errorMsg && (

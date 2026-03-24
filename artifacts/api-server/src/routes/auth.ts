@@ -1,18 +1,24 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { db, usersTable, sessionsTable, passwordResetTokensTable } from "@workspace/db";
+import { db, usersTable, sessionsTable, passwordResetTokensTable, emailVerificationTokensTable } from "@workspace/db";
 import { eq, and, gt } from "drizzle-orm";
-import { sendPasswordResetEmail } from "../lib/email";
+import { sendPasswordResetEmail, sendVerificationEmail } from "../lib/email";
 
 const authRouter = Router();
 
 const SALT_ROUNDS = 12;
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const RESET_TOKEN_MS = 60 * 60 * 1000;
+const VERIFY_TOKEN_MS = 24 * 60 * 60 * 1000;
 
 function generateToken() {
   return crypto.randomBytes(32).toString("hex");
+}
+
+function getAppUrl() {
+  return process.env.APP_URL ||
+    (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : "http://localhost:24586");
 }
 
 function setSessionCookie(res: import("express").Response, token: string, expiresAt: Date) {
@@ -64,15 +70,18 @@ authRouter.post("/register", async (req, res) => {
       displayName: name,
       passwordHash,
       role: "user",
+      emailVerified: false,
     }).returning();
     const user = inserted[0];
 
-    const sessionToken = generateToken();
-    const expiresAt = new Date(Date.now() + SESSION_MS);
-    await db.insert(sessionsTable).values({ userId: user.id, sessionToken, expiresAt });
-    setSessionCookie(res, sessionToken, expiresAt);
+    const token = generateToken();
+    const expiresAt = new Date(Date.now() + VERIFY_TOKEN_MS);
+    await db.insert(emailVerificationTokensTable).values({ userId: user.id, token, expiresAt });
 
-    return res.json(userPayload(user));
+    const verifyUrl = `${getAppUrl()}/verify-email?token=${token}`;
+    await sendVerificationEmail({ to: user.email, name: user.displayName, verifyUrl });
+
+    return res.json({ success: true, needsVerification: true, email: user.email });
   } catch (err) {
     console.error("Register error:", err);
     return res.status(500).json({ error: "Registration failed. Please try again." });
@@ -104,6 +113,13 @@ authRouter.post("/login", async (req, res) => {
       });
     }
 
+    if (!user.emailVerified && user.role !== "admin") {
+      return res.status(403).json({
+        error: "EMAIL_NOT_VERIFIED",
+        email: user.email,
+      });
+    }
+
     const sessionToken = generateToken();
     const expiresAt = new Date(Date.now() + SESSION_MS);
     await db.insert(sessionsTable).values({ userId: user.id, sessionToken, expiresAt });
@@ -113,6 +129,78 @@ authRouter.post("/login", async (req, res) => {
   } catch (err) {
     console.error("Login error:", err);
     return res.status(500).json({ error: "Login failed. Please try again." });
+  }
+});
+
+authRouter.post("/verify-email", async (req, res) => {
+  try {
+    const { token } = req.body;
+    if (!token) {
+      return res.status(400).json({ error: "Verification token is required" });
+    }
+
+    const now = new Date();
+    const tokens = await db
+      .select()
+      .from(emailVerificationTokensTable)
+      .where(and(
+        eq(emailVerificationTokensTable.token, token),
+        gt(emailVerificationTokensTable.expiresAt, now)
+      ));
+    const verifyToken = tokens[0];
+
+    if (!verifyToken || verifyToken.usedAt) {
+      return res.status(400).json({ error: "This verification link is invalid or has expired" });
+    }
+
+    const users = await db.select().from(usersTable).where(eq(usersTable.id, verifyToken.userId));
+    const user = users[0];
+
+    if (!user || user.status === "closed") {
+      return res.status(403).json({ error: "This account has been closed by administration." });
+    }
+
+    await db.update(usersTable)
+      .set({ emailVerified: true, updatedAt: new Date() })
+      .where(eq(usersTable.id, verifyToken.userId));
+
+    await db.update(emailVerificationTokensTable)
+      .set({ usedAt: new Date() })
+      .where(eq(emailVerificationTokensTable.userId, verifyToken.userId));
+
+    const sessionToken = generateToken();
+    const expiresAt = new Date(Date.now() + SESSION_MS);
+    await db.insert(sessionsTable).values({ userId: user.id, sessionToken, expiresAt });
+    setSessionCookie(res, sessionToken, expiresAt);
+
+    return res.json({ success: true, user: userPayload(user) });
+  } catch (err) {
+    console.error("Verify email error:", err);
+    return res.status(500).json({ error: "Email verification failed. Please try again." });
+  }
+});
+
+authRouter.post("/resend-verification", async (req, res) => {
+  const genericResponse = { success: true, message: "If an account with that email exists, a verification link has been sent." };
+  try {
+    const { email } = req.body;
+    if (!email) return res.json(genericResponse);
+
+    const users = await db.select().from(usersTable).where(eq(usersTable.email, email.toLowerCase()));
+    const user = users[0];
+    if (!user || user.emailVerified) return res.json(genericResponse);
+
+    const token = generateToken();
+    const expiresAt = new Date(Date.now() + VERIFY_TOKEN_MS);
+    await db.insert(emailVerificationTokensTable).values({ userId: user.id, token, expiresAt });
+
+    const verifyUrl = `${getAppUrl()}/verify-email?token=${token}`;
+    await sendVerificationEmail({ to: user.email, name: user.displayName, verifyUrl });
+
+    return res.json(genericResponse);
+  } catch (err) {
+    console.error("Resend verification error:", err);
+    return res.json(genericResponse);
   }
 });
 
@@ -155,10 +243,7 @@ authRouter.post("/forgot-password", async (req, res) => {
     const expiresAt = new Date(Date.now() + RESET_TOKEN_MS);
     await db.insert(passwordResetTokensTable).values({ userId: user.id, token, expiresAt });
 
-    const appUrl = process.env.APP_URL ||
-      (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : "http://localhost:24586");
-    const resetUrl = `${appUrl}/reset-password?token=${token}`;
-
+    const resetUrl = `${getAppUrl()}/reset-password?token=${token}`;
     await sendPasswordResetEmail({ to: user.email, name: user.displayName, resetUrl });
     return res.json(genericResponse);
   } catch (err) {

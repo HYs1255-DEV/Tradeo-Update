@@ -5,8 +5,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, Button, Input, Label } from "@/components/ui/core";
-import { useAuth } from "@/context/auth-context";
-import { Lock, Shield, Eye, EyeOff } from "lucide-react";
+import { useAuth, NeedsVerificationError } from "@/context/auth-context";
+import { Lock, Shield, Eye, EyeOff, Mail, CheckCircle } from "lucide-react";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Full name is required"),
@@ -30,6 +30,7 @@ export default function Register() {
   const [errorMsg, setErrorMsg] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [verificationSent, setVerificationSent] = useState<string | null>(null);
 
   const { register, handleSubmit, formState: { errors } } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
@@ -42,11 +43,59 @@ export default function Register() {
       await registerUser(data.name, data.email, data.password);
       setLocation("/dashboard");
     } catch (error) {
+      if (error instanceof NeedsVerificationError) {
+        setVerificationSent(error.email);
+        return;
+      }
       setErrorMsg(error instanceof Error ? error.message : "Registration failed. Please try again.");
     } finally {
       setIsPending(false);
     }
   };
+
+  if (verificationSent) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
+        <div className="bg-orb bg-orb-1" />
+        <div className="bg-orb bg-orb-2" />
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
+          className="w-full max-w-[420px] relative z-10"
+        >
+          <Card className="p-8 text-center">
+            <motion.div
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.1, duration: 0.5 }}
+              className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center"
+              style={{ boxShadow: "0 0 30px rgba(255,122,0,0.12)" }}
+            >
+              <Mail size={28} className="text-primary" />
+            </motion.div>
+            <h2 className="text-xl font-display font-bold text-white mb-3">Verify Your Email</h2>
+            <p className="text-sm text-muted-foreground/60 leading-relaxed mb-2">
+              We sent a verification link to
+            </p>
+            <p className="text-sm text-primary font-medium mb-6">{verificationSent}</p>
+            <p className="text-xs text-muted-foreground/40 leading-relaxed mb-6">
+              Click the link in the email to activate your account. The link expires in 24 hours.
+            </p>
+            <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground/30">
+              <CheckCircle size={12} />
+              <span>Check your inbox and spam folder</span>
+            </div>
+            <div className="mt-6 pt-6 border-t border-white/5">
+              <Link href="/login" className="text-xs text-primary/70 hover:text-primary font-medium transition-colors">
+                Go to Sign In
+              </Link>
+            </div>
+          </Card>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
@@ -68,13 +117,13 @@ export default function Register() {
             initial={{ scale: 0.85, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.1, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-            className="w-14 h-14 mx-auto mb-7 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center"
+            className="w-16 h-16 mx-auto mb-7 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center"
             style={{ boxShadow: "0 0 30px rgba(255,122,0,0.12), 0 0 60px rgba(255,122,0,0.05)" }}
           >
             <img
               src={`${import.meta.env.BASE_URL}images/tradeo-logo.png`}
               alt="Tradeo"
-              className="w-7 h-7"
+              className="w-10 h-10"
               onError={(e) => {
                 const el = e.target as HTMLImageElement;
                 el.style.display = "none";

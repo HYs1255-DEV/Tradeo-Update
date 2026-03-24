@@ -163,7 +163,7 @@ Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client insta
 - `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
 - `src/schema/index.ts` — barrel re-export of all models
 - `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas
-- Auth tables: `users`, `sessions`, `password_reset_tokens`
+- Auth tables: `users`, `sessions`, `password_reset_tokens`, `email_verification_tokens`
 - Seed: `src/seed-auth.ts` — creates admin@tradeo.io (Admin1234!) if not present. No fake/test users in DB.
 - `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
 - Exports: `.` (pool, db, schema), `./schema` (schema only)

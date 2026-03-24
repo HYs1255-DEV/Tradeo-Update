@@ -125,12 +125,12 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
         <div className="absolute inset-0 pointer-events-none"
           style={{ background: "radial-gradient(ellipse at 30% 60%, rgba(255,122,0,0.08) 0%, transparent 70%)" }}
         />
-        <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center flex-shrink-0 relative"
+        <div className="w-12 h-12 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center flex-shrink-0 relative"
           style={{ boxShadow: "0 0 20px rgba(255,122,0,0.18), inset 0 1px 0 rgba(255,255,255,0.06)" }}>
           <img
             src={`${import.meta.env.BASE_URL}images/tradeo-logo.png`}
             alt="Tradeo"
-            className="w-5 h-5 relative z-10"
+            className="w-8 h-8 relative z-10"
             onError={(e) => {
               const el = e.target as HTMLImageElement;
               el.style.display = "none";

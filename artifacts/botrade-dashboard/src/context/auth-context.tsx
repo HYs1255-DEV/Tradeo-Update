@@ -9,6 +9,20 @@ export class AccountClosedError extends Error {
   }
 }
 
+export class EmailNotVerifiedError extends Error {
+  constructor(public readonly email: string) {
+    super("Please verify your email address before signing in.");
+    this.name = "EmailNotVerifiedError";
+  }
+}
+
+export class NeedsVerificationError extends Error {
+  constructor(public readonly email: string) {
+    super("Please check your email to verify your account.");
+    this.name = "NeedsVerificationError";
+  }
+}
+
 export type AuthUser = {
   id: number;
   name: string;
@@ -24,6 +38,7 @@ type AuthContextType = {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -74,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const data = await safeJson(res);
     if (!res.ok) {
       if (data?.error === "ACCOUNT_CLOSED") throw new AccountClosedError(data.closedNote ?? "");
+      if (data?.error === "EMAIL_NOT_VERIFIED") throw new EmailNotVerifiedError(data.email ?? "");
       throw new Error(data?.error || "Invalid email or password");
     }
     if (!data?.id) throw new Error("Invalid email or password");
@@ -97,11 +113,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || "Registration failed. Please try again.");
+    if (data?.needsVerification) {
+      throw new NeedsVerificationError(data.email);
+    }
     if (!data?.id) throw new Error("Registration failed. Please try again.");
 
-    // Clear any stale cache before setting fresh user
     queryClient.clear();
     setUser({ id: data.id, name: data.name, email: data.email, role: data.role, avatar: null });
+  };
+
+  const refreshUser = async () => {
+    const u = await fetchCurrentUser();
+    if (u) {
+      queryClient.clear();
+      setUser(u);
+    }
   };
 
   const logout = async () => {
@@ -113,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

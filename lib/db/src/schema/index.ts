@@ -35,3 +35,4 @@ export * from "./user-bot-access";
 export * from "./bot-instance-events";
 export * from "./wallet-transactions";
 export * from "./deposit-requests";
+export * from "./email-verification-tokens";
