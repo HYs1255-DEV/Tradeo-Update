@@ -17,8 +17,10 @@ function generateToken() {
 }
 
 function getAppUrl() {
-  return process.env.APP_URL ||
-    (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : "http://localhost:24586");
+  if (process.env.APP_URL) return process.env.APP_URL;
+  if (process.env.REPLIT_DEPLOYMENT_URL) return process.env.REPLIT_DEPLOYMENT_URL;
+  if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
+  return "http://localhost:24586";
 }
 
 function setSessionCookie(res: import("express").Response, token: string, expiresAt: Date) {
