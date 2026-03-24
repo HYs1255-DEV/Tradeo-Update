@@ -2,6 +2,7 @@ import { createServer } from "http";
 import app from "./app.js";
 import { initWsServer } from "./engine/wsServer.js";
 import { startEngine } from "./engine/marketEngine.js";
+import { runStartupSeed } from "./lib/startup-seed.js";
 
 const rawPort = process.env["PORT"];
 
@@ -19,7 +20,8 @@ const server = createServer(app);
 
 initWsServer(server);
 
-server.listen(port, () => {
+server.listen(port, async () => {
   console.log(`Server listening on port ${port}`);
+  await runStartupSeed();
   startEngine();
 });
